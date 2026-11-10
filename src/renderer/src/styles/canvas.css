@@ -1,0 +1,320 @@
+/* ==========================================================================
+   Lavagna
+   ========================================================================== */
+
+.canvas-page {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  border-top: 1px solid var(--border);
+}
+.canvas-board {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, var(--border-strong) 1px, transparent 1.2px);
+  cursor: default;
+  touch-action: none;
+}
+.canvas-board.is-panning {
+  cursor: grabbing;
+}
+.cv-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  transform-origin: 0 0;
+}
+
+.cv-item {
+  position: absolute;
+  border-radius: 8px;
+  cursor: grab;
+  user-select: none;
+}
+.cv-item.is-selected {
+  outline: calc(2px / var(--zoom, 1)) solid var(--accent);
+  outline-offset: calc(2px / var(--zoom, 1));
+}
+.cv-item.is-editing {
+  cursor: auto;
+  user-select: text;
+}
+
+/* Schede di testo */
+.cv-text {
+  padding: 12px 16px;
+  background: var(--bg-elevated);
+  box-shadow: 0 0 0 1px var(--border), 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.cv-text .prose {
+  cursor: inherit;
+}
+.cv-text.is-editing .prose {
+  cursor: text;
+}
+.cv-color-yellow {
+  background: #fff3b0;
+}
+.cv-color-blue {
+  background: #d6ecff;
+}
+.cv-color-green {
+  background: #d9f5df;
+}
+.cv-color-pink {
+  background: #ffdcea;
+}
+.cv-color-purple {
+  background: #eadcff;
+}
+:root[data-theme='dark'] .cv-color-yellow {
+  background: #4a4220;
+}
+:root[data-theme='dark'] .cv-color-blue {
+  background: #1f3a52;
+}
+:root[data-theme='dark'] .cv-color-green {
+  background: #1f3f2a;
+}
+:root[data-theme='dark'] .cv-color-pink {
+  background: #4c2336;
+}
+:root[data-theme='dark'] .cv-color-purple {
+  background: #36284d;
+}
+
+/* Immagini */
+.cv-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+/* Formule */
+.cv-math {
+  display: flex;
+}
+.cv-math-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.cv-math:hover .cv-math-body,
+.cv-math.is-selected .cv-math-body {
+  background: color-mix(in srgb, var(--bg-elevated) 70%, transparent);
+}
+.cv-math-body .katex-display {
+  margin: 0;
+}
+.cv-math-body.is-empty {
+  color: var(--text-3);
+}
+
+/* PDF */
+.cv-pdf {
+  display: flex;
+  background: var(--bg-elevated);
+  box-shadow: 0 0 0 1px var(--border-strong), 0 4px 16px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+.cv-pdf-inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cv-pdf-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 4px 0 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+  flex: none;
+}
+.cv-pdf-bar > svg {
+  color: #e2554f;
+  flex: none;
+}
+.cv-pdf-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cv-pdf-bar button {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.cv-pdf-bar button:hover {
+  background: var(--bg-hover);
+}
+.cv-pdf-page {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  text-align: center;
+}
+.cv-pdf-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.cv-pdf-shield {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}
+.cv-loading {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+  font-size: 13px;
+  padding: 10px;
+  text-align: center;
+}
+
+/* Maniglie di ridimensionamento: restano della stessa grandezza a ogni zoom. */
+.cv-handle {
+  position: absolute;
+  width: calc(11px / var(--zoom, 1));
+  height: calc(11px / var(--zoom, 1));
+  background: #fff;
+  border: calc(1.5px / var(--zoom, 1)) solid var(--accent);
+  border-radius: calc(3px / var(--zoom, 1));
+  z-index: 10;
+}
+.cv-h-nw,
+.cv-h-ne,
+.cv-h-sw,
+.cv-h-se {
+  transform: translate(-50%, -50%);
+}
+.cv-h-nw {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+.cv-h-ne {
+  left: 100%;
+  top: 0;
+  cursor: nesw-resize;
+}
+.cv-h-sw {
+  left: 0;
+  top: 100%;
+  cursor: nesw-resize;
+}
+.cv-h-se {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}
+.cv-h-n,
+.cv-h-s {
+  left: 50%;
+  transform: translate(-50%, -50%);
+  cursor: ns-resize;
+}
+.cv-h-n {
+  top: 0;
+}
+.cv-h-s {
+  top: 100%;
+}
+.cv-h-e,
+.cv-h-w {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  cursor: ew-resize;
+}
+.cv-h-e {
+  left: 100%;
+}
+.cv-h-w {
+  left: 0;
+}
+
+.cv-marquee {
+  position: absolute;
+  border: calc(1px / var(--zoom, 1)) solid var(--accent);
+  background: var(--accent-soft);
+  pointer-events: none;
+}
+
+.cv-empty {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-3);
+  text-align: center;
+  pointer-events: none;
+}
+.cv-empty strong {
+  font-size: 17px;
+  color: var(--text-2);
+}
+
+.cv-toolbar {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow);
+  user-select: none;
+}
+.cv-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  min-width: 34px;
+  justify-content: center;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+.cv-toolbar button:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.cv-toolbar .cv-zoom {
+  min-width: 56px;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}

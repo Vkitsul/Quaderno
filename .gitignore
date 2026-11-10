@@ -1,0 +1,7 @@
+node_modules/
+out/
+dist/
+*.log
+*.tsbuildinfo
+src/renderer/public/pdfjs/
+.claude/

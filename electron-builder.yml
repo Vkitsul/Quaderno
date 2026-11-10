@@ -1,0 +1,76 @@
+appId: it.quaderno.app
+productName: Quaderno
+copyright: Copyright © 2026 Vadym
+directories:
+  output: dist
+  buildResources: build
+
+# Tutto il codice dell'interfaccia (editor, pdf.js, KaTeX…) è già impacchettato
+# da electron-vite in out/: node_modules non serve e resterebbe solo peso morto.
+files:
+  - out/main/**
+  - out/preload/**
+  - out/renderer/**
+  - '!out/renderer/__test/**'
+  - package.json
+  - build/icon.ico
+
+# Icona dei PDF aperti con Quaderno (la usa anche l'app quando ripara l'associazione).
+extraResources:
+  - from: build/pdf.ico
+    to: pdf.ico
+
+asar: true
+
+# "Apri con → Quaderno" sui PDF in Esplora risorse. L'app controlla a ogni avvio
+# che il percorso registrato sia ancora quello giusto (vedi src/main/fileAssociation.ts).
+fileAssociations:
+  - ext: pdf
+    name: Quaderno.PDF
+    description: Documento PDF
+    role: Viewer
+    icon: build/pdf.ico
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+    # Versione che non richiede installazione: un solo .exe da tenere dove si vuole.
+    - target: portable
+      arch: [x64]
+
+# Mac con processore Apple. Questa sezione si usa solo compilando su un Mac
+# ("npm run dist:mac"); da Windows si usa invece "npm run pack:mac".
+mac:
+  icon: build/icon.icns
+  category: public.app-category.education
+  target:
+    - target: dmg
+      arch: [arm64]
+    - target: zip
+      arch: [arm64]
+  # Nessun certificato Apple: electron-builder firma l'app "ad hoc", quanto
+  # basta perché un Mac con processore Apple la avvii.
+  identity: null
+  hardenedRuntime: false
+  darkModeSupport: true
+  artifactName: Quaderno-${version}-mac-${arch}.${ext}
+
+dmg:
+  title: Quaderno ${version}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Quaderno
+  artifactName: Quaderno-Setup-${version}.${ext}
+
+portable:
+  artifactName: Quaderno-Portable-${version}.${ext}
+
+# L'app non è firmata digitalmente: al primo avvio Windows SmartScreen mostra un
+# avviso. Si sceglie "Ulteriori informazioni" e poi "Esegui comunque".
