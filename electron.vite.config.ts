@@ -3,9 +3,9 @@ import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 
 /**
- * Tre bundle separati (main, preload, renderer). L'alias `@shared` va
- * dichiarato in tutti: tipi del modello dati e nomi dei canali IPC sono
- * l'unico codice condiviso fra i processi.
+ * Three separate bundles (main, preload, renderer). The `@shared` alias must
+ * be declared in all of them: data model types and IPC channel names are the
+ * only code shared between the processes.
  */
 const shared = { '@shared': resolve(__dirname, 'src/shared') }
 
@@ -31,7 +31,7 @@ export default defineConfig({
     },
     plugins: [react()],
     build: {
-      // Il worker di pdf.js usa sintassi moderna: Electron 43 (Chromium 150) la supporta.
+      // The pdf.js worker uses modern syntax: Electron 43 (Chromium 150) supports it.
       target: 'chrome140',
       chunkSizeWarningLimit: 4000,
       rollupOptions: { input: { index: resolve(__dirname, 'src/renderer/index.html') } }

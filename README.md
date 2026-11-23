@@ -1,100 +1,100 @@
 # Quaderno
 
-Un'app desktop per gli appunti dell'università, nata per sostituire Notion: pagine annidate, formule LaTeX, immagini e PDF da spostare e ridimensionare, una lavagna libera e un lettore PDF con modalità notte.
+A desktop app for university notes, built to replace Notion: nested pages, LaTeX formulas, images and PDFs you can move and resize, a free-form canvas and a PDF reader with a night mode.
 
-Tutto resta sul tuo computer, in una normale cartella (`Documenti\Quaderno`), senza account e senza limiti di blocchi. Tenendo la cartella in Google Drive gli appunti restano sincronizzati fra Windows e Mac.
+Everything stays on your computer, in a normal folder (`Documents\Quaderno`), with no account and no block limits. Keep the folder in Google Drive and your notes stay in sync between Windows and Mac.
 
-## Scaricare
+## Download
 
-Dalla pagina [Releases](https://github.com/Vkitsul/quaderno/releases/latest):
+From the [Releases](https://github.com/Vkitsul/quaderno/releases/latest) page:
 
-- **Windows**: `Quaderno-Setup-<versione>.exe` (si installa) oppure `Quaderno-Portable-<versione>.exe` (un solo file, senza installazione). L'app non è firmata digitalmente: la prima volta Windows SmartScreen mostra un avviso, scegli *Ulteriori informazioni → Esegui comunque*.
-- **Mac** con processore Apple: `Quaderno-<versione>-mac-arm64.zip`, poi segui [Installare su Mac](#installare-su-mac-processore-apple-m1-m2-m3-m4).
+- **Windows**: `Quaderno-Setup-<version>.exe` (installs the app) or `Quaderno-Portable-<version>.exe` (a single file, no installation). The app is not digitally signed: the first time, Windows SmartScreen shows a warning; choose *More info → Run anyway*.
+- **Mac** with Apple silicon: `Quaderno-<version>-mac-arm64.zip`, then follow [Installing on Mac](#installing-on-mac-apple-silicon-m1-m2-m3-m4).
 
-## Cosa c'è dentro
+## Features
 
-### Materie, teoria ed esami
-- Una **materia** per ogni esame da dare, creata dalla barra laterale (**Materie → +**), con due cartelle già pronte: **Teoria** ed **Esami**.
-- Nelle cartelle si aggiungono PDF (anche 50 insieme, trascinandoli o scegliendo una cartella del computer), note e lavagne. Ognuno ha una **spunta** e un **bollino**: *Da fare*, *Da finire*, *Fatto*.
-- Vista a lista con barra di avanzamento, **filtri per bollino**, ricerca per nome, ordinamento naturale ("Esame 2" prima di "Esame 10"), punteggio di ogni simulazione e tempo di studio.
-- **Soluzioni**: a ogni esame si collega il PDF della soluzione, che si apre affiancato al testo. Con *Aggiungi → Abbina le soluzioni…* si scelgono tutte le soluzioni insieme e vengono abbinate agli esami in base alle cifre del nome (`Soluzione 15-01-2019.pdf` ↔ `Esame 2019-01-15.pdf`).
-- **Pagina della materia**: giorni che mancano all'esame, esami fatti e teoria completata, ore di studio della settimana, cosa riprendere, prossimi esami da fare (con il pulsante *Simula*), più gli appunti liberi sulla materia.
-- **Home**: tutte le materie a colpo d'occhio, cosa riprendere e le ore di studio degli ultimi sette giorni.
-- **Timer di studio** nella barra in alto: *Pomodoro* (25 + 5 minuti), *Simulazione d'esame* (conto alla rovescia con la durata vera dell'esame; alla consegna chiede punteggio e bollino) e *Cronometro*. Il tempo si registra sulla pagina e sulla materia.
+### Subjects, theory and exams
+- One **subject** for each exam to take, created from the sidebar (**Subjects → +**), with two ready-made folders: **Theory** and **Exams**.
+- Add PDFs to the folders (even 50 at once, by dragging them or choosing a folder on your computer), notes and canvases. Each one has a **checkbox** and a **status**: *To do*, *In progress*, *Done*.
+- List view with a progress bar, **status filters**, search by name, natural sorting ("Exam 2" before "Exam 10"), the score of each mock exam and the study time.
+- **Solutions**: link each exam to the PDF of its solution, which opens next to the text. *Add → Match solutions…* picks all the solutions at once and matches them to the exams by the digits in their names (`Solution 15-01-2019.pdf` ↔ `Exam 2019-01-15.pdf`).
+- **Subject page**: days left until the exam, exams done and theory completed, study hours this week, what to pick up again, next exams to do (with a *Simulate* button), plus free notes about the subject.
+- **Home**: every subject at a glance, what to pick up again and the study hours of the last seven days.
+- **Study timer** in the top bar: *Pomodoro* (25 + 5 minutes), *Mock exam* (a countdown with the real length of the exam; when you hand in, it asks for the score and the status) and *Stopwatch*. The time is recorded on the page and on the subject.
 
-### Note (come Notion)
-- Pagine e sottopagine in un albero nella barra laterale, trascinabili per riordinarle; preferiti, cestino, icone emoji.
-- Menu **`/`** per inserire blocchi: titoli, elenchi, liste di cose da fare, citazioni, riquadri colorati, blocchi a scomparsa, codice con colori della sintassi, tabelle, immagini, PDF, divisori.
-- Scorciatoie Markdown mentre scrivi: `# `, `## `, `- `, `1. `, `[] `, `> `, ` ``` `.
-- Maniglia **⋮⋮** a sinistra di ogni blocco: trascinala per spostare il blocco, cliccala per eliminarlo, duplicarlo o trasformarlo.
-- Barra di formattazione sulla selezione: grassetto, corsivo, sottolineato, barrato, codice, link, evidenziatore e colore del testo, apice e pedice.
+### Notes (like Notion)
+- Pages and subpages in a tree in the sidebar, which you can drag to reorder; favorites, trash, emoji icons.
+- **`/`** menu to insert blocks: headings, lists, to-do lists, quotes, colored callouts, toggle blocks, code with syntax colors, tables, images, PDFs, dividers.
+- Markdown shortcuts while typing: `# `, `## `, `- `, `1. `, `[] `, `> `, ` ``` `.
+- **⋮⋮** handle to the left of every block: drag it to move the block, click it to delete, duplicate or transform it.
+- Formatting bar on the selection: bold, italic, underline, strikethrough, code, link, highlighter and text color, superscript and subscript.
 
-### Formule LaTeX
-- Scrivi `$x^2$` e diventa una formula nel testo; `$$` + Invio per una formula su riga a sé.
-- Clic su una formula: si apre l'editor con **anteprima dal vivo** e una fila di simboli pronti (frazioni, integrali, sommatorie, matrici, lettere greche…).
-- `Ctrl+M` trasforma il testo selezionato in formula.
-- **Incolla intelligente**: il testo copiato da ChatGPT, Claude, Wikipedia o da un file `.tex` viene convertito da solo (`$…$`, `$$…$$`, `\(…\)`, `\[…\]`, `\begin{align}…`).
-- Macro già pronte: `\R`, `\N`, `\Z`, `\Q`, `\C`, `\eps`, `\abs{x}`, `\norm{v}`.
+### LaTeX formulas
+- Type `$x^2$` and it becomes an inline formula; `$$` + Enter for a formula on its own line.
+- Click a formula: the editor opens with a **live preview** and a row of ready-made symbols (fractions, integrals, sums, matrices, Greek letters…).
+- `Ctrl+M` turns the selected text into a formula.
+- **Smart paste**: text copied from ChatGPT, Claude, Wikipedia or a `.tex` file is converted automatically (`$…$`, `$$…$$`, `\(…\)`, `\[…\]`, `\begin{align}…`).
+- Ready-made macros: `\R`, `\N`, `\Z`, `\Q`, `\C`, `\eps`, `\abs{x}`, `\norm{v}`.
 
-### Immagini e PDF nelle note
-- Trascina o incolla (`Ctrl+V`) immagini e PDF nella pagina.
-- Ridimensionali dai bordi, allineali a sinistra, al centro o a destra, oppure mettili **affiancati al testo** che ci scorre intorno. Didascalie e visualizzazione a schermo intero.
-- I PDF incorporati sono piccoli lettori sfogliabili, ridimensionabili in larghezza e altezza.
+### Images and PDFs in notes
+- Drag or paste (`Ctrl+V`) images and PDFs into the page.
+- Resize them from the edges, align them left, center or right, or place them **next to the text**, which flows around them. Captions and full-screen view.
+- Embedded PDFs are small readers you can browse, resizable in width and height.
 
-### Lavagna
-Una pagina-tavolo infinita dove posizionare **liberamente** schede di testo (anche con formule), formule, immagini e PDF: si trascinano ovunque, si ridimensionano dagli angoli, si portano in primo piano. Doppio clic sullo sfondo per scrivere, `Ctrl+rotellina` per lo zoom.
+### Canvas
+An infinite desk-like page where you place text cards (with formulas too), formulas, images and PDFs **anywhere**: drag them around, resize them from the corners, bring them to the front. Double-click the background to write, `Ctrl+wheel` to zoom.
 
-### Lettore PDF
-- **Inverti colori**: una barra che porta il PDF da bianco a nero con il testo chiaro; le immagini e i grafici mantengono le tinte naturali.
-- **Luminosità**: una barra per abbassare la luce del solo PDF. Nelle regolazioni anche contrasto, tono caldo (seppia) e combinazioni pronte (Giorno, Notte, Notte morbida, Seppia).
-- Miniature, indice del documento, ricerca nel testo (`Ctrl+F`), zoom (`Ctrl+rotellina`), rotazione, due pagine affiancate. Riapre il PDF all'ultima pagina letta.
-- **Evidenziatori** in cinque colori, con commenti ed elenco di tutte le evidenziazioni.
-- Pannello **Note** accanto al PDF: le note proprie del PDF o una qualsiasi nota del quaderno.
-- **Nelle note**: il testo selezionato diventa una citazione con il riferimento cliccabile alla pagina (`📄 Lezione 3 · p. 12`).
-- **Ritaglio** (forbici): trascina su una formula o un grafico e finisce nelle note come immagine ad alta risoluzione.
-- Funziona anche con le scansioni (JBIG2, JPEG 2000) e con "Apri con → Quaderno" da Esplora risorse.
+### PDF reader
+- **Invert colors**: a slider that takes the PDF from white to black with light text; images and charts keep their natural hues.
+- **Brightness**: a slider that dims only the PDF. The adjustments also include contrast, warm tone (sepia) and ready-made combinations (Day, Night, Soft night, Sepia).
+- Thumbnails, document outline, text search (`Ctrl+F`), zoom (`Ctrl+wheel`), rotation, two pages side by side. Reopens the PDF at the last page read.
+- **Highlighters** in five colors, with comments and a list of all the highlights.
+- **Notes** panel next to the PDF: the PDF's own notes or any note of the notebook.
+- **To notes**: the selected text becomes a quote with a clickable reference to the page (`📄 Lecture 3 · p. 12`).
+- **Snip** (scissors): drag over a formula or a chart and it lands in the notes as a high-resolution image.
+- Works with scans too (JBIG2, JPEG 2000) and with "Open with → Quaderno" from File Explorer.
 
-### Schede e finestre
-- **Schede** in alto, come nel browser: `Ctrl+clic` o clic con la rotellina su una pagina la apre in una nuova scheda, `Ctrl+T` ne apre una vuota, `Ctrl+W` la chiude, `Ctrl+Maiusc+T` riapre l'ultima chiusa.
-- Le schede si riordinano trascinandole. **Trascinata fuori dalla finestra**, una scheda diventa una finestra a sé; lasciata su un'altra finestra di Quaderno, passa lì. Anche `Maiusc+clic` su una pagina o "Sposta in una nuova finestra" (clic destro sulla scheda) aprono una finestra nuova.
-- Esempio: l'esame in una finestra, la teoria nell'altra, affiancate sullo schermo.
-- Una pagina è aperta in una sola scheda alla volta: riaprendola si va dove è già aperta. Le modifiche fatte in una finestra compaiono subito nelle altre; il timer di studio è uno solo per tutte.
-- Tornando su una scheda la si ritrova com'era (il PDF alla stessa riga, non solo alla stessa pagina). Alla riapertura dell'app tornano finestre e schede della volta precedente.
+### Tabs and windows
+- **Tabs** at the top, as in a browser: `Ctrl+click` or middle-click a page to open it in a new tab, `Ctrl+T` opens an empty one, `Ctrl+W` closes it, `Ctrl+Shift+T` reopens the last closed one.
+- Drag tabs to reorder them. **Dragged out of the window**, a tab becomes a window of its own; dropped on another Quaderno window, it moves there. `Shift+click` on a page or "Move to New Window" (right-click on the tab) also open a new window.
+- Example: the exam in one window, the theory in the other, side by side on the screen.
+- A page is open in one tab at a time: opening it again takes you to where it is already open. Changes made in one window show up right away in the others; there is a single study timer for all of them.
+- Going back to a tab finds it as you left it (the PDF at the same line, not just the same page). When the app reopens, the windows and tabs of the previous session come back.
 
-### Il resto
-- Ricerca rapida `Ctrl+K` in titoli, note, lavagne **e nel testo dei PDF** (apre il PDF alla pagina giusta, con la parola evidenziata).
-- Importazione di PDF, file Markdown e dell'**esportazione di Notion** ("Markdown e CSV": pagine, sottopagine, immagini e database diventano pagine e tabelle).
-- Esportazione di una nota in Markdown (formule comprese) e stampa / salvataggio in PDF.
-- Tema chiaro, scuro o come il sistema; carattere moderno o classico per le note.
+### Everything else
+- Quick search `Ctrl+K` in titles, notes, canvases **and the text of PDFs** (opens the PDF at the right page, with the word highlighted).
+- Import of PDFs, Markdown files and **Notion's export** ("Markdown & CSV": pages, subpages, images and databases become pages and tables).
+- Export a note to Markdown (formulas included) and print / save it as PDF.
+- Light, dark or system theme; modern or classic font for notes.
 
-## Scorciatoie
+## Shortcuts
 
-| Tasti | Azione |
+| Keys | Action |
 | --- | --- |
-| `Ctrl K` | Cerca |
-| `Ctrl N` | Nuova nota |
-| `Ctrl \` | Mostra / nascondi la barra laterale |
-| `Alt ←` / `Alt →` | Pagina precedente / successiva (nella scheda) |
-| `Ctrl T` / `Ctrl W` | Nuova scheda / chiudi la scheda |
-| `Ctrl Maiusc T` | Riapri la scheda chiusa |
-| `Ctrl Tab` / `Ctrl Maiusc Tab` | Scheda successiva / precedente |
-| `Ctrl 1…9` | Vai alla scheda (9 = l'ultima) |
-| `Ctrl Maiusc N` | Nuova finestra |
-| `Ctrl+clic` / rotellina | Apri in una nuova scheda |
-| `Maiusc+clic` | Apri in una nuova finestra |
-| `/` | Menu dei blocchi |
-| `Ctrl M` | Formula nel testo |
-| `Ctrl Maiusc M` | Formula su riga a sé |
-| `Ctrl D` | Duplica il blocco |
-| `Ctrl Maiusc ↑ / ↓` | Sposta il blocco |
-| `Ctrl F` | Cerca nel PDF |
-| `Ctrl +` / `Ctrl −` | Zoom del PDF |
-| `←` / `→` | Pagina precedente / successiva del PDF |
+| `Ctrl K` | Search |
+| `Ctrl N` | New note |
+| `Ctrl \` | Show / hide the sidebar |
+| `Alt ←` / `Alt →` | Previous / next page (in the tab) |
+| `Ctrl T` / `Ctrl W` | New tab / close the tab |
+| `Ctrl Shift T` | Reopen the closed tab |
+| `Ctrl Tab` / `Ctrl Shift Tab` | Next / previous tab |
+| `Ctrl 1…9` | Go to tab (9 = the last one) |
+| `Ctrl Shift N` | New window |
+| `Ctrl+click` / middle click | Open in a new tab |
+| `Shift+click` | Open in a new window |
+| `/` | Block menu |
+| `Ctrl M` | Inline formula |
+| `Ctrl Shift M` | Formula on its own line |
+| `Ctrl D` | Duplicate the block |
+| `Ctrl Shift ↑ / ↓` | Move the block |
+| `Ctrl F` | Search in the PDF |
+| `Ctrl +` / `Ctrl −` | PDF zoom |
+| `←` / `→` | Previous / next PDF page |
 
-## Installare su Mac (processore Apple: M1, M2, M3, M4)
+## Installing on Mac (Apple silicon: M1, M2, M3, M4)
 
-1. Apri `Quaderno-<versione>-mac-arm64.zip` e trascina **Quaderno.app** in **Applicazioni**.
-2. L'app non è firmata con un certificato Apple a pagamento, quindi la prima volta macOS la blocca. Apri il **Terminale** (Applicazioni → Utility) e incolla, uno alla volta:
+1. Open `Quaderno-<version>-mac-arm64.zip` and drag **Quaderno.app** into **Applications**.
+2. The app is not signed with a paid Apple certificate, so the first time macOS blocks it. Open **Terminal** (Applications → Utilities) and paste, one at a time:
 
    ```bash
    xattr -cr /Applications/Quaderno.app
@@ -104,35 +104,35 @@ Una pagina-tavolo infinita dove posizionare **liberamente** schede di testo (anc
    codesign --force --deep --sign - /Applications/Quaderno.app
    ```
 
-   Il primo toglie il blocco sui file scaricati, il secondo firma l'app sul tuo Mac. Va fatto una volta per ogni nuova versione.
-3. Apri Quaderno da Applicazioni o Launchpad.
+   The first removes the block on downloaded files, the second signs the app on your Mac. Do it once for every new version.
+3. Open Quaderno from Applications or Launchpad.
 
-Su Mac le scorciatoie usano ⌘ al posto di Ctrl (⌘K cerca, ⌘[ e ⌘] per indietro e avanti) e i PDF si possono aprire dal Finder con **Apri con → Quaderno**.
+On Mac the shortcuts use ⌘ instead of Ctrl (⌘K searches, ⌘[ and ⌘] go back and forward) and PDFs can be opened from Finder with **Open With → Quaderno**.
 
-Per avere gli stessi appunti su Windows e Mac, tieni la cartella `Quaderno` in Google Drive (o OneDrive, iCloud Drive) e sceglila su ogni computer da **Impostazioni → Dati → Cambia…**. Da quel momento Quaderno resta sincronizzato: ciò che cambi su un computer compare da solo sull'altro dopo pochi secondi, anche nelle pagine aperte. Se la stessa pagina viene modificata su due computer nello stesso momento, resta l'ultima versione salvata.
+To have the same notes on Windows and Mac, keep the `Quaderno` folder in Google Drive (or OneDrive, iCloud Drive) and choose it on every computer from **Settings → Data → Change…**. From then on Quaderno stays in sync: what you change on one computer shows up on the other by itself after a few seconds, open pages included. If the same page is changed on two computers at the same moment, the last saved version wins.
 
-## Dove sono i dati
+## Where the data lives
 
-Nella cartella `Documenti\Quaderno` (si può cambiare da **Impostazioni → Dati → Cambia…**, per esempio per tenerla in OneDrive o Google Drive e averla su più computer):
+In the `Documents\Quaderno` folder (it can be changed from **Settings → Data → Change…**, for example to keep it in Google Drive and have it on several computers):
 
 ```
 Quaderno/
-  quaderno.json       formato della cartella
-  meta/<id>.json      dati di ogni pagina (titolo, posizione, bollino…)
-  pages/<id>.json     contenuto di ogni pagina
-  search/<id>.txt     testo delle note per la ricerca
-  assets/             immagini e PDF caricati (assets/meta/: nome e tipo di ognuno)
-  pdftext/            testo dei PDF per la ricerca (si rigenera da solo)
-  stats/<pc>.json     sessioni di studio registrate dal timer, un file per computer
+  quaderno.json       folder format
+  meta/<id>.json      data of each page (title, position, status…)
+  pages/<id>.json     content of each page
+  search/<id>.txt     note text, for search
+  assets/             uploaded images and PDFs (assets/meta/: name and type of each)
+  pdftext/            PDF text, for search (regenerated automatically)
+  stats/<pc>.json     study sessions recorded by the timer, one file per computer
 ```
 
-Un file per ogni pagina permette di tenere la cartella in Google Drive e usarla da più computer insieme: ognuno controlla ogni pochi secondi cosa è cambiato e si aggiorna da solo. Le cartelle delle versioni fino alla 0.3 (`index.json`, `search.json`, `stats.json`) si convertono alla prima apertura e i file vecchi restano lì.
+One file per page lets you keep the folder in Google Drive and use it from several computers together: each one checks every few seconds what has changed and updates itself. Folders from versions up to 0.3 (`index.json`, `search.json`, `stats.json`) are converted when first opened, and the old files stay where they are.
 
-Per un backup basta copiare la cartella. Le preferenze (tema, impostazioni di lettura) restano invece su questo computer.
+To make a backup, just copy the folder. Preferences (theme, reading settings) stay on each computer instead.
 
-## Sviluppo
+## Development
 
-Servono Node.js 22 e npm.
+Requires Node.js 22 and npm.
 
 ```bash
 npm install
@@ -142,43 +142,43 @@ npm install
 npm run dev
 ```
 
-avvia l'app desktop in sviluppo, con ricaricamento automatico.
+starts the desktop app in development mode, with automatic reloading.
 
 ```bash
 npm run preview:ui
 ```
 
-avvia la stessa interfaccia nel browser (http://localhost:5299); senza Electron i dati finiscono nell'archivio del browser (IndexedDB).
+starts the same interface in the browser (http://localhost:5299); without Electron the data goes to the browser's storage (IndexedDB).
 
 ```bash
 npm run dist
 ```
 
-crea in `dist/` l'installer (`Quaderno-Setup-<versione>.exe`) e la versione portatile (`Quaderno-Portable-<versione>.exe`). L'app non è firmata digitalmente: al primo avvio Windows SmartScreen chiede conferma ("Ulteriori informazioni" → "Esegui comunque").
+creates the installer (`Quaderno-Setup-<version>.exe`) and the portable version (`Quaderno-Portable-<version>.exe`) in `dist/`. The app is not digitally signed: at the first start Windows SmartScreen asks for confirmation ("More info" → "Run anyway").
 
 ```bash
 npm run pack:mac
 ```
 
-crea, anche da Windows, `dist/Quaderno-<versione>-mac-arm64.zip` per i Mac con processore Apple: prende l'Electron ufficiale per macOS (verificato con i checksum pubblicati) e ci inserisce l'app, l'icona e le informazioni del pacchetto.
+creates `dist/Quaderno-<version>-mac-arm64.zip` for Macs with Apple silicon, even from Windows: it takes the official Electron for macOS (verified with the published checksums) and puts the app, the icon and the package information into it.
 
 ```bash
 npm run dist:mac
 ```
 
-da usare invece **su un Mac**: crea con electron-builder un `.dmg` e uno `.zip` già firmati "ad hoc" (al primo avvio basta tasto destro → Apri, o il comando `xattr` qui sopra).
+to use **on a Mac** instead: electron-builder creates a `.dmg` and a `.zip` already signed "ad hoc" (at the first start a right click → Open is enough, or the `xattr` command above).
 
 ```bash
 npm run typecheck
 ```
 
-controlla i tipi TypeScript di tutto il progetto.
+checks the TypeScript types of the whole project.
 
-### Struttura
+### Structure
 
-- `src/main/` processo principale di Electron: finestre e sessione (`windows.ts`), archivio su disco condiviso da tutte le finestre (`vault.ts`), protocolli `app://` e `qasset://`.
-- `src/preload/` il ponte (minimo) fra interfaccia e disco.
-- `src/renderer/` l'interfaccia React: `editor/` (TipTap con le estensioni per formule, media, menu `/`, maniglia dei blocchi), `pdf/` (lettore basato su pdf.js), `pages/` (nota, PDF, lavagna), `store/` (stato con zustand).
-- `src/shared/` tipi e canali IPC comuni.
+- `src/main/` Electron's main process: windows and session (`windows.ts`), the vault on disk shared by all windows (`vault.ts`), changes coming from other computers (`sync.ts`), "Open with" on Windows (`fileAssociation.ts`), the `app://` and `qasset://` protocols.
+- `src/preload/` the (minimal) bridge between the interface and the disk.
+- `src/renderer/` the React interface: `editor/` (TipTap with the extensions for formulas, media, the `/` menu, the block handle), `pdf/` (reader based on pdf.js), `pages/` (note, PDF, canvas, folder, subject, home), `store/` (state with zustand).
+- `src/shared/` common types and IPC channels.
 
-Librerie principali: Electron, React, TipTap/ProseMirror, pdf.js, KaTeX, lowlight.
+Main libraries: Electron, React, TipTap/ProseMirror, pdf.js, KaTeX, lowlight.

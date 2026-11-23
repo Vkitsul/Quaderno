@@ -1,17 +1,17 @@
 /**
- * Crea Quaderno per Mac con processore Apple (M1, M2, M3…) senza bisogno di un Mac.
+ * Builds Quaderno for Macs with Apple silicon (M1, M2, M3…) without needing a Mac.
  *
- * electron-builder prepara le app per macOS solo su un Mac. Qui si fa a mano
- * ciò che fa lui: si prende l'Electron ufficiale per macOS arm64 (scaricato e
- * verificato con i checksum pubblicati), si mette l'app in Resources/app.asar,
- * si sostituiscono icona e Info.plist e si riscrive lo .zip conservando i
- * permessi e i collegamenti simbolici dei framework, senza i quali il Mac
- * rifiuterebbe di avviare l'app.
+ * electron-builder packages macOS apps only on a Mac. Here what it does is done
+ * by hand: take the official Electron for macOS arm64 (downloaded and verified
+ * with the published checksums), put the app in Resources/app.asar, replace
+ * icon and Info.plist and rewrite the .zip keeping the permissions and the
+ * symbolic links of the frameworks, without which the Mac would refuse to
+ * start the app.
  *
- * Risultato: dist/Quaderno-<versione>-mac-arm64.zip. L'app non è firmata con un
- * certificato Apple: al primo avvio va autorizzata (vedi "Come installare.txt").
+ * Result: dist/Quaderno-<version>-mac-arm64.zip. The app is not signed with an
+ * Apple certificate: it must be allowed at the first start (see "How to install.txt").
  *
- * Uso: npm run pack:mac  (compila l'interfaccia e poi esegue questo script)
+ * Usage: npm run pack:mac  (builds the interface and then runs this script)
  */
 
 import { createHash } from 'node:crypto'
@@ -34,9 +34,9 @@ const APP = 'Quaderno'
 const BUNDLE_ID = 'it.quaderno.app'
 const OUT = join(ROOT, 'dist', `${APP}-${pkg.version}-mac-arm64.zip`)
 
-// --- 1. Electron per macOS ----------------------------------------------------------
+// --- 1. Electron for macOS ------------------------------------------------------------
 
-console.log(`Electron ${electronVersion} per macOS arm64…`)
+console.log(`Electron ${electronVersion} for macOS arm64…`)
 const electronZip = await downloadArtifact({
   version: electronVersion,
   artifactName: 'electron',
@@ -44,10 +44,10 @@ const electronZip = await downloadArtifact({
   arch: 'arm64'
 })
 
-// --- 2. L'app in un archivio asar ---------------------------------------------------------
+// --- 2. The app in an asar archive -------------------------------------------------------
 
 if (!existsSync(join(ROOT, 'out', 'main', 'index.js'))) {
-  throw new Error('Manca la compilazione: esegui prima "npm run build".')
+  throw new Error('Build missing: run "npm run build" first.')
 }
 const stage = join(tmpdir(), `quaderno-mac-${process.pid}`)
 rmSync(stage, { recursive: true, force: true })
@@ -77,7 +77,7 @@ writeFileSync(
 const asarPath = join(tmpdir(), `quaderno-app-${process.pid}.asar`)
 await asar.createPackage(stage, asarPath)
 const asarData = readFileSync(asarPath)
-// Electron può verificare l'archivio con l'impronta della sua intestazione.
+// Electron can verify the archive with the hash of its header.
 const { headerString } = asar.getRawHeader(asarPath)
 const asarHash = createHash('sha256').update(headerString).digest('hex')
 rmSync(stage, { recursive: true, force: true })
@@ -92,18 +92,18 @@ function setString(xml, key, value) {
 }
 
 function setRaw(xml, key, rawValue) {
-  // Sostituisce il valore (anche un <dict> o <array> annidato) oppure aggiunge la chiave.
+  // Replaces the value (even a nested <dict> or <array>) or adds the key.
   const start = xml.indexOf(`<key>${key}</key>`)
   if (start >= 0) {
     const after = start + `<key>${key}</key>`.length
     const open = xml.slice(after).match(/^\s*<(dict|array|string|true|false)\b/)
-    if (!open) throw new Error(`Valore inatteso per ${key}`)
+    if (!open) throw new Error(`Unexpected value for ${key}`)
     const tag = open[1]
     let end
     if (tag === 'true' || tag === 'false') {
       end = xml.indexOf('/>', after) + 2
     } else {
-      // Il primo tag di chiusura allo stesso livello.
+      // The first closing tag at the same level.
       let depth = 0
       const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'g')
       re.lastIndex = after
@@ -143,14 +143,14 @@ function patchPlist(xml) {
 		</dict>
 	</dict>`
   )
-  // "Apri con → Quaderno" sui PDF nel Finder.
+  // "Open With → Quaderno" for PDFs in Finder.
   out = setRaw(
     out,
     'CFBundleDocumentTypes',
     `<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Documento PDF</string>
+			<string>PDF Document</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -165,7 +165,7 @@ function patchPlist(xml) {
   return out
 }
 
-// --- 4. Nuovo .zip: Electron rinominato + app + icona ----------------------------------------
+// --- 4. New .zip: renamed Electron + app + icon ---------------------------------------------
 
 function readEntry(zip, entry) {
   return new Promise((res, rej) => {
@@ -179,37 +179,37 @@ function readEntry(zip, entry) {
   })
 }
 
-const GUIDE = `Quaderno ${pkg.version} per Mac con processore Apple (M1, M2, M3, M4)
+const GUIDE = `Quaderno ${pkg.version} for Mac with Apple silicon (M1, M2, M3, M4)
 ==================================================================
 
-1. Trascina Quaderno.app nella cartella Applicazioni.
+1. Drag Quaderno.app into the Applications folder.
 
-2. L'app non è firmata con un certificato Apple a pagamento, quindi la prima
-   volta macOS la blocca. Apri il Terminale (Applicazioni → Utility →
-   Terminale), incolla questi due comandi e premi Invio dopo ciascuno:
+2. The app is not signed with a paid Apple certificate, so the first time
+   macOS blocks it. Open Terminal (Applications → Utilities → Terminal),
+   paste these two commands and press Return after each one:
 
      xattr -cr /Applications/Quaderno.app
      codesign --force --deep --sign - /Applications/Quaderno.app
 
-   Il primo toglie il "blocco da Internet", il secondo firma l'app sul tuo Mac.
-   Va fatto una volta sola (e di nuovo solo se installi una versione nuova).
+   The first removes the "downloaded from the Internet" block, the second
+   signs the app on your Mac. Do it once (and again only after installing a new version).
 
-3. Apri Quaderno da Applicazioni o da Launchpad.
+3. Open Quaderno from Applications or Launchpad.
 
-I tuoi appunti
---------------
-Su Mac il quaderno si trova in Documenti/Quaderno (al primo avvio macOS chiede
-il permesso di usare la cartella Documenti: rispondi OK).
+Your notes
+----------
+On Mac the notebook is in Documents/Quaderno (at the first start macOS asks
+for permission to use the Documents folder: answer OK).
 
-Per avere gli stessi appunti del PC Windows:
-- copia la cartella "Quaderno" dai Documenti del PC ai Documenti del Mac
-  (con una chiavetta, AirDrop da un altro Mac, o un servizio cloud);
-- oppure metti la cartella in Google Drive (o OneDrive, iCloud Drive) e su
-  entrambi i computer scegli quella cartella da Impostazioni → Dati → Cambia…:
-  Quaderno resta sincronizzato da solo, le modifiche arrivano in pochi secondi.
+To have the same notes as on the Windows PC:
+- copy the "Quaderno" folder from the PC's Documents to the Mac's Documents
+  (with a USB stick or a cloud service);
+- or keep the folder in Google Drive (or OneDrive, iCloud Drive) and choose it
+  on both computers from Settings → Data → Change…: Quaderno stays in sync by
+  itself, changes arrive within a few seconds.
 `
 
-console.log('Composizione di Quaderno.app…')
+console.log('Assembling Quaderno.app…')
 mkdirSync(dirname(OUT), { recursive: true })
 const icns = readFileSync(join(ROOT, 'build', 'icon.icns'))
 const outZip = new yazl.ZipFile()
@@ -239,7 +239,7 @@ await new Promise((res, rej) => {
       if (name.endsWith('/')) {
         outZip.addEmptyDirectory(target, { mode: mode || 0o40755, mtime })
       } else if (name === 'Electron.app/Contents/Resources/default_app.asar') {
-        // L'app d'esempio di Electron non serve: al suo posto c'è app.asar.
+        // Electron's sample app is not needed: app.asar takes its place.
       } else if (name === 'Electron.app/Contents/Resources/electron.icns') {
         outZip.addBuffer(icns, target, { mode: 0o100644, mtime })
         files++
@@ -250,7 +250,7 @@ await new Promise((res, rej) => {
       } else {
         const data = await readEntry(src, entry)
         const isLink = (mode & 0o170000) === 0o120000
-        // I collegamenti simbolici sono voci il cui contenuto è il percorso di destinazione.
+        // Symbolic links are entries whose content is the target path.
         outZip.addBuffer(data, target, { mode, mtime, compress: !isLink })
         if (isLink) links++
         else files++
@@ -264,9 +264,9 @@ await new Promise((res, rej) => {
 })
 
 outZip.addBuffer(asarData, `${APP}.app/Contents/Resources/app.asar`, { mode: 0o100644 })
-outZip.addBuffer(Buffer.from(GUIDE, 'utf8'), 'Come installare.txt', { mode: 0o100644 })
+outZip.addBuffer(Buffer.from(GUIDE, 'utf8'), 'How to install.txt', { mode: 0o100644 })
 outZip.end()
 await done
 
-console.log(`Fatto: ${OUT}`)
-console.log(`  ${files + 1} file, ${links} collegamenti simbolici conservati, app.asar ${(asarData.length / 1e6).toFixed(1)} MB`)
+console.log(`Done: ${OUT}`)
+console.log(`  ${files + 1} files, ${links} symbolic links kept, app.asar ${(asarData.length / 1e6).toFixed(1)} MB`)

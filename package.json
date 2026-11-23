@@ -1,7 +1,7 @@
 {
   "name": "quaderno",
-  "version": "0.4.0",
-  "description": "Appunti universitari con LaTeX, immagini, PDF e un lettore PDF con modalità notte",
+  "version": "0.5.0",
+  "description": "University notes with LaTeX, images, PDFs and a PDF reader with night mode",
   "main": "./out/main/index.js",
   "author": "Vadym",
   "license": "MIT",

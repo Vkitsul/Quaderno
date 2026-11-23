@@ -1,12 +1,12 @@
 /* ==========================================================================
-   Editor delle note
+   Note editor
    ========================================================================== */
 
 .note-editor {
   position: relative;
 }
 .note-editor-page {
-  /* Spazio a sinistra per la maniglia dei blocchi. */
+  /* Room on the left for the block handle. */
   margin-left: -56px;
   padding-left: 56px;
 }
@@ -108,7 +108,7 @@
   border-top-color: var(--accent);
 }
 
-/* Elenchi */
+/* Lists */
 .prose ul,
 .prose ol {
   margin: 0;
@@ -134,7 +134,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Liste di cose da fare */
+/* To-do lists */
 .prose ul[data-type='taskList'] {
   list-style: none;
   padding-left: 2px;
@@ -183,7 +183,7 @@
   text-decoration-color: var(--text-3);
 }
 
-/* Segnaposto */
+/* Placeholder */
 .prose .is-empty::before,
 .prose p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
@@ -193,8 +193,8 @@
   color: var(--text-3);
 }
 
-/* Selezione di un blocco intero */
-/* I blocchi con vista propria (immagini, PDF, riquadri, codice) mostrano la selezione a modo loro. */
+/* Selection of a whole block */
+/* Blocks with their own view (images, PDFs, callouts, code) show the selection their own way. */
 .prose .ProseMirror-selectednode:not(.math-inline):not(.math-block):not(.react-renderer):not(.pdf-ref) {
   outline: none;
   background: var(--accent-soft);
@@ -207,7 +207,7 @@
   border-top-color: var(--text);
 }
 
-/* --- Maniglia dei blocchi ------------------------------------------------ */
+/* --- Block handle ------------------------------------------------------------ */
 
 .block-handle {
   position: absolute;
@@ -251,7 +251,7 @@
   border-radius: 2px;
 }
 
-/* --- Formule ---------------------------------------------------------------- */
+/* --- Formulas ---------------------------------------------------------------- */
 
 .math-inline {
   display: inline-block;
@@ -311,7 +311,7 @@
   color: var(--danger) !important;
 }
 
-/* Finestrella di modifica delle formule */
+/* Formula editing popover */
 .math-popover {
   position: fixed;
   z-index: 1050;
@@ -431,7 +431,7 @@
   font-size: 0.95em;
 }
 
-/* --- Immagini e PDF nelle note ------------------------------------------ */
+/* --- Images and PDFs in notes ------------------------------------------------ */
 
 .media-block {
   margin: 8px 0;
@@ -567,7 +567,7 @@
   text-align: left;
 }
 
-/* PDF incorporato */
+/* Embedded PDF */
 .pdf-embed-frame {
   position: relative;
   width: 100%;
@@ -679,7 +679,7 @@
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-/* --- Riquadri (callout) ------------------------------------------------------ */
+/* --- Callouts ---------------------------------------------------------------- */
 
 .callout {
   display: flex;
@@ -765,7 +765,7 @@
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-/* --- Blocchi a scomparsa ---------------------------------------------------- */
+/* --- Toggle blocks ----------------------------------------------------------- */
 
 .prose [data-type='details'] {
   display: flex;
@@ -820,7 +820,7 @@
   display: none;
 }
 
-/* --- Tabelle --------------------------------------------------------------------- */
+/* --- Tables ------------------------------------------------------------------ */
 
 .prose .tableWrapper {
   margin: 10px 0;
@@ -871,7 +871,7 @@
   cursor: col-resize;
 }
 
-/* --- Codice ------------------------------------------------------------------------- */
+/* --- Code -------------------------------------------------------------------- */
 
 .code-block {
   position: relative;
@@ -931,7 +931,7 @@
   padding: 0;
 }
 
-/* Colori della sintassi (chiaro e scuro) */
+/* Syntax colors (light and dark) */
 .hljs-comment,
 .hljs-quote {
   color: #8a8a8a;
@@ -1005,7 +1005,7 @@
   color: #7f848e;
 }
 
-/* --- Riferimenti alle pagine dei PDF -------------------------------------- */
+/* --- References to PDF pages ------------------------------------------------- */
 
 .pdf-ref {
   display: inline-flex;
@@ -1035,7 +1035,7 @@
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-/* --- Menu "/" ------------------------------------------------------------------- */
+/* --- "/" menu ---------------------------------------------------------------- */
 
 .slash-popup {
   z-index: 1000;
@@ -1100,7 +1100,7 @@
   text-overflow: ellipsis;
 }
 
-/* --- Barre flottanti (formattazione e tabelle) --------------------------------- */
+/* --- Floating bars (formatting and tables) ----------------------------------- */
 
 .bubble {
   z-index: 950;
@@ -1209,7 +1209,7 @@
   font-weight: 400;
 }
 
-/* --- Varianti dell'editor ------------------------------------------------------ */
+/* --- Editor variants --------------------------------------------------------- */
 
 .note-editor-side .prose {
   padding: 4px 0 40vh;

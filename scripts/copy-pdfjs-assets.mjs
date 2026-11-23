@@ -1,14 +1,14 @@
 /**
- * Copia in `src/renderer/public/pdfjs/` i file di supporto di pdf.js:
+ * Copies pdf.js support files into `src/renderer/public/pdfjs/`:
  *
- *   cmaps/           tabelle dei caratteri per PDF con font asiatici
- *   standard_fonts/  i 14 font standard, usati quando il PDF non li incorpora
- *   wasm/            decodificatori JBIG2 e JPEG 2000 (scansioni) e profili colore
- *   iccs/            profilo colore CMYK
+ *   cmaps/           character tables for PDFs with Asian fonts
+ *   standard_fonts/  the 14 standard fonts, used when the PDF does not embed them
+ *   wasm/            JBIG2 and JPEG 2000 decoders (scans) and color profiles
+ *   iccs/            CMYK color profile
  *
- * Senza, molti PDF scansionati mostrerebbero pagine vuote. Vite serve la
- * cartella `public` così com'è, sia in sviluppo sia nel pacchetto finale.
- * Gira da solo dopo `npm install`.
+ * Without them many scanned PDFs would show blank pages. Vite serves the
+ * `public` folder as it is, both in development and in the final package.
+ * It runs by itself after `npm install`.
  */
 import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -19,7 +19,7 @@ const SRC = resolve(ROOT, 'node_modules', 'pdfjs-dist')
 const OUT = resolve(ROOT, 'src', 'renderer', 'public', 'pdfjs')
 
 if (!existsSync(SRC)) {
-  console.warn('pdfjs-dist non installato: salto la copia dei file di supporto.')
+  console.warn('pdfjs-dist not installed: skipping the copy of the support files.')
   process.exit(0)
 }
 
@@ -28,4 +28,4 @@ mkdirSync(OUT, { recursive: true })
 for (const dir of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) {
   cpSync(resolve(SRC, dir), resolve(OUT, dir), { recursive: true })
 }
-console.log('File di supporto di pdf.js copiati in', OUT)
+console.log('pdf.js support files copied to', OUT)

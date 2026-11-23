@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Lettore PDF
+   PDF reader
    ========================================================================== */
 
 .pdf-page {
@@ -19,7 +19,7 @@
   color: var(--danger);
 }
 
-/* --- Barra degli strumenti ----------------------------------------------- */
+/* --- Toolbar ----------------------------------------------------------------- */
 
 .pdf-toolbar {
   flex: none;
@@ -174,7 +174,7 @@
   background: var(--bg-hover);
 }
 
-/* --- Ricerca e suggerimenti ---------------------------------------------- */
+/* --- Search and hints -------------------------------------------------------- */
 
 .pdf-findbar {
   position: absolute;
@@ -222,7 +222,7 @@
   pointer-events: none;
 }
 
-/* --- Corpo: pannello laterale, documento, note --------------------------- */
+/* --- Body: side panel, document, notes --------------------------------------- */
 
 .pdf-body {
   flex: 1;
@@ -458,7 +458,7 @@
   padding-left: 48px;
 }
 
-/* --- Il documento -------------------------------------------------------------- */
+/* --- The document ------------------------------------------------------------ */
 
 .pdf-view {
   position: absolute;
@@ -487,8 +487,8 @@
 .pdf-view .pdfViewer.removePageBorders .page {
   margin-bottom: 14px;
 }
-/* Il filtro (inversione, luminosità, contrasto, tono caldo) riguarda solo il
-   disegno della pagina: testo selezionabile ed evidenziazioni restano normali. */
+/* The filter (inversion, brightness, contrast, warm tone) affects only the
+   page drawing: selectable text and highlights stay normal. */
 .pdf-view .canvasWrapper {
   filter: var(--pdf-filter, none);
 }
@@ -532,7 +532,7 @@
 .hl.has-comment {
   border-bottom: 2px solid rgba(0, 0, 0, 0.35);
 }
-/* Su pagina invertita (nera) il colore si somma alla luce invece di scurire. */
+/* On an inverted (black) page the color adds to the light instead of darkening. */
 .pdf-view.is-dark .hl {
   mix-blend-mode: screen;
   opacity: 0.7;
@@ -546,7 +546,7 @@
   pointer-events: none;
 }
 
-/* --- Finestrelle di selezione ed evidenziazione ------------------------------ */
+/* --- Selection and highlight popovers ---------------------------------------- */
 
 .pdf-popup {
   padding: 5px;
@@ -618,7 +618,7 @@
   border-color: var(--accent);
 }
 
-/* Un PDF incorporato selezionato come blocco non deve sembrare tutto evidenziato. */
+/* An embedded PDF selected as a block must not look fully highlighted. */
 .ProseMirror-hideselection .pdf-view .textLayer ::selection,
 .ProseMirror-hideselection .pdf-view .textLayer::selection {
   background: transparent !important;

@@ -1,13 +1,13 @@
 /**
- * Genera build/icon.ico (e build/icon.png per l'anteprima) senza dipendenze,
- * più build/pdf.ico: l'icona dei PDF aperti con Quaderno in Esplora risorse.
+ * Generates build/icon.ico (and build/icon.png for previewing) without
+ * dependencies, plus build/pdf.ico: the icon of PDFs opened with Quaderno in File Explorer.
  *
- * Un .ico è un indice seguito da immagini PNG, e un PNG si scrive in poche
- * righe con zlib: non serve una libreria di grafica per un solo file statico.
+ * An .ico is an index followed by PNG images, and a PNG takes a few lines to
+ * write with zlib: no graphics library is needed for a single static file.
  *
- * Disegno: quadrato arrotondato con sfumatura blu → viola e un quaderno
- * aperto bianco, con qualche riga di testo sulle pagine. Ogni pixel è il
- * campionamento 4×4 della forma, così i bordi restano morbidi a ogni misura.
+ * Design: rounded square with a blue → purple gradient and a white open
+ * notebook, with a few lines of text on the pages. Each pixel is a 4×4
+ * sampling of the shape, so the edges stay smooth at every size.
  */
 
 import { deflateSync } from 'node:zlib'
@@ -65,7 +65,7 @@ function encodePng(size, rgba) {
   ])
 }
 
-// --- Disegno (coordinate su una tela di 256 × 256) -------------------------------
+// --- Drawing (coordinates on a 256 × 256 canvas) --------------------------------
 
 function inRoundedRect(x, y, x0, y0, x1, y1, r) {
   const cx = Math.max(x0 + r, Math.min(x, x1 - r))
@@ -73,7 +73,7 @@ function inRoundedRect(x, y, x0, y0, x1, y1, r) {
   return (x - cx) ** 2 + (y - cy) ** 2 <= r * r && x >= x0 && x <= x1 && y >= y0 && y <= y1
 }
 
-/** Poligono convesso (vertici in senso orario). */
+/** Convex polygon (vertices clockwise). */
 function inPolygon(x, y, pts) {
   for (let i = 0; i < pts.length; i++) {
     const [ax, ay] = pts[i]
@@ -96,7 +96,7 @@ const RIGHT_PAGE = [
   [133, 196]
 ]
 
-/** Riga di testo sulla pagina sinistra (segue l'inclinazione della pagina). */
+/** Line of text on the left page (follows the slant of the page). */
 function leftLine(x, y, k, len) {
   const x0 = 58
   const x1 = x0 + len
@@ -116,15 +116,15 @@ function rightLine(x, y, k, len) {
 const LINES_L = [52, 44, 52, 30]
 const LINES_R = [52, 40, 52, 46]
 
-/** Colore (RGBA 0..1) del punto (x, y) della tela 256 × 256. */
+/** Color (RGBA 0..1) of point (x, y) of the 256 × 256 canvas. */
 function sample(x, y) {
   if (!inRoundedRect(x, y, 8, 8, 248, 248, 56)) return [0, 0, 0, 0]
-  // Sfondo: sfumatura diagonale blu → viola.
+  // Background: diagonal blue → purple gradient.
   const t = Math.min(1, Math.max(0, (x + y - 16) / 464))
   let r = 0x3b + (0x7c - 0x3b) * t
   let g = 0x8e + (0x5c - 0x8e) * t
   let b = 0xe6 + (0xe0 - 0xe6) * t
-  // Ombra morbida sotto il quaderno.
+  // Soft shadow under the notebook.
   if (inPolygon(x, y - 8, LEFT_PAGE) || inPolygon(x, y - 8, RIGHT_PAGE)) {
     r *= 0.82
     g *= 0.82
@@ -149,8 +149,8 @@ function sample(x, y) {
 }
 
 /**
- * `scale` < 1 rimpicciolisce il disegno al centro della tela: le icone del Mac
- * lasciano un margine trasparente intorno al quadrato arrotondato.
+ * `scale` < 1 shrinks the drawing to the center of the canvas: Mac icons
+ * leave a transparent margin around the rounded square.
  */
 function render(size, scale = 1, sampler = sample) {
   const px = Buffer.alloc(size * size * 4)
@@ -183,18 +183,18 @@ function render(size, scale = 1, sampler = sample) {
   return encodePng(size, px)
 }
 
-// --- Icona dei PDF: un foglio con l'angolo piegato e il marchio di Quaderno ----------
+// --- PDF icon: a sheet with a folded corner and Quaderno's badge ----------------
 
 const PAGE = { x0: 40, y0: 12, x1: 208, y1: 244, r: 14, fold: 52, edge: 6 }
 const BADGE = { x: 108, y: 116, size: 136 }
 
-/** Punto sotto la diagonale dell'angolo piegato (dentro il foglio). */
+/** Point under the diagonal of the folded corner (inside the sheet). */
 function belowFold(x, y, inset = 0) {
   return x - (PAGE.x1 - PAGE.fold) - (y - PAGE.y0) <= -inset * Math.SQRT2
 }
 
 function sampleDoc(x, y) {
-  // Marchio in basso a destra, staccato dal foglio da un bordino bianco.
+  // Badge at the bottom right, separated from the sheet by a thin white border.
   const u = ((x - BADGE.x) / BADGE.size) * 256
   const v = ((y - BADGE.y) / BADGE.size) * 256
   if (inRoundedRect(u, v, -6, -6, 262, 262, 70)) {
@@ -203,11 +203,11 @@ function sampleDoc(x, y) {
   }
   const inCorner = x > PAGE.x1 - PAGE.fold && y < PAGE.y0 + PAGE.fold
   if (!inRoundedRect(x, y, PAGE.x0, PAGE.y0, PAGE.x1, PAGE.y1, PAGE.r)) {
-    // Il rettangolo arrotondato taglia l'angolo, ma la piega va disegnata comunque.
+    // The rounded rectangle cuts the corner, but the fold must be drawn anyway.
     if (!(inCorner && x <= PAGE.x1 && y >= PAGE.y0)) return [0, 0, 0, 0]
   }
   if (inCorner && !belowFold(x, y)) return [0, 0, 0, 0]
-  // Il triangolo della piega.
+  // The triangle of the fold.
   const foldTri = x >= PAGE.x1 - PAGE.fold && y <= PAGE.y0 + PAGE.fold && y - PAGE.y0 >= x - (PAGE.x1 - PAGE.fold)
   const e = PAGE.edge
   const border =
@@ -218,7 +218,7 @@ function sampleDoc(x, y) {
     const edgeOfFold = x - (PAGE.x1 - PAGE.fold) < e || y > PAGE.y0 + PAGE.fold - e
     return edgeOfFold ? [0x9a / 255, 0xa3 / 255, 0xb5 / 255, 1] : [0xdd / 255, 0xe2 / 255, 0xec / 255, 1]
   }
-  // Righe di testo nella parte alta del foglio.
+  // Lines of text in the upper part of the sheet.
   const lines = [
     [44, 128],
     [72, 150],
@@ -263,9 +263,9 @@ writeFileSync(resolve(OUT_DIR, 'pdf.png'), docPngs[docPngs.length - 1])
 
 // --- ICNS (Mac) ----------------------------------------------------------------------
 //
-// Un .icns è "icns" + lunghezza totale, poi una voce per misura: codice di
-// quattro lettere, lunghezza della voce e un PNG. Il quadrato occupa l'86% della
-// tela, come nelle icone di sistema di macOS.
+// An .icns is "icns" + total length, then one entry per size: four-letter
+// code, entry length and a PNG. The square takes 86% of the canvas, like the
+// macOS system icons.
 
 const MAC_SCALE = 206 / 240
 const ICNS_TYPES = [
@@ -296,4 +296,4 @@ icnsHead.write('icns', 0, 'latin1')
 icnsHead.writeUInt32BE(icnsBody.length + 8, 4)
 writeFileSync(resolve(OUT_DIR, 'icon.icns'), Buffer.concat([icnsHead, icnsBody]))
 writeFileSync(resolve(OUT_DIR, 'icon-mac.png'), macPngs.get(512))
-console.log('Icone scritte in', OUT_DIR, '(icon.ico, pdf.ico, icon.icns)')
+console.log('Icons written to', OUT_DIR, '(icon.ico, pdf.ico, icon.icns)')

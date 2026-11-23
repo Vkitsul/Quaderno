@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Variabili, temi e componenti di base
+   Variables, themes and base components
    ========================================================================== */
 
 :root {
@@ -10,7 +10,7 @@
   --radius: 6px;
   --radius-lg: 10px;
   --topbar-h: 44px;
-  /* Fila delle schede: è anche la barra del titolo della finestra. */
+  /* Tab strip: it is also the window's title bar. */
   --tabbar-h: 40px;
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
 
@@ -39,14 +39,14 @@
   --code-text: #eb5757;
   --selection: rgba(35, 131, 226, 0.22);
 
-  /* Evidenziatore del testo nelle note */
+  /* Text highlighter in notes */
   --hl-yellow: #fbf0c4;
   --hl-green: #dbeedd;
   --hl-blue: #d8ebf6;
   --hl-pink: #f8dfea;
   --hl-orange: #fbe2cd;
   --hl-purple: #e8def4;
-  /* Colori del testo */
+  /* Text colors */
   --tc-red: #d44c47;
   --tc-orange: #d9730d;
   --tc-green: #448361;
@@ -54,7 +54,7 @@
   --tc-purple: #9065b0;
   --tc-gray: #787774;
 
-  /* Riquadri (callout) e schede della lavagna */
+  /* Callouts and canvas cards */
   --tint-gray: #f1f1ef;
   --tint-blue: #e7f3f8;
   --tint-green: #edf3ec;
@@ -63,7 +63,7 @@
   --tint-purple: #f4f0f7;
   --tint-pink: #f9eef3;
 
-  /* Evidenziatori del PDF */
+  /* PDF highlighters */
   --pdf-yellow: rgba(255, 214, 0, 0.42);
   --pdf-green: rgba(92, 214, 110, 0.42);
   --pdf-blue: rgba(80, 170, 255, 0.4);
@@ -73,8 +73,8 @@
   --pdf-backdrop: #ebebea;
 }
 
-/* pdf.js imposta "color-scheme: light dark" su :root: qui vince il tema scelto
-   nell'app, così menu a tendina, calendari e barre di scorrimento lo seguono. */
+/* pdf.js sets "color-scheme: light dark" on :root: here the theme chosen in
+   the app wins, so dropdowns, date pickers and scrollbars follow it. */
 :root[data-theme='light'] {
   color-scheme: light;
 }
@@ -193,7 +193,7 @@ kbd {
   white-space: nowrap;
 }
 
-/* Barre di scorrimento sottili */
+/* Thin scrollbars */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -244,7 +244,7 @@ body.is-resizing-x * {
   flex: none;
 }
 
-/* --- Pulsanti ------------------------------------------------------------ */
+/* --- Buttons --------------------------------------------------------------- */
 
 .icon-btn {
   display: inline-flex;
@@ -330,7 +330,7 @@ body.is-resizing-x * {
   color: var(--accent);
 }
 
-/* Gruppo di pulsanti "a segmenti" */
+/* "Segmented" button group */
 .seg {
   display: inline-flex;
   padding: 2px;
@@ -354,7 +354,7 @@ body.is-resizing-x * {
   box-shadow: var(--shadow-sm), 0 0 0 1px var(--border);
 }
 
-/* --- Cursore a scorrimento -------------------------------------------- */
+/* --- Slider ------------------------------------------------------------------ */
 
 .slider {
   -webkit-appearance: none;
@@ -385,7 +385,7 @@ body.is-resizing-x * {
   transform: scale(1.15);
 }
 
-/* --- Finestrelle e menu ---------------------------------------------- */
+/* --- Popovers and menus ------------------------------------------------------ */
 
 .popover {
   position: fixed;
@@ -462,7 +462,7 @@ body.is-resizing-x * {
   letter-spacing: 0.03em;
 }
 
-/* --- Finestre di dialogo ---------------------------------------------- */
+/* --- Dialogs ----------------------------------------------------------------- */
 
 .modal-backdrop {
   position: fixed;
@@ -519,7 +519,7 @@ body.is-resizing-x * {
   font-size: 13px;
 }
 
-/* --- Avvisi ------------------------------------------------------------ */
+/* --- Notices ----------------------------------------------------------------- */
 
 .toasts {
   position: fixed;
@@ -576,7 +576,7 @@ body.is-resizing-x * {
   background: rgba(255, 255, 255, 0.1);
 }
 
-/* --- Immagine a schermo intero ---------------------------------------- */
+/* --- Full-screen image ------------------------------------------------------- */
 
 .lightbox {
   position: fixed;

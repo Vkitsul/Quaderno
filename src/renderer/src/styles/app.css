@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Struttura dell'app: barra laterale, barra superiore, pagine, dialoghi
+   App layout: sidebar, top bar, pages, dialogs
    ========================================================================== */
 
 .app-loading {
@@ -25,7 +25,7 @@
   background: var(--bg);
 }
 
-/* --- Barra laterale ------------------------------------------------------ */
+/* --- Sidebar ------------------------------------------------------------- */
 
 .app-sidebar {
   position: relative;
@@ -283,7 +283,7 @@
   background: linear-gradient(to right, transparent 2px, var(--accent) 2px, var(--accent) 4px, transparent 4px);
 }
 
-/* --- Schede -------------------------------------------------------------- */
+/* --- Tabs ---------------------------------------------------------------- */
 
 .tabbar {
   height: var(--tabbar-h);
@@ -302,10 +302,10 @@
   align-items: flex-end;
   gap: 2px;
   min-width: 0;
-  /* In alto resta una striscia libera per trascinare la finestra. */
+  /* A free strip remains at the top to drag the window. */
   height: calc(100% - 6px);
   overflow: hidden;
-  /* Lo spazio libero accanto alle schede sposta la finestra; schede e + no. */
+  /* The free space next to the tabs moves the window; tabs and + do not. */
   -webkit-app-region: drag;
 }
 .tab,
@@ -335,7 +335,7 @@
 }
 .tab.is-active,
 .tab:hover {
-  /* Spazio per la ×: sulle altre schede non lo si toglie al titolo (es. "Esame 2022" / "Esame 2023"). */
+  /* Room for the ×: on the other tabs it is not taken from the title (e.g. "Exam 2022" / "Exam 2023"). */
   padding-right: 30px;
 }
 .tab.is-active {
@@ -417,8 +417,8 @@
   color: var(--text);
 }
 
-/* Le schede aperte restano montate: si vede solo quella attiva, le altre
-   conservano tutto (anche il punto di lettura) senza costare nulla a schermo. */
+/* Open tabs stay mounted: only the active one is visible, the others keep
+   everything (the reading position too) without costing anything on screen. */
 .page-host {
   position: relative;
   flex: 1;
@@ -437,7 +437,7 @@
   pointer-events: none;
 }
 
-/* --- Barra superiore ----------------------------------------------------- */
+/* --- Top bar ------------------------------------------------------------- */
 
 .topbar {
   height: var(--topbar-h);
@@ -449,7 +449,7 @@
   -webkit-app-region: drag;
   user-select: none;
 }
-/* Mac: i tre "semafori" della finestra stanno in alto a sinistra. */
+/* Mac: the window's three "traffic lights" sit at the top left. */
 .app.is-mac.is-desktop .sidebar-head {
   padding-left: 86px;
 }
@@ -457,7 +457,7 @@
   padding-left: 82px;
 }
 .app.has-overlay .tabbar {
-  /* Spazio per i pulsanti di sistema (riduci, ingrandisci, chiudi) disegnati da Windows. */
+  /* Room for the system buttons (minimize, maximize, close) drawn by Windows. */
   padding-right: 142px;
 }
 .topbar button,
@@ -554,7 +554,7 @@
   background: var(--bg-hover);
 }
 
-/* --- Pagina ------------------------------------------------------------------ */
+/* --- Page -------------------------------------------------------------------- */
 
 .page-scroll {
   flex: 1;
@@ -666,7 +666,7 @@
   background: var(--bg-hover);
 }
 
-/* --- Stato vuoto ------------------------------------------------------------ */
+/* --- Empty state -------------------------------------------------------------- */
 
 .empty-state {
   flex: 1;
@@ -739,7 +739,7 @@
   pointer-events: none;
 }
 
-/* --- Ricerca rapida ------------------------------------------------------- */
+/* --- Quick search ----------------------------------------------------------- */
 
 .quick-search {
   width: min(680px, calc(100vw - 32px));
@@ -840,7 +840,7 @@
   color: var(--text-3);
 }
 
-/* --- Impostazioni, cestino, importazione ---------------------------------- */
+/* --- Settings, trash, import ------------------------------------------------- */
 
 .settings section + section {
   margin-top: 22px;
@@ -965,7 +965,7 @@
   color: var(--text-2);
 }
 
-/* --- Selettore di emoji ----------------------------------------------- */
+/* --- Emoji picker ------------------------------------------------------------ */
 
 .emoji-picker {
   width: 352px;
@@ -1015,7 +1015,7 @@
   background: var(--bg-hover);
 }
 
-/* --- Stampa / esportazione in PDF ----------------------------------------- */
+/* --- Print / export to PDF -------------------------------------------------- */
 
 @media print {
   html,

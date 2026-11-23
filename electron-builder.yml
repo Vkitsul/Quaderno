@@ -5,8 +5,8 @@ directories:
   output: dist
   buildResources: build
 
-# Tutto il codice dell'interfaccia (editor, pdf.js, KaTeX…) è già impacchettato
-# da electron-vite in out/: node_modules non serve e resterebbe solo peso morto.
+# All the interface code (editor, pdf.js, KaTeX…) is already bundled by
+# electron-vite into out/: node_modules is not needed and would only be dead weight.
 files:
   - out/main/**
   - out/preload/**
@@ -15,19 +15,19 @@ files:
   - package.json
   - build/icon.ico
 
-# Icona dei PDF aperti con Quaderno (la usa anche l'app quando ripara l'associazione).
+# Icon of PDFs opened with Quaderno (the app also uses it when it repairs the association).
 extraResources:
   - from: build/pdf.ico
     to: pdf.ico
 
 asar: true
 
-# "Apri con → Quaderno" sui PDF in Esplora risorse. L'app controlla a ogni avvio
-# che il percorso registrato sia ancora quello giusto (vedi src/main/fileAssociation.ts).
+# "Open with → Quaderno" for PDFs in File Explorer. At every start the app checks
+# that the registered path is still the right one (see src/main/fileAssociation.ts).
 fileAssociations:
   - ext: pdf
     name: Quaderno.PDF
-    description: Documento PDF
+    description: PDF Document
     role: Viewer
     icon: build/pdf.ico
 
@@ -36,12 +36,12 @@ win:
   target:
     - target: nsis
       arch: [x64]
-    # Versione che non richiede installazione: un solo .exe da tenere dove si vuole.
+    # Version that needs no installation: a single .exe to keep wherever you like.
     - target: portable
       arch: [x64]
 
-# Mac con processore Apple. Questa sezione si usa solo compilando su un Mac
-# ("npm run dist:mac"); da Windows si usa invece "npm run pack:mac".
+# Macs with Apple silicon. This section is used only when building on a Mac
+# ("npm run dist:mac"); from Windows use "npm run pack:mac" instead.
 mac:
   icon: build/icon.icns
   category: public.app-category.education
@@ -50,8 +50,8 @@ mac:
       arch: [arm64]
     - target: zip
       arch: [arm64]
-  # Nessun certificato Apple: electron-builder firma l'app "ad hoc", quanto
-  # basta perché un Mac con processore Apple la avvii.
+  # No Apple certificate: electron-builder signs the app "ad hoc", which is
+  # enough for a Mac with Apple silicon to start it.
   identity: null
   hardenedRuntime: false
   darkModeSupport: true
@@ -72,5 +72,5 @@ nsis:
 portable:
   artifactName: Quaderno-Portable-${version}.${ext}
 
-# L'app non è firmata digitalmente: al primo avvio Windows SmartScreen mostra un
-# avviso. Si sceglie "Ulteriori informazioni" e poi "Esegui comunque".
+# The app is not digitally signed: at the first start Windows SmartScreen shows a
+# warning. Choose "More info" and then "Run anyway".
