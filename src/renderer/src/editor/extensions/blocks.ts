@@ -4,8 +4,8 @@ import { CalloutView } from '../views/CalloutView'
 import { useWorkspace } from '@/store/workspace'
 
 /**
- * Blocchi propri di Quaderno: riquadri evidenziati (callout) e riferimenti a
- * una pagina di un PDF.
+ * Quaderno's own blocks: highlighted boxes (callouts) and references to a
+ * page of a PDF.
  */
 
 declare module '@tiptap/core' {
@@ -63,7 +63,7 @@ export const Callout = Node.create({
   }
 })
 
-/** Collegamento a una pagina di un PDF del quaderno ("📄 Lezione 3 · p. 12"). */
+/** Link to a page of a notebook PDF ("📄 Lecture 3 · p. 12"). */
 export const PdfRef = Node.create({
   name: 'pdfRef',
   group: 'inline',
@@ -109,7 +109,7 @@ export const PdfRef = Node.create({
         const page = useWorkspace.getState().pages[n.attrs.pageId as string]
         const label = page?.title || (n.attrs.label as string) || 'PDF'
         dom.textContent = `📄 ${label} · p. ${n.attrs.page}`
-        dom.title = `Apri ${label} alla pagina ${n.attrs.page}`
+        dom.title = `Open ${label} at page ${n.attrs.page}`
         dom.classList.toggle('is-missing', !page)
       }
       paint(node)

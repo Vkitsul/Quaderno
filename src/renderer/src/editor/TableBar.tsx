@@ -13,7 +13,7 @@ import {
   PanelTop
 } from 'lucide-react'
 
-/** Comandi della tabella, sopra la tabella in cui si trova il cursore. */
+/** Table commands, above the table the cursor is in. */
 export function TableBar({ editor }: { editor: Editor }) {
   const can = useEditorState({
     editor,
@@ -39,42 +39,42 @@ export function TableBar({ editor }: { editor: Editor }) {
       }}
     >
       <div className="format-buttons" onMouseDown={(e) => e.preventDefault()}>
-        <button title="Riga sopra" onClick={() => editor.chain().focus().addRowBefore().run()}>
+        <button title="Row above" onClick={() => editor.chain().focus().addRowBefore().run()}>
           <ArrowUpToLine size={15} />
         </button>
-        <button title="Riga sotto" onClick={() => editor.chain().focus().addRowAfter().run()}>
+        <button title="Row below" onClick={() => editor.chain().focus().addRowAfter().run()}>
           <ArrowDownToLine size={15} />
         </button>
-        <button title="Colonna a sinistra" onClick={() => editor.chain().focus().addColumnBefore().run()}>
+        <button title="Column on the left" onClick={() => editor.chain().focus().addColumnBefore().run()}>
           <ArrowLeftToLine size={15} />
         </button>
-        <button title="Colonna a destra" onClick={() => editor.chain().focus().addColumnAfter().run()}>
+        <button title="Column on the right" onClick={() => editor.chain().focus().addColumnAfter().run()}>
           <ArrowRightToLine size={15} />
         </button>
         <span className="sep" />
-        <button title="Elimina la riga" onClick={() => editor.chain().focus().deleteRow().run()}>
+        <button title="Delete row" onClick={() => editor.chain().focus().deleteRow().run()}>
           <Rows2 size={15} />
           <span className="minus">−</span>
         </button>
-        <button title="Elimina la colonna" onClick={() => editor.chain().focus().deleteColumn().run()}>
+        <button title="Delete column" onClick={() => editor.chain().focus().deleteColumn().run()}>
           <Columns2 size={15} />
           <span className="minus">−</span>
         </button>
-        <button title="Riga di intestazione" onClick={() => editor.chain().focus().toggleHeaderRow().run()}>
+        <button title="Header row" onClick={() => editor.chain().focus().toggleHeaderRow().run()}>
           <PanelTop size={15} />
         </button>
         {can.merge && (
-          <button title="Unisci le celle" onClick={() => editor.chain().focus().mergeCells().run()}>
+          <button title="Merge cells" onClick={() => editor.chain().focus().mergeCells().run()}>
             <Merge size={15} />
           </button>
         )}
         {can.split && (
-          <button title="Dividi la cella" onClick={() => editor.chain().focus().splitCell().run()}>
+          <button title="Split cell" onClick={() => editor.chain().focus().splitCell().run()}>
             <Split size={15} />
           </button>
         )}
         <span className="sep" />
-        <button title="Elimina la tabella" className="danger" onClick={() => editor.chain().focus().deleteTable().run()}>
+        <button title="Delete table" className="danger" onClick={() => editor.chain().focus().deleteTable().run()}>
           <Trash2 size={15} />
         </button>
       </div>

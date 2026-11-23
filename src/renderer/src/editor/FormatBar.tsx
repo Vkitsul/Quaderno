@@ -22,36 +22,36 @@ import { Menu, Popover } from '@/components/Popover'
 import { kbd } from '@/lib/platform'
 
 /**
- * Barra di formattazione che compare selezionando del testo.
+ * Formatting bar that appears when text is selected.
  */
 
 export const HIGHLIGHTS: [string, string][] = [
-  ['Giallo', 'var(--hl-yellow)'],
-  ['Verde', 'var(--hl-green)'],
-  ['Azzurro', 'var(--hl-blue)'],
-  ['Rosa', 'var(--hl-pink)'],
-  ['Arancione', 'var(--hl-orange)'],
-  ['Viola', 'var(--hl-purple)']
+  ['Yellow', 'var(--hl-yellow)'],
+  ['Green', 'var(--hl-green)'],
+  ['Light blue', 'var(--hl-blue)'],
+  ['Pink', 'var(--hl-pink)'],
+  ['Orange', 'var(--hl-orange)'],
+  ['Purple', 'var(--hl-purple)']
 ]
 
 export const TEXT_COLORS: [string, string][] = [
-  ['Rosso', 'var(--tc-red)'],
-  ['Arancione', 'var(--tc-orange)'],
-  ['Verde', 'var(--tc-green)'],
-  ['Blu', 'var(--tc-blue)'],
-  ['Viola', 'var(--tc-purple)'],
-  ['Grigio', 'var(--tc-gray)']
+  ['Red', 'var(--tc-red)'],
+  ['Orange', 'var(--tc-orange)'],
+  ['Green', 'var(--tc-green)'],
+  ['Blue', 'var(--tc-blue)'],
+  ['Purple', 'var(--tc-purple)'],
+  ['Gray', 'var(--tc-gray)']
 ]
 
 function blockLabel(editor: Editor): string {
-  if (editor.isActive('heading', { level: 1 })) return 'Titolo 1'
-  if (editor.isActive('heading', { level: 2 })) return 'Titolo 2'
-  if (editor.isActive('heading', { level: 3 })) return 'Titolo 3'
-  if (editor.isActive('taskList')) return 'Da fare'
-  if (editor.isActive('bulletList')) return 'Elenco'
-  if (editor.isActive('orderedList')) return 'Numerato'
-  if (editor.isActive('blockquote')) return 'Citazione'
-  return 'Testo'
+  if (editor.isActive('heading', { level: 1 })) return 'Heading 1'
+  if (editor.isActive('heading', { level: 2 })) return 'Heading 2'
+  if (editor.isActive('heading', { level: 3 })) return 'Heading 3'
+  if (editor.isActive('taskList')) return 'To-do'
+  if (editor.isActive('bulletList')) return 'List'
+  if (editor.isActive('orderedList')) return 'Numbered'
+  if (editor.isActive('blockquote')) return 'Quote'
+  return 'Text'
 }
 
 export function FormatBar({ editor }: { editor: Editor }) {
@@ -106,7 +106,7 @@ export function FormatBar({ editor }: { editor: Editor }) {
           <input
             autoFocus
             value={linkValue}
-            placeholder="Incolla o scrivi un indirizzo…"
+            placeholder="Paste or type an address…"
             onChange={(e) => setLinkValue(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
@@ -116,12 +116,12 @@ export function FormatBar({ editor }: { editor: Editor }) {
               if (e.key === 'Escape') setLinkMode(false)
             }}
           />
-          <button title="Applica" onClick={applyLink}>
+          <button title="Apply" onClick={applyLink}>
             <Check size={15} />
           </button>
           {s.link && (
             <button
-              title="Rimuovi il link"
+              title="Remove link"
               onClick={() => {
                 editor.chain().focus().extendMarkRange('link').unsetLink().run()
                 setLinkMode(false)
@@ -143,23 +143,23 @@ export function FormatBar({ editor }: { editor: Editor }) {
             {s.block} <ChevronDown size={13} />
           </button>
           <span className="sep" />
-          <button className={s.bold ? 'on' : ''} title={kbd('Grassetto (Ctrl+B)')} onClick={() => editor.chain().focus().toggleBold().run()}>
+          <button className={s.bold ? 'on' : ''} title={kbd('Bold (Ctrl+B)')} onClick={() => editor.chain().focus().toggleBold().run()}>
             <Bold size={15} />
           </button>
-          <button className={s.italic ? 'on' : ''} title={kbd('Corsivo (Ctrl+I)')} onClick={() => editor.chain().focus().toggleItalic().run()}>
+          <button className={s.italic ? 'on' : ''} title={kbd('Italic (Ctrl+I)')} onClick={() => editor.chain().focus().toggleItalic().run()}>
             <Italic size={15} />
           </button>
           <button
             className={s.underline ? 'on' : ''}
-            title={kbd('Sottolineato (Ctrl+U)')}
+            title={kbd('Underline (Ctrl+U)')}
             onClick={() => editor.chain().focus().toggleUnderline().run()}
           >
             <Underline size={15} />
           </button>
-          <button className={s.strike ? 'on' : ''} title="Barrato" onClick={() => editor.chain().focus().toggleStrike().run()}>
+          <button className={s.strike ? 'on' : ''} title="Strikethrough" onClick={() => editor.chain().focus().toggleStrike().run()}>
             <Strikethrough size={15} />
           </button>
-          <button className={s.code ? 'on' : ''} title={kbd('Codice (Ctrl+E)')} onClick={() => editor.chain().focus().toggleCode().run()}>
+          <button className={s.code ? 'on' : ''} title={kbd('Code (Ctrl+E)')} onClick={() => editor.chain().focus().toggleCode().run()}>
             <Code size={15} />
           </button>
           <button
@@ -173,19 +173,19 @@ export function FormatBar({ editor }: { editor: Editor }) {
             <Link2 size={15} />
           </button>
           <span className="sep" />
-          <button title={kbd('Trasforma in formula (Ctrl+M)')} onClick={() => editor.chain().focus().selectionToMath().run()}>
+          <button title={kbd('Turn into formula (Ctrl+M)')} onClick={() => editor.chain().focus().selectionToMath().run()}>
             <Sigma size={15} />
           </button>
-          <button className={s.sub ? 'on' : ''} title="Pedice" onClick={() => editor.chain().focus().toggleSubscript().run()}>
+          <button className={s.sub ? 'on' : ''} title="Subscript" onClick={() => editor.chain().focus().toggleSubscript().run()}>
             <Subscript size={15} />
           </button>
-          <button className={s.sup ? 'on' : ''} title="Apice" onClick={() => editor.chain().focus().toggleSuperscript().run()}>
+          <button className={s.sup ? 'on' : ''} title="Superscript" onClick={() => editor.chain().focus().toggleSuperscript().run()}>
             <Superscript size={15} />
           </button>
           <span className="sep" />
           <button
             className={s.highlight ? 'on' : ''}
-            title="Evidenzia"
+            title="Highlight"
             ref={(el) => {
               anchorRef.current.hl = el
             }}
@@ -194,7 +194,7 @@ export function FormatBar({ editor }: { editor: Editor }) {
             <Highlighter size={15} />
           </button>
           <button
-            title="Colore del testo"
+            title="Text color"
             ref={(el) => {
               anchorRef.current.color = el
             }}
@@ -211,14 +211,14 @@ export function FormatBar({ editor }: { editor: Editor }) {
           onClose={() => setMenu(null)}
           ignore={[anchorRef.current.block]}
           items={[
-            { label: 'Testo', onClick: () => editor.chain().focus().setParagraph().run() },
-            { label: 'Titolo 1', onClick: () => editor.chain().focus().setHeading({ level: 1 }).run() },
-            { label: 'Titolo 2', onClick: () => editor.chain().focus().setHeading({ level: 2 }).run() },
-            { label: 'Titolo 3', onClick: () => editor.chain().focus().setHeading({ level: 3 }).run() },
-            { label: 'Elenco puntato', onClick: () => editor.chain().focus().toggleBulletList().run() },
-            { label: 'Elenco numerato', onClick: () => editor.chain().focus().toggleOrderedList().run() },
-            { label: 'Da fare', onClick: () => editor.chain().focus().toggleTaskList().run() },
-            { label: 'Citazione', onClick: () => editor.chain().focus().toggleBlockquote().run() }
+            { label: 'Text', onClick: () => editor.chain().focus().setParagraph().run() },
+            { label: 'Heading 1', onClick: () => editor.chain().focus().setHeading({ level: 1 }).run() },
+            { label: 'Heading 2', onClick: () => editor.chain().focus().setHeading({ level: 2 }).run() },
+            { label: 'Heading 3', onClick: () => editor.chain().focus().setHeading({ level: 3 }).run() },
+            { label: 'Bulleted list', onClick: () => editor.chain().focus().toggleBulletList().run() },
+            { label: 'Numbered list', onClick: () => editor.chain().focus().toggleOrderedList().run() },
+            { label: 'To-do list', onClick: () => editor.chain().focus().toggleTaskList().run() },
+            { label: 'Quote', onClick: () => editor.chain().focus().toggleBlockquote().run() }
           ]}
         />
       )}
@@ -251,7 +251,7 @@ export function FormatBar({ editor }: { editor: Editor }) {
             ))}
             <button
               className="swatch-btn"
-              title="Nessuno"
+              title="None"
               onClick={() => {
                 if (menu === 'highlight') editor.chain().focus().unsetHighlight().run()
                 else editor.chain().focus().unsetColor().run()

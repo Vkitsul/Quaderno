@@ -3,12 +3,12 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { hasMath, looksLikeMarkdown, markdownToHtml } from '@/lib/markdown'
 
 /**
- * Incolla "intelligente".
+ * "Smart" paste.
  *
- * Il testo copiato dalle chat con l'IA o da un sorgente LaTeX arriva come testo
- * semplice con le formule fra dollari: lo si converte in blocchi veri (titoli,
- * elenchi, formule). L'HTML con formule già rese (KaTeX, MathML) non passa da
- * qui: lo riconoscono direttamente i nodi formula.
+ * Text copied from AI chats or from a LaTeX source arrives as plain text with
+ * formulas between dollars: it is converted into real blocks (headings,
+ * lists, formulas). HTML with already rendered formulas (KaTeX, MathML) does
+ * not go through here: the formula nodes recognize it directly.
  */
 export const SmartPaste = Extension.create({
   name: 'smartPaste',

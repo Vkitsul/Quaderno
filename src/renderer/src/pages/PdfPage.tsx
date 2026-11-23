@@ -43,17 +43,17 @@ import { kbd } from '@/lib/platform'
 
 const COLORS: HighlightColor[] = ['yellow', 'green', 'blue', 'pink', 'orange']
 const COLOR_NAMES: Record<HighlightColor, string> = {
-  yellow: 'Giallo',
-  green: 'Verde',
-  blue: 'Azzurro',
-  pink: 'Rosa',
-  orange: 'Arancione'
+  yellow: 'Yellow',
+  green: 'Green',
+  blue: 'Light blue',
+  pink: 'Pink',
+  orange: 'Orange'
 }
 
 const ZOOMS: [string, string][] = [
-  ['page-width', 'Larghezza'],
-  ['page-fit', 'Pagina intera'],
-  ['page-actual', 'Reale'],
+  ['page-width', 'Page width'],
+  ['page-fit', 'Whole page'],
+  ['page-actual', 'Actual size'],
   ['0.5', '50%'],
   ['0.75', '75%'],
   ['1', '100%'],
@@ -68,7 +68,7 @@ export function PdfPage({ page }: { page: PageMeta }) {
   const load = usePdfDoc(page.assetId)
 
   if (!content || load.status === 'loading') {
-    return <div className="pdf-page is-loading">Apertura del PDF…</div>
+    return <div className="pdf-page is-loading">Opening PDF…</div>
   }
   if (load.status === 'error') {
     return (
@@ -104,7 +104,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
   const [tab, setTab] = useState<SideTab>('thumbs')
   const [popup, setPopup] = useState<Popup>(null)
   const [cropMode, setCropMode] = useState(false)
-  // Pannello di destra: note o soluzione dell'esame.
+  // Right panel: notes or the exam's solution.
   const [rightTab, setRightTab] = useState<'notes' | 'solution'>('notes')
   const hasSolution = Boolean(page.solutionAssetId)
   const showRight = (tab: 'notes' | 'solution'): void => {
@@ -118,7 +118,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
   const filter = pdfFilter(view)
   const dark = view.invert >= 0.5
 
-  // --- Salvataggio dello stato del PDF ------------------------------------
+  // --- Saving the PDF state ------------------------------------------------
   const save = useCallback(
     (patch: Partial<PdfState>) => {
       const next = { ...stateRef.current, ...patch }
@@ -129,7 +129,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
     [page.id]
   )
 
-  // Ultima pagina letta e zoom si ricordano (senza salvare a ogni pixel di scorrimento).
+  // Last page read and zoom are remembered (without saving at every pixel of scrolling).
   useEffect(() => {
     const t = setTimeout(() => {
       if (stateRef.current.lastPage !== pageNum) save({ lastPage: pageNum })
@@ -137,7 +137,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
     return () => clearTimeout(t)
   }, [pageNum, save])
 
-  // --- Salti richiesti da altre pagine (riferimenti "📄 p. 12") ------------
+  // --- Jumps requested by other pages ("📄 p. 12" references) -------------
   const jump = useWorkspace((s) => (s.pdfJump?.pageId === page.id ? s.pdfJump : null))
   useEffect(() => {
     if (!jump) return
@@ -148,7 +148,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
         return
       }
       api.goToPage(jump.page)
-      // Dalla ricerca rapida: si evidenzia anche la parola cercata.
+      // From quick search: the searched word is highlighted too.
       if (jump.query) {
         setFindOpen(true)
         setFindQuery(jump.query)
@@ -158,7 +158,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
     useWorkspace.setState({ pdfJump: null })
   }, [jump?.nonce])
 
-  // --- Scorciatoie da tastiera ---------------------------------------------
+  // --- Keyboard shortcuts --------------------------------------------------
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const api = apiRef.current
@@ -180,7 +180,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
         e.preventDefault()
         api.setScale('page-width')
       } else if (!typing && !mod && !e.altKey) {
-        // Frecce sinistra/destra: pagina precedente/successiva (su e giù scorrono normalmente).
+        // Left/right arrows: previous/next page (up and down scroll normally).
         if (e.key === 'ArrowRight') {
           e.preventDefault()
           api.next()
@@ -197,7 +197,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // --- Evidenziazioni ------------------------------------------------------
+  // --- Highlights ------------------------------------------------------------
   function addHighlight(info: TextSelectionInfo, color: HighlightColor): Highlight[] {
     const created: Highlight[] = []
     for (const [p, rects] of info.byPage) {
@@ -216,14 +216,14 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
     const removed = stateRef.current.highlights.find((h) => h.id === id)
     save({ highlights: stateRef.current.highlights.filter((h) => h.id !== id) })
     if (removed) {
-      toast('Evidenziazione eliminata', 'info', {
-        label: 'Annulla',
+      toast('Highlight deleted', 'info', {
+        label: 'Undo',
         run: () => save({ highlights: [...stateRef.current.highlights, removed] })
       })
     }
   }
 
-  // --- Note ------------------------------------------------------------------
+  // --- Notes -----------------------------------------------------------------
   function ensureNotesEditor(): Promise<Editor | null> {
     showRight('notes')
     return new Promise((resolve) => {
@@ -238,7 +238,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
     })
   }
 
-  /** Aggiunge blocchi alla fine delle note (o dove si trova il cursore, se ci si stava scrivendo). */
+  /** Adds blocks at the end of the notes (or where the cursor is, if one was writing there). */
   async function appendToNotes(blocks: DocJSON[]): Promise<void> {
     const ed = await ensureNotesEditor()
     if (!ed) return
@@ -270,17 +270,17 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
       const blob = await renderRegion(doc, p, rect, apiRef.current?.viewer.pagesRotation ?? 0)
       const meta = await storage.putAsset(blob, `${pageTitle(page)} p${p}.png`)
       await appendToNotes([
-        { type: 'image', attrs: { assetId: meta.id, alt: `${pageTitle(page)}, pagina ${p}` } },
+        { type: 'image', attrs: { assetId: meta.id, alt: `${pageTitle(page)}, page ${p}` } },
         { type: 'paragraph', content: [refNode(p)] }
       ])
-      toast('Ritaglio aggiunto alle note', 'success')
+      toast('Snip added to the notes', 'success')
     } catch (err) {
       console.error(err)
-      toast('Ritaglio non riuscito', 'error')
+      toast('Snip failed', 'error')
     }
   }
 
-  // --- Ricerca ---------------------------------------------------------------
+  // --- Search ----------------------------------------------------------------
   const runFind = (opts: { again?: boolean; previous?: boolean } = {}): void => {
     if (!findQuery.trim()) return
     apiRef.current?.find(findQuery, opts)
@@ -303,7 +303,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
     apiRef.current?.closeFind()
   }
 
-  // --- Divisore fra PDF e note ----------------------------------------------
+  // --- Divider between PDF and notes -------------------------------------------
   const startSplit = (e: React.PointerEvent): void => {
     e.preventDefault()
     const startX = e.clientX
@@ -330,7 +330,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
         <div className="pdf-tb-group">
           <button
             className={`icon-btn ${sideOpen ? 'on' : ''}`}
-            title="Miniature, indice ed evidenziazioni"
+            title="Thumbnails, outline and highlights"
             onClick={() => useSettings.getState().set({ pdfSidebarOpen: !sideOpen })}
           >
             <PanelLeft size={16} />
@@ -341,7 +341,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
         </div>
 
         <div className="pdf-tb-group">
-          <button className="icon-btn" title="Pagina precedente (←)" onClick={() => apiRef.current?.prev()}>
+          <button className="icon-btn" title="Previous page (←)" onClick={() => apiRef.current?.prev()}>
             <ChevronLeft size={16} />
           </button>
           <input
@@ -362,13 +362,13 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
             onBlur={() => setPageInput(String(pageNumRef.current))}
           />
           <span className="pdf-page-total">/ {doc.numPages}</span>
-          <button className="icon-btn" title="Pagina successiva (→)" onClick={() => apiRef.current?.next()}>
+          <button className="icon-btn" title="Next page (→)" onClick={() => apiRef.current?.next()}>
             <ChevronRight size={16} />
           </button>
         </div>
 
         <div className="pdf-tb-group">
-          <button className="icon-btn" title={kbd('Riduci (Ctrl −)')} onClick={() => apiRef.current?.zoomOut()}>
+          <button className="icon-btn" title={kbd('Zoom out (Ctrl −)')} onClick={() => apiRef.current?.zoomOut()}>
             <Minus size={16} />
           </button>
           <select
@@ -385,15 +385,15 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
               </option>
             ))}
           </select>
-          <button className="icon-btn" title={kbd('Ingrandisci (Ctrl +)')} onClick={() => apiRef.current?.zoomIn()}>
+          <button className="icon-btn" title={kbd('Zoom in (Ctrl +)')} onClick={() => apiRef.current?.zoomIn()}>
             <Plus size={16} />
           </button>
-          <button className="icon-btn" title="Ruota" onClick={() => apiRef.current?.rotate(90)}>
+          <button className="icon-btn" title="Rotate" onClick={() => apiRef.current?.rotate(90)}>
             <RotateCw size={16} />
           </button>
           <button
             className={`icon-btn ${spread ? 'on' : ''}`}
-            title="Due pagine affiancate"
+            title="Two pages side by side"
             onClick={() => {
               apiRef.current?.setSpread(!spread)
               setSpread(!spread)
@@ -406,7 +406,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
         <div className="pdf-tb-group">
           <button
             className={`icon-btn ${findOpen ? 'on' : ''}`}
-            title={kbd('Cerca nel PDF (Ctrl+F)')}
+            title={kbd('Search in PDF (Ctrl+F)')}
             onClick={() => {
               if (findOpen) closeFind()
               else {
@@ -419,7 +419,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
           </button>
           <button
             className={`icon-btn ${cropMode ? 'on' : ''}`}
-            title="Ritaglia un'area e aggiungila alle note come immagine"
+            title="Snip an area and add it to the notes as an image"
             onClick={() => setCropMode(!cropMode)}
           >
             <Scissors size={16} />
@@ -431,7 +431,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
         <div className="pdf-tb-group pdf-tb-end">
           <button
             className={`btn-toggle ${notesOpen && rightTab === 'solution' && hasSolution ? 'on' : ''}`}
-            title={hasSolution ? 'Mostra la soluzione accanto al testo' : 'Collega il PDF con la soluzione di questo esame'}
+            title={hasSolution ? 'Show the solution next to the text' : 'Link the PDF with the solution of this exam'}
             onClick={() => {
               if (!hasSolution) {
                 void pickFiles('application/pdf,.pdf', false).then(async (f) => {
@@ -446,17 +446,17 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
               }
             }}
           >
-            <KeyRound size={16} /> Soluzione
+            <KeyRound size={16} /> Solution
           </button>
           <button
             className={`btn-toggle ${notesOpen && (rightTab === 'notes' || !hasSolution) ? 'on' : ''}`}
-            title="Mostra o nascondi le note"
+            title="Show or hide the notes"
             onClick={() => {
               if (notesOpen && (rightTab === 'notes' || !hasSolution)) useSettings.getState().set({ pdfNotesOpen: false })
               else showRight('notes')
             }}
           >
-            <NotebookPen size={16} /> Note
+            <NotebookPen size={16} /> Notes
           </button>
         </div>
       </div>
@@ -483,7 +483,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
               <input
                 ref={findRef}
                 value={findQuery}
-                placeholder="Cerca nel documento…"
+                placeholder="Search the document…"
                 onChange={(e) => setFindQuery(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') runFind({ again: true, previous: e.shiftKey })
@@ -493,19 +493,19 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
               <span className="pdf-find-count">
                 {findResult && findQuery
                   ? findResult.state === 'notFound'
-                    ? 'Nessun risultato'
+                    ? 'No results'
                     : findResult.total
-                      ? `${findResult.current} di ${findResult.total}`
-                      : 'Ricerca…'
+                      ? `${findResult.current} of ${findResult.total}`
+                      : 'Searching…'
                   : ''}
               </span>
-              <button className="icon-btn small" title="Precedente (Maiusc+Invio)" onClick={() => runFind({ again: true, previous: true })}>
+              <button className="icon-btn small" title="Previous (Shift+Enter)" onClick={() => runFind({ again: true, previous: true })}>
                 <ChevronUp size={15} />
               </button>
-              <button className="icon-btn small" title="Successivo (Invio)" onClick={() => runFind({ again: true })}>
+              <button className="icon-btn small" title="Next (Enter)" onClick={() => runFind({ again: true })}>
                 <ChevronDown size={15} />
               </button>
-              <button className="icon-btn small" title="Chiudi (Esc)" onClick={closeFind}>
+              <button className="icon-btn small" title="Close (Esc)" onClick={closeFind}>
                 <X size={15} />
               </button>
             </div>
@@ -513,7 +513,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
 
           {cropMode && (
             <div className="pdf-crop-hint">
-              Trascina sul PDF per scegliere l'area da ritagliare · Esc per annullare
+              Drag on the PDF to choose the area to snip · Esc to cancel
             </div>
           )}
           <PdfView
@@ -547,10 +547,10 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
               {hasSolution && (
                 <div className="right-tabs">
                   <button className={rightTab === 'notes' ? 'on' : ''} onClick={() => setRightTab('notes')}>
-                    <NotebookPen size={14} /> Note
+                    <NotebookPen size={14} /> Notes
                   </button>
                   <button className={rightTab === 'solution' ? 'on' : ''} onClick={() => setRightTab('solution')}>
-                    <KeyRound size={14} /> Soluzione
+                    <KeyRound size={14} /> Solution
                   </button>
                 </div>
               )}
@@ -558,7 +558,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
                 <SolutionPanel
                   key={page.solutionAssetId!}
                   assetId={page.solutionAssetId!}
-                  name={page.solutionName ?? 'Soluzione'}
+                  name={page.solutionName ?? 'Solution'}
                   onClose={() => useSettings.getState().set({ pdfNotesOpen: false })}
                 />
               ) : (
@@ -584,7 +584,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
               <button
                 key={c}
                 className={`hl-dot hl-${c}`}
-                title={`Evidenzia in ${COLOR_NAMES[c].toLowerCase()}`}
+                title={`Highlight in ${COLOR_NAMES[c].toLowerCase()}`}
                 onClick={() => {
                   addHighlight(popup.info, c)
                   setPopup(null)
@@ -594,7 +594,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
             <span className="sep" />
             <button
               className="pdf-popup-btn"
-              title="Cita il testo nelle note, con il riferimento alla pagina"
+              title="Quote the text in the notes, with the reference to the page"
               onClick={() => {
                 const first = [...popup.info.byPage.keys()][0]
                 void quoteToNotes(popup.info.text, first)
@@ -602,11 +602,11 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
                 setPopup(null)
               }}
             >
-              <Quote size={14} /> Nelle note
+              <Quote size={14} /> To notes
             </button>
             <button
               className="pdf-popup-btn"
-              title="Evidenzia e aggiungi un commento"
+              title="Highlight and add a comment"
               onClick={() => {
                 const [h] = addHighlight(popup.info, 'yellow')
                 const anchor = popup.info.anchor
@@ -617,11 +617,11 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
             </button>
             <button
               className="pdf-popup-btn"
-              title="Copia"
+              title="Copy"
               onClick={() => {
                 void navigator.clipboard.writeText(popup.info.text)
                 setPopup(null)
-                toast('Testo copiato')
+                toast('Text copied')
               }}
             >
               <Copy size={14} />
@@ -682,16 +682,16 @@ function HighlightPopup({
           />
         ))}
         <span className="sep" />
-        <button className="pdf-popup-btn" onClick={onQuote} title="Cita nelle note">
-          <Quote size={14} /> Nelle note
+        <button className="pdf-popup-btn" onClick={onQuote} title="Quote in the notes">
+          <Quote size={14} /> To notes
         </button>
-        <button className="pdf-popup-btn danger" onClick={onDelete} title="Elimina l'evidenziazione">
+        <button className="pdf-popup-btn danger" onClick={onDelete} title="Delete highlight">
           <Trash2 size={14} />
         </button>
       </div>
       <textarea
         className="pdf-popup-comment"
-        placeholder="Aggiungi un commento…"
+        placeholder="Add a comment…"
         value={comment}
         rows={2}
         onChange={(e) => {

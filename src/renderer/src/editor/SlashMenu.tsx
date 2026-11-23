@@ -41,7 +41,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, Props>(function SlashMenu({
   }))
 
   if (!items.length) {
-    return <div className="slash-menu empty">Nessun blocco trovato</div>
+    return <div className="slash-menu empty">No blocks found</div>
   }
 
   let lastGroup = ''

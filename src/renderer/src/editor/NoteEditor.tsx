@@ -25,10 +25,10 @@ import { registerFlusher } from '@/store/content'
 import { kbd } from '@/lib/platform'
 
 interface Props {
-  /** Pagina del quaderno a cui appartiene il testo (per i PDF incorporati). */
+  /** Notebook page the text belongs to (for embedded PDFs). */
   pageId: string | null
   initial: DocJSON | null | undefined
-  /** HTML da convertire al primo caricamento, se manca `initial`. */
+  /** HTML to convert at the first load, if `initial` is missing. */
   initialHtml?: string
   variant: EditorVariant
   placeholder?: string
@@ -42,8 +42,8 @@ interface Props {
 const SAVE_DEBOUNCE = 250
 
 /**
- * Editor di testo ricco usato ovunque: pagine di note, pannello note accanto
- * al PDF e schede di testo della lavagna (in versione ridotta).
+ * Rich text editor used everywhere: note pages, the notes panel next to the
+ * PDF and the text cards of the canvas (in a reduced version).
  */
 export function NoteEditor(props: Props) {
   const { variant, editable = true } = props
@@ -59,7 +59,7 @@ export function NoteEditor(props: Props) {
         placeholder: props.placeholder,
         onBlockMenu: (pos, anchor) => setBlockMenu({ pos, anchor })
       }),
-    // Le estensioni si costruiscono una volta sola per editor.
+    // Extensions are built only once per editor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   )
@@ -80,7 +80,7 @@ export function NoteEditor(props: Props) {
     onCreate({ editor: e }) {
       ;(e.storage as unknown as { quadernoContext: { pageId: string | null } }).quadernoContext.pageId =
         propsRef.current.pageId
-      // Il contenuto arrivato come HTML si salva subito nel formato definitivo.
+      // Content that arrived as HTML is saved right away in the final format.
       if (!propsRef.current.initial && propsRef.current.initialHtml) {
         propsRef.current.onChange?.(e.getJSON() as DocJSON, e)
       }
@@ -94,7 +94,7 @@ export function NoteEditor(props: Props) {
     }
   })
 
-  // Uscendo (o chiudendo l'app) si consegna subito l'ultima modifica in sospeso.
+  // On leaving (or closing the app) the last pending change is delivered right away.
   useEffect(() => {
     if (!editor) return
     const flush = (): void => {
@@ -110,13 +110,13 @@ export function NoteEditor(props: Props) {
     }
   }, [editor])
 
-  // Cambiare la modificabilità non è una modifica del testo: niente evento
-  // "update", altrimenti ogni apertura provocherebbe un salvataggio inutile.
+  // Changing editability is not a text change: no "update" event, otherwise
+  // every opening would cause a useless save.
   useEffect(() => {
     if (editor && editor.isEditable !== editable) editor.setEditable(editable, false)
   }, [editor, editable])
 
-  // Chi usa l'editor riceve sempre l'istanza attuale (anche se viene ricreata).
+  // Whoever uses the editor always receives the current instance (even if recreated).
   useEffect(() => {
     if (!editor) return
     propsRef.current.onReady?.(editor)
@@ -157,7 +157,7 @@ function BlockMenu({
     editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)))
   }
   const turnInto = (fn: (e: Editor) => void): void => {
-    // Si porta il cursore dentro il blocco e si applica la trasformazione.
+    // Move the cursor inside the block and apply the transformation.
     editor.chain().focus().setTextSelection(pos + 1).run()
     fn(editor)
   }
@@ -170,17 +170,17 @@ function BlockMenu({
       placement="below"
       items={[
         {
-          label: 'Elimina',
+          label: 'Delete',
           icon: Trash2,
           danger: true,
-          hint: 'Canc',
+          hint: 'Del',
           onClick: () => {
             select()
             editor.chain().focus().deleteSelection().run()
           }
         },
         {
-          label: 'Duplica',
+          label: 'Duplicate',
           icon: Copy,
           hint: kbd('Ctrl+D'),
           onClick: () => {
@@ -193,19 +193,19 @@ function BlockMenu({
           ? [
               { separator: true },
               {
-                label: 'Trasforma in',
+                label: 'Turn into',
                 icon: Repeat2,
                 submenu: [
-                  { label: 'Testo', icon: Pilcrow, onClick: () => turnInto((e) => e.chain().focus().setParagraph().run()) },
-                  { label: 'Titolo 1', icon: Heading1, onClick: () => turnInto((e) => e.chain().focus().setHeading({ level: 1 }).run()) },
-                  { label: 'Titolo 2', icon: Heading2, onClick: () => turnInto((e) => e.chain().focus().setHeading({ level: 2 }).run()) },
-                  { label: 'Titolo 3', icon: Heading3, onClick: () => turnInto((e) => e.chain().focus().setHeading({ level: 3 }).run()) },
-                  { label: 'Elenco puntato', icon: List, onClick: () => turnInto((e) => e.chain().focus().toggleBulletList().run()) },
-                  { label: 'Elenco numerato', icon: ListOrdered, onClick: () => turnInto((e) => e.chain().focus().toggleOrderedList().run()) },
-                  { label: 'Da fare', icon: ListChecks, onClick: () => turnInto((e) => e.chain().focus().toggleTaskList().run()) },
-                  { label: 'Citazione', icon: MessageSquareQuote, onClick: () => turnInto((e) => e.chain().focus().toggleBlockquote().run()) },
-                  { label: 'Riquadro', icon: Lightbulb, onClick: () => turnInto((e) => e.chain().focus().setCallout().run()) },
-                  { label: 'Codice', icon: Code, onClick: () => turnInto((e) => e.chain().focus().setCodeBlock().run()) }
+                  { label: 'Text', icon: Pilcrow, onClick: () => turnInto((e) => e.chain().focus().setParagraph().run()) },
+                  { label: 'Heading 1', icon: Heading1, onClick: () => turnInto((e) => e.chain().focus().setHeading({ level: 1 }).run()) },
+                  { label: 'Heading 2', icon: Heading2, onClick: () => turnInto((e) => e.chain().focus().setHeading({ level: 2 }).run()) },
+                  { label: 'Heading 3', icon: Heading3, onClick: () => turnInto((e) => e.chain().focus().setHeading({ level: 3 }).run()) },
+                  { label: 'Bulleted list', icon: List, onClick: () => turnInto((e) => e.chain().focus().toggleBulletList().run()) },
+                  { label: 'Numbered list', icon: ListOrdered, onClick: () => turnInto((e) => e.chain().focus().toggleOrderedList().run()) },
+                  { label: 'To-do list', icon: ListChecks, onClick: () => turnInto((e) => e.chain().focus().toggleTaskList().run()) },
+                  { label: 'Quote', icon: MessageSquareQuote, onClick: () => turnInto((e) => e.chain().focus().toggleBlockquote().run()) },
+                  { label: 'Callout', icon: Lightbulb, onClick: () => turnInto((e) => e.chain().focus().setCallout().run()) },
+                  { label: 'Code', icon: Code, onClick: () => turnInto((e) => e.chain().focus().setCodeBlock().run()) }
                 ]
               }
             ]

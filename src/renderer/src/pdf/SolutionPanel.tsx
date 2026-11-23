@@ -5,8 +5,8 @@ import { pdfFilter, useSettings } from '@/store/settings'
 import { PdfView, type PdfViewApi } from './PdfView'
 
 /**
- * La soluzione dell'esame, affiancata al testo: si corregge senza passare da
- * una finestra all'altra. Usa le stesse regolazioni notte/luminosità del lettore.
+ * The exam's solution, next to the text: correct it without switching from
+ * one window to another. It uses the same night/brightness settings as the reader.
  */
 export function SolutionPanel({ assetId, name, onClose }: { assetId: string; name: string; onClose(): void }) {
   const load = usePdfDoc(assetId)
@@ -22,22 +22,22 @@ export function SolutionPanel({ assetId, name, onClose }: { assetId: string; nam
         <span className="solution-name" title={name}>
           {name.replace(/\.pdf$/i, '')}
         </span>
-        <button className="icon-btn small" title="Pagina precedente" onClick={() => apiRef.current?.prev()}>
+        <button className="icon-btn small" title="Previous page" onClick={() => apiRef.current?.prev()}>
           <ChevronLeft size={15} />
         </button>
         <span className="solution-page">
           {cur}/{total || '…'}
         </span>
-        <button className="icon-btn small" title="Pagina successiva" onClick={() => apiRef.current?.next()}>
+        <button className="icon-btn small" title="Next page" onClick={() => apiRef.current?.next()}>
           <ChevronRight size={15} />
         </button>
-        <button className="icon-btn small" title="Riduci" onClick={() => apiRef.current?.zoomOut()}>
+        <button className="icon-btn small" title="Zoom out" onClick={() => apiRef.current?.zoomOut()}>
           <Minus size={15} />
         </button>
-        <button className="icon-btn small" title="Ingrandisci" onClick={() => apiRef.current?.zoomIn()}>
+        <button className="icon-btn small" title="Zoom in" onClick={() => apiRef.current?.zoomIn()}>
           <Plus size={15} />
         </button>
-        <button className="icon-btn small" title="Chiudi il pannello" onClick={onClose}>
+        <button className="icon-btn small" title="Close the panel" onClick={onClose}>
           <X size={15} />
         </button>
       </div>
@@ -55,7 +55,7 @@ export function SolutionPanel({ assetId, name, onClose }: { assetId: string; nam
             }}
           />
         )}
-        {load.status === 'loading' && <div className="pdf-embed-msg">Apertura della soluzione…</div>}
+        {load.status === 'loading' && <div className="pdf-embed-msg">Opening the solution…</div>}
         {load.status === 'error' && <div className="pdf-embed-msg error">{load.error}</div>}
       </div>
     </div>

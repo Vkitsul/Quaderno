@@ -27,9 +27,9 @@ import { PageHeader } from './PageHeader'
 import { usePageContent } from './usePageContent'
 
 /**
- * Pagina di una materia: quanto manca all'esame, a che punto sono teoria ed
- * esami, quanto si è studiato questa settimana, cosa c'è da riprendere, e in
- * fondo gli appunti liberi sulla materia (programma, regole d'esame, …).
+ * Page of a subject: how long until the exam, how far along theory and exams
+ * are, how much was studied this week, what to pick up again, and at the
+ * bottom free notes about the subject (syllabus, exam rules, …).
  */
 export function SubjectPage({ page }: { page: PageMeta }) {
   const pages = useWorkspace((s) => s.pages)
@@ -41,7 +41,7 @@ export function SubjectPage({ page }: { page: PageMeta }) {
   const theory = roleFolder(pages, page.id, 'theory')
   const exams = roleFolder(pages, page.id, 'exams')
 
-  /** Tutte le pagine con bollino dentro la materia. */
+  /** All pages with a status inside the subject. */
   const tracked = useMemo(() => {
     const out: PageMeta[] = []
     const walk = (id: string): void => {
@@ -91,31 +91,31 @@ export function SubjectPage({ page }: { page: PageMeta }) {
         <div className="subject-cards">
           <div className={`stat-card exam-card is-${level ?? 'none'}`}>
             <span className="stat-label">
-              <CalendarDays size={14} /> Esame
+              <CalendarDays size={14} /> Exam
             </span>
-            <span className="stat-big">{countdownText(page.examDate) ?? 'Data da decidere'}</span>
+            <span className="stat-big">{countdownText(page.examDate) ?? 'Date to be decided'}</span>
             <input
               type="date"
               className="exam-date-input"
               value={page.examDate ?? ''}
               onChange={(e) => ws.updatePage(page.id, { examDate: e.target.value || null })}
-              title={page.examDate ? formatDate(page.examDate) : 'Imposta la data dell’esame'}
+              title={page.examDate ? formatDate(page.examDate) : 'Set the exam date'}
             />
           </div>
           <FolderCard role="exams" folder={exams} />
           <FolderCard role="theory" folder={theory} />
           <div className="stat-card">
             <span className="stat-label">
-              <Clock size={14} /> Studio questa settimana
+              <Clock size={14} /> Study this week
             </span>
             <span className="stat-big">{formatMinutes(week) || '0 min'}</span>
-            <div className="mini-bars" title="Ultimi 7 giorni">
+            <div className="mini-bars" title="Last 7 days">
               {days.map((d) => (
                 <span
                   key={d.day.getTime()}
                   className="mini-bar"
                   style={{ height: `${Math.max(4, (d.minutes / maxDay) * 100)}%` }}
-                  title={`${d.day.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric' })}: ${formatMinutes(d.minutes) || 'niente'}`}
+                  title={`${d.day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric' })}: ${formatMinutes(d.minutes) || 'nothing'}`}
                 />
               ))}
             </div>
@@ -124,18 +124,18 @@ export function SubjectPage({ page }: { page: PageMeta }) {
 
         <div className="subject-columns">
           <section className="subject-section">
-            <h3>Da riprendere</h3>
+            <h3>Pick up again</h3>
             {resume.length === 0 ? (
-              <p className="muted small">Niente in sospeso: quello che segni “Da finire” compare qui.</p>
+              <p className="muted small">Nothing pending: what you mark “In progress” shows up here.</p>
             ) : (
               resume.slice(0, 8).map((p) => <TrackedRow key={p.id} page={p} />)
             )}
           </section>
           <section className="subject-section">
-            <h3>Prossimi esami da fare</h3>
+            <h3>Next exams to do</h3>
             {nextExams.length === 0 ? (
               <p className="muted small">
-                {exams ? 'Nessun esame da fare: aggiungine nella cartella Esami.' : 'Questa materia non ha la cartella Esami.'}
+                {exams ? 'No exams to do: add some in the Exams folder.' : 'This subject has no Exams folder.'}
               </p>
             ) : (
               nextExams.map((p) => (
@@ -143,8 +143,8 @@ export function SubjectPage({ page }: { page: PageMeta }) {
                   key={p.id}
                   page={p}
                   action={
-                    <button className="btn small" title="Apri l'esame e avvia il timer della simulazione" onClick={() => simulate(p)}>
-                      <Play size={13} /> Simula
+                    <button className="btn small" title="Open the exam and start the mock exam timer" onClick={() => simulate(p)}>
+                      <Play size={13} /> Simulate
                     </button>
                   }
                 />
@@ -155,7 +155,7 @@ export function SubjectPage({ page }: { page: PageMeta }) {
 
         <section className="subject-settings">
           <span className="subject-setting">
-            <Timer size={14} /> Durata della simulazione
+            <Timer size={14} /> Mock exam length
             <input
               type="number"
               min={10}
@@ -164,23 +164,23 @@ export function SubjectPage({ page }: { page: PageMeta }) {
               value={page.examMinutes ?? 120}
               onChange={(e) => ws.updatePage(page.id, { examMinutes: Math.max(1, Number(e.target.value) || 120) })}
             />
-            minuti
+            minutes
           </span>
           <span className="subject-setting">
-            Colore
+            Color
             {SUBJECT_COLORS.map((c) => (
               <button
                 key={c}
                 className={`color-dot ${c === color ? 'on' : ''}`}
                 style={{ background: c }}
-                title="Colore della materia"
+                title="Subject color"
                 onClick={() => ws.updatePage(page.id, { color: c })}
               />
             ))}
           </span>
         </section>
 
-        <h3 className="subject-notes-title">Appunti sulla materia</h3>
+        <h3 className="subject-notes-title">Notes on the subject</h3>
         {content ? (
           <NoteEditor
             key={page.id}
@@ -188,7 +188,7 @@ export function SubjectPage({ page }: { page: PageMeta }) {
             initial={content.doc}
             initialHtml={content.html}
             variant="page"
-            placeholder="Programma, regole dell'esame, ricevimento del professore… o '/' per i comandi"
+            placeholder="Syllabus, exam rules, professor's office hours… or '/' for commands"
             onReady={(e) => (editorRef.current = e)}
             onChange={(doc, editor) => {
               updateContent(page.id, { doc, html: undefined })
@@ -211,7 +211,7 @@ function FolderCard({ role, folder }: { role: FolderRole; folder: PageMeta | nul
     return (
       <div className="stat-card is-missing">
         <span className="stat-label">{ROLE_LABEL[role]}</span>
-        <span className="muted small">Cartella non trovata</span>
+        <span className="muted small">Folder not found</span>
       </div>
     )
   }
@@ -223,12 +223,12 @@ function FolderCard({ role, folder }: { role: FolderRole; folder: PageMeta | nul
       <span className="stat-big">
         {progress.done}
         <span className="stat-of">/{progress.total}</span>
-        <span className="stat-unit">{role === 'exams' ? 'esami fatti' : 'completati'}</span>
+        <span className="stat-unit">{role === 'exams' ? 'exams done' : 'completed'}</span>
       </span>
       <ProgressBar progress={progress} height={7} />
       <span className="stat-foot">
-        {progress.doing ? `${progress.doing} da finire · ` : ''}
-        {progress.todo} da fare
+        {progress.doing ? `${progress.doing} in progress · ` : ''}
+        {progress.todo} to do
       </span>
     </button>
   )

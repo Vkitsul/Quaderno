@@ -3,7 +3,7 @@ import { NodeViewContent, NodeViewWrapper, type ReactNodeViewProps } from '@tipt
 import { Check, Copy } from 'lucide-react'
 
 export const CODE_LANGUAGES: [string, string][] = [
-  ['', 'Testo semplice'],
+  ['', 'Plain text'],
   ['python', 'Python'],
   ['c', 'C'],
   ['cpp', 'C++'],
@@ -52,7 +52,7 @@ export function CodeBlockView({ node, updateAttributes, editor }: ReactNodeViewP
         </select>
         <button
           type="button"
-          title="Copia il codice"
+          title="Copy code"
           onClick={() => {
             void navigator.clipboard.writeText(node.textContent)
             setCopied(true)
@@ -60,7 +60,7 @@ export function CodeBlockView({ node, updateAttributes, editor }: ReactNodeViewP
           }}
         >
           {copied ? <Check size={14} /> : <Copy size={14} />}
-          {copied ? 'Copiato' : 'Copia'}
+          {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
       <pre>

@@ -5,11 +5,11 @@ import { renderMath, texFromRenderedMath } from '@/lib/katex'
 import { useMathEditor } from '@/store/mathEditor'
 
 /**
- * Formule LaTeX: `inlineMath` dentro il testo, `blockMath` su una riga a sé.
+ * LaTeX formulas: `inlineMath` inside the text, `blockMath` on a line of its own.
  *
- * Entrambe sono nodi "atomici": nel documento c'è solo il sorgente TeX
- * (attributo `latex`), mentre a schermo si vede la formula resa da KaTeX.
- * Un clic apre la finestrella di modifica con l'anteprima dal vivo.
+ * Both are "atomic" nodes: the document holds only the TeX source (`latex`
+ * attribute), while the screen shows the formula rendered by KaTeX. A click
+ * opens the small editing window with the live preview.
  */
 
 declare module '@tiptap/core' {
@@ -17,13 +17,13 @@ declare module '@tiptap/core' {
     math: {
       insertInlineMath: (latex?: string) => ReturnType
       insertBlockMath: (latex?: string) => ReturnType
-      /** Ctrl+M: la selezione diventa una formula (o se ne crea una vuota). */
+      /** Ctrl+M: the selection becomes a formula (or an empty one is created). */
       selectionToMath: () => ReturnType
     }
   }
 }
 
-/** Nodi appena creati vuoti: la finestrella si apre da sola una volta sola. */
+/** Nodes just created empty: the small window opens by itself, only once. */
 const autoOpen = new WeakSet<PMNode>()
 
 function openEditor(editor: Editor, getPos: () => number | undefined, dom: HTMLElement, display: boolean): void {
@@ -54,14 +54,14 @@ function openEditor(editor: Editor, getPos: () => number | undefined, dom: HTMLE
       const n = editor.state.doc.nodeAt(p)
       if (!n) return
       if (!latex.trim()) {
-        // Una formula lasciata vuota non serve a nulla: si toglie.
+        // A formula left empty is useless: remove it.
         editor.chain().focus().deleteRange({ from: p, to: p + n.nodeSize }).run()
         return
       }
       const after = p + n.nodeSize
       const tr = editor.state.tr
       if (display) {
-        // Dopo una formula su riga a sé si continua a scrivere nel paragrafo seguente.
+        // After a formula on its own line, typing continues in the next paragraph.
         const next = editor.state.doc.resolve(after).nodeAfter
         if (!next) tr.insert(after, editor.schema.nodes.paragraph.create())
         tr.setSelection(TextSelection.near(tr.doc.resolve(after + 1)))
@@ -94,9 +94,9 @@ function mathNodeView(display: boolean) {
     const paint = (n: PMNode): void => {
       const latex = (n.attrs.latex as string) ?? ''
       dom.classList.toggle('is-empty', !latex.trim())
-      dom.title = latex ? '' : 'Clicca per scrivere una formula'
+      dom.title = latex ? '' : 'Click to write a formula'
       if (!latex.trim()) {
-        body.textContent = display ? 'Formula vuota — clicca per scriverla' : 'formula'
+        body.textContent = display ? 'Empty formula — click to write it' : 'formula'
         return
       }
       const res = renderMath(body, latex, display)
@@ -116,7 +116,7 @@ function mathNodeView(display: boolean) {
 
     if (autoOpen.has(node)) {
       autoOpen.delete(node)
-      // Il nodo entra nella pagina appena finisce la transazione in corso.
+      // The node enters the page as soon as the current transaction ends.
       setTimeout(() => {
         if (dom.isConnected) openEditor(editor, getPos, dom, display)
       }, 0)
@@ -137,7 +137,7 @@ function mathNodeView(display: boolean) {
         dom.classList.remove('is-selected')
       },
       stopEvent(e: Event) {
-        // Il trascinamento delle formule su riga a sé passa dalla maniglia dei blocchi.
+        // Dragging formulas on their own line goes through the block handle.
         return e.type === 'mousedown'
       },
       ignoreMutation: () => true,
@@ -172,7 +172,7 @@ export const InlineMath = Node.create({
   parseHTML() {
     return [
       { tag: 'span[data-type="inline-math"]' },
-      // Formule copiate da pagine che usano KaTeX (ChatGPT, Claude, molti siti).
+      // Formulas copied from pages that use KaTeX (ChatGPT, Claude, many sites).
       {
         tag: 'span.katex',
         priority: 100,
@@ -182,7 +182,7 @@ export const InlineMath = Node.create({
           return latex ? { latex } : false
         }
       },
-      // MathML con sorgente TeX (Wikipedia).
+      // MathML with TeX source (Wikipedia).
       {
         tag: 'math',
         priority: 100,
@@ -239,7 +239,7 @@ export const InlineMath = Node.create({
 
   addInputRules() {
     return [
-      // $x^2$ → formula, appena si digita il secondo dollaro.
+      // $x^2$ → formula, as soon as the second dollar is typed.
       new InputRule({
         find: /(^|[^$\\\w])\$([^\s$](?:[^$]*[^\s$\\])?)\$$/,
         handler: ({ state, range, match }) => {
@@ -249,7 +249,7 @@ export const InlineMath = Node.create({
           state.tr.replaceWith(from, range.to, this.type.create({ latex }))
         }
       }),
-      // \( ... \) scritto a mano.
+      // \( ... \) typed by hand.
       new InputRule({
         find: /\\\((.+?)\\\)$/,
         handler: ({ state, range, match }) => {
@@ -327,7 +327,7 @@ export const BlockMath = Node.create({
           if (!dispatch) return true
           const { $from } = state.selection
           const parent = $from.parent
-          // In un paragrafo vuoto la formula prende il suo posto.
+          // In an empty paragraph the formula takes its place.
           if (parent.type.name === 'paragraph' && parent.content.size === 0 && $from.depth >= 1) {
             const start = $from.before()
             tr.replaceWith(start, start + parent.nodeSize, node)
@@ -342,7 +342,7 @@ export const BlockMath = Node.create({
   addKeyboardShortcuts() {
     return {
       'Mod-Shift-m': () => this.editor.commands.insertBlockMath(),
-      // "$$" + Invio in un paragrafo vuoto apre una formula su riga a sé.
+      // "$$" + Enter in an empty paragraph opens a formula on its own line.
       Enter: () => {
         const { $from, empty } = this.editor.state.selection
         if (!empty || $from.parent.type.name !== 'paragraph') return false
@@ -358,7 +358,7 @@ export const BlockMath = Node.create({
 
   addInputRules() {
     return [
-      // $$ formula $$ scritta per intero su una riga.
+      // $$ formula $$ typed in full on one line.
       new InputRule({
         find: /^\$\$([^$]+)\$\$$/,
         handler: ({ state, range, match }) => {
@@ -372,7 +372,7 @@ export const BlockMath = Node.create({
   }
 })
 
-/** Usato dal menu "/" e dalla barra di formattazione. */
+/** Used by the "/" menu and the formatting bar. */
 export function markAutoOpen(node: PMNode): void {
   autoOpen.add(node)
 }

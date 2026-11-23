@@ -6,8 +6,8 @@ import { useMathEditor } from '@/store/mathEditor'
 import { kbd } from '@/lib/platform'
 
 /**
- * Finestrella per scrivere una formula: sorgente LaTeX a sinistra, anteprima
- * dal vivo sotto, e una fila di simboli comuni per chi non ricorda i comandi.
+ * Small window to write a formula: LaTeX source on the left, live preview
+ * below, and a row of common symbols for those who do not remember the commands.
  */
 
 const SNIPPETS: { label: string; tex: string; caret?: number }[] = [
@@ -42,7 +42,7 @@ const SNIPPETS: { label: string; tex: string; caret?: number }[] = [
   { label: '\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}', tex: '\\begin{pmatrix}  &  \\\\  &  \\end{pmatrix}', caret: 16 },
   {
     label: '\\begin{cases}a\\\\b\\end{cases}',
-    tex: '\\begin{cases}  & \\text{se }  \\\\  & \\text{altrimenti} \\end{cases}',
+    tex: '\\begin{cases}  & \\text{if }  \\\\  & \\text{otherwise} \\end{cases}',
     caret: 14
   }
 ]
@@ -68,7 +68,7 @@ export function MathPopover() {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const previewRef = useRef<HTMLDivElement>(null)
 
-  // Il campo prende il fuoco subito, così quello che si digita finisce nella formula.
+  // The field takes the focus right away, so what is typed ends up in the formula.
   useLayoutEffect(() => {
     if (!target) return
     setValue(target.latex)
@@ -78,14 +78,14 @@ export function MathPopover() {
     ta.setSelectionRange(target.latex.length, target.latex.length)
   }, [target?.anchor])
 
-  // L'anteprima si aggiorna a ogni tasto.
+  // The preview updates at every keystroke.
   useEffect(() => {
     if (!target || !previewRef.current) return
     const res = renderMath(previewRef.current, value, target.display)
     setError(res.ok ? null : (res.error ?? null))
   }, [value, target])
 
-  // Altezza del campo che segue il contenuto.
+  // Height of the field that follows the content.
   useLayoutEffect(() => {
     const ta = inputRef.current
     if (!ta) return
@@ -93,7 +93,7 @@ export function MathPopover() {
     ta.style.height = `${Math.min(220, ta.scrollHeight)}px`
   }, [value, target])
 
-  // Posizione: sotto la formula, o sopra se non c'è spazio. Segue lo scorrimento.
+  // Position: below the formula, or above if there is no room. Follows scrolling.
   useLayoutEffect(() => {
     if (!target) return
     let raf = 0
@@ -152,9 +152,9 @@ export function MathPopover() {
       style={pos ? { left: pos.left, top: pos.top, width: pos.width } : { left: -9999, top: 0 }}
     >
       <div className="math-popover-head">
-        <span>{target.display ? 'Formula su riga a sé' : 'Formula nel testo'}</span>
+        <span>{target.display ? 'Formula on its own line' : 'Inline formula'}</span>
         <span className="math-popover-keys">
-          {target.display ? kbd('Ctrl+Invio') : 'Invio'} per confermare · Esc per chiudere
+          {target.display ? kbd('Ctrl+Enter') : 'Enter'} to confirm · Esc to close
         </span>
       </div>
       <div className="math-popover-row">
@@ -163,7 +163,7 @@ export function MathPopover() {
           className="math-input"
           spellCheck={false}
           value={value}
-          placeholder={target.display ? 'Es. \\int_0^1 x^2\\,dx = \\frac{1}{3}' : 'Es. x^2 + y^2 = r^2'}
+          placeholder={target.display ? 'E.g. \\int_0^1 x^2\\,dx = \\frac{1}{3}' : 'E.g. x^2 + y^2 = r^2'}
           onChange={(e) => update(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
@@ -173,7 +173,7 @@ export function MathPopover() {
               e.preventDefault()
               useMathEditor.getState().close()
             } else if (e.key === 'Tab') {
-              // Tab salta al prossimo segnaposto vuoto "{}".
+              // Tab jumps to the next empty "{}" placeholder.
               e.preventDefault()
               const ta = e.currentTarget
               const from = ta.selectionEnd
@@ -183,12 +183,12 @@ export function MathPopover() {
             }
           }}
         />
-        <button className="math-done" title="Fatto" onClick={() => useMathEditor.getState().close()}>
+        <button className="math-done" title="Done" onClick={() => useMathEditor.getState().close()}>
           <Check size={16} />
         </button>
         <button
           className="math-delete"
-          title="Elimina la formula"
+          title="Delete formula"
           onClick={() => {
             const t = useMathEditor.getState().target
             useMathEditor.getState().close(true)
@@ -200,7 +200,7 @@ export function MathPopover() {
       </div>
       <div className={`math-preview ${target.display ? 'display' : ''}`}>
         <div ref={previewRef} />
-        {!value.trim() && <span className="math-preview-empty">L'anteprima comparirà qui</span>}
+        {!value.trim() && <span className="math-preview-empty">The preview will appear here</span>}
       </div>
       {error && <div className="math-error">{error}</div>}
       <div className="math-snippets">

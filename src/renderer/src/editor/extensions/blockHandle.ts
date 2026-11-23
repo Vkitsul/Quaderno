@@ -3,12 +3,12 @@ import { NodeSelection, Plugin, PluginKey, TextSelection } from '@tiptap/pm/stat
 import type { EditorView } from '@tiptap/pm/view'
 
 /**
- * Maniglia dei blocchi, come in Notion: passando con il mouse su un blocco
- * compaiono a sinistra un "+" (aggiunge un blocco sotto) e "⋮⋮" (si trascina
- * per spostare il blocco dove si vuole, con un clic apre il menu del blocco).
+ * Block handle, as in Notion: hovering a block shows on its left a "+" (adds
+ * a block below) and "⋮⋮" (drag it to move the block wherever you like, click
+ * it to open the block menu).
  *
- * Nelle liste la maniglia si aggancia al singolo punto dell'elenco, altrove al
- * blocco di primo livello (paragrafo, immagine, formula, tabella…).
+ * In lists the handle attaches to the single list item, elsewhere to the
+ * top-level block (paragraph, image, formula, table…).
  */
 
 export interface BlockHandleOptions {
@@ -49,7 +49,7 @@ export const BlockHandle = Extension.create<BlockHandleOptions>({
   },
 
   addKeyboardShortcuts() {
-    /** Blocco su cui agiscono le scorciatoie: il punto di elenco o il blocco di primo livello. */
+    /** Block the shortcuts act on: the list item or the top-level block. */
     const current = (): { pos: number; depth: number } | null => {
       const { selection } = this.editor.state
       if (selection instanceof NodeSelection && selection.$from.depth === 0) return { pos: selection.from, depth: 1 }
@@ -113,12 +113,12 @@ export const BlockHandle = Extension.create<BlockHandleOptions>({
           const plus = document.createElement('button')
           plus.type = 'button'
           plus.className = 'block-handle-plus'
-          plus.title = 'Aggiungi un blocco sotto'
+          plus.title = 'Add a block below'
           plus.innerHTML = PLUS_SVG
           const grip = document.createElement('div')
           grip.className = 'block-handle-grip'
           grip.draggable = true
-          grip.title = 'Trascina per spostare · clic per le opzioni'
+          grip.title = 'Drag to move · click for options'
           grip.innerHTML = GRIP_SVG
           handle.append(plus, grip)
           wrapper.appendChild(handle)

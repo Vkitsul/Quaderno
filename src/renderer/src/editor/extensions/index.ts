@@ -51,10 +51,10 @@ export function buildExtensions({ variant, placeholder, onBlockMenu }: Extension
       showOnlyCurrent: true,
       includeChildren: false,
       placeholder: ({ node }) => {
-        if (node.type.name === 'heading') return `Titolo ${node.attrs.level}`
-        if (node.type.name === 'detailsSummary') return 'Titolo del blocco a scomparsa'
+        if (node.type.name === 'heading') return `Heading ${node.attrs.level}`
+        if (node.type.name === 'detailsSummary') return 'Toggle block title'
         if (node.type.name !== 'paragraph') return ''
-        return placeholder ?? "Scrivi qualcosa, o '/' per i comandi…"
+        return placeholder ?? "Write something, or '/' for commands…"
       }
     }),
     Highlight.configure({ multicolor: true }),

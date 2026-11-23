@@ -10,7 +10,7 @@ import { PageIcon } from '@/components/PageIcon'
 import { PageHeader } from './PageHeader'
 import { usePageContent } from './usePageContent'
 
-/** Cursore all'inizio del testo, subito (senza aspettare il fotogramma successivo). */
+/** Cursor at the start of the text, right away (without waiting for the next frame). */
 function focusStart(editor: Editor | null): void {
   if (!editor || editor.isDestroyed) return
   editor.view.focus()
@@ -44,7 +44,7 @@ export function NotePage({ page }: { page: PageMeta }) {
         )}
         {children.length > 0 && (
           <div className="subpages">
-            <div className="subpages-title">Pagine in questa pagina</div>
+            <div className="subpages-title">Pages in this page</div>
             {children.map((c) => (
               <button key={c.id} className="subpage" {...pageLinkProps(c.id)}>
                 <PageIcon page={c} size={16} />
@@ -53,7 +53,7 @@ export function NotePage({ page }: { page: PageMeta }) {
             ))}
           </div>
         )}
-        {/* Clic nello spazio vuoto in fondo: il cursore va alla fine del testo. */}
+        {/* Click in the empty space at the bottom: the cursor goes to the end of the text. */}
         <div className="page-tail" onClick={() => editorRef.current?.commands.focus('end')} />
       </div>
     </div>

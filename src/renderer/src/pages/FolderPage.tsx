@@ -37,20 +37,20 @@ import { RenamePopover } from '@/components/Topbar'
 import { PageHeader } from './PageHeader'
 
 /**
- * Cartella (per esempio TEORIA o ESAMI di una materia): l'elenco di PDF e
- * pagine con la spunta e il bollino di ciascuno, l'avanzamento complessivo,
- * i filtri per bollino, la ricerca e l'importazione di molti PDF in un colpo.
+ * Folder (for example THEORY or EXAMS of a subject): the list of PDFs and
+ * pages with each one's checkbox and status, the overall progress, the
+ * status filters, search and importing many PDFs in one go.
  */
 
 type Filter = 'all' | StudyStatus
 type Sort = 'name' | 'name-desc' | 'added' | 'status' | 'manual'
 
 const SORT_LABEL: Record<Sort, string> = {
-  name: 'Nome (A–Z)',
-  'name-desc': 'Nome (Z–A)',
-  added: 'Aggiunti di recente',
-  status: 'Per stato',
-  manual: 'Come nella barra laterale'
+  name: 'Name (A–Z)',
+  'name-desc': 'Name (Z–A)',
+  added: 'Recently added',
+  status: 'By status',
+  manual: 'As in the sidebar'
 }
 
 const STATUS_ORDER: Record<string, number> = { doing: 0, todo: 1, done: 2, none: 3 }
@@ -116,24 +116,24 @@ export function FolderPage({ page }: { page: PageMeta }) {
 
   const addItems: MenuItem[] = [
     {
-      label: 'PDF dal computer…',
+      label: 'PDFs from the computer…',
       icon: FileText,
-      hint: 'anche molti insieme',
+      hint: 'many at once too',
       onClick: () => void pickFiles('application/pdf,.pdf').then(addPdfs)
     },
     {
-      label: 'Tutti i PDF di una cartella…',
+      label: 'All PDFs in a folder…',
       icon: FolderInput,
       onClick: () => void pickFolder().then((files) => addPdfs(files.filter(isPdf)))
     },
     { separator: true },
-    { label: 'Nota', icon: NotebookText, onClick: () => ws.openPage(ws.createPage('note', page.id).id) },
-    { label: 'Lavagna', icon: LayoutDashboard, onClick: () => ws.openPage(ws.createPage('canvas', page.id).id) },
+    { label: 'Note', icon: NotebookText, onClick: () => ws.openPage(ws.createPage('note', page.id).id) },
+    { label: 'Canvas', icon: LayoutDashboard, onClick: () => ws.openPage(ws.createPage('canvas', page.id).id) },
     {
-      label: 'Sottocartella',
+      label: 'Subfolder',
       icon: FolderPlus,
       onClick: () => {
-        const f = ws.createPage('folder', page.id, { title: 'Nuova cartella' })
+        const f = ws.createPage('folder', page.id, { title: 'New folder' })
         useWorkspace.setState({ justCreated: null })
         ws.openPage(f.id)
       }
@@ -142,17 +142,17 @@ export function FolderPage({ page }: { page: PageMeta }) {
       ? [
           { separator: true },
           {
-            label: 'Abbina le soluzioni…',
+            label: 'Match solutions…',
             icon: KeyRound,
-            hint: 'per nome del file',
+            hint: 'by file name',
             onClick: () =>
               void pickFiles('application/pdf,.pdf').then(async (files) => {
                 if (!files.length) return
                 const { matched, unmatched } = await matchSolutions(page.id, files)
                 toast(
                   unmatched.length
-                    ? `${matched} soluzioni abbinate, ${unmatched.length} da collegare a mano (menu ⋯ dell'esame)`
-                    : `${matched} soluzioni abbinate`,
+                    ? `${matched} solutions matched, ${unmatched.length} to link by hand (the exam's ⋯ menu)`
+                    : `${matched} solutions matched`,
                   matched ? 'success' : 'info'
                 )
               })
@@ -165,7 +165,7 @@ export function FolderPage({ page }: { page: PageMeta }) {
     const extra: MenuItem[] = []
     if (it.kind === 'pdf') {
       extra.push({
-        label: 'Simula l’esame con il timer',
+        label: 'Mock exam with the timer',
         icon: Timer,
         onClick: () => {
           ws.openPage(it.id)
@@ -173,11 +173,11 @@ export function FolderPage({ page }: { page: PageMeta }) {
         }
       })
       extra.push({
-        label: it.solutionAssetId ? 'Cambia la soluzione…' : 'Collega la soluzione…',
+        label: it.solutionAssetId ? 'Change solution…' : 'Link solution…',
         icon: KeyRound,
         onClick: () =>
           void pickFiles('application/pdf,.pdf', false).then((f) => {
-            if (f[0]) void attachSolution(it.id, f[0]).then(() => toast('Soluzione collegata', 'success'))
+            if (f[0]) void attachSolution(it.id, f[0]).then(() => toast('Solution linked', 'success'))
           })
       })
       extra.push({ separator: true })
@@ -237,21 +237,21 @@ export function FolderPage({ page }: { page: PageMeta }) {
                 onClick={() => setFilter(f)}
               >
                 {f !== 'all' && <span className={`status-pill-dot is-${f}`} />}
-                {f === 'all' ? 'Tutti' : STATUS_LABEL[f]}
+                {f === 'all' ? 'All' : STATUS_LABEL[f]}
                 <span className="chip-count">{counts[f]}</span>
               </button>
             ))}
           </div>
           <div className="folder-search">
             <Search size={14} />
-            <input value={query} placeholder="Cerca per nome…" onChange={(e) => setQuery(e.target.value)} />
+            <input value={query} placeholder="Search by name…" onChange={(e) => setQuery(e.target.value)} />
             {query && (
-              <button className="icon-btn small" onClick={() => setQuery('')} title="Cancella">
+              <button className="icon-btn small" onClick={() => setQuery('')} title="Clear">
                 <X size={13} />
               </button>
             )}
           </div>
-          <select className="folder-sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} title="Ordina">
+          <select className="folder-sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} title="Sort">
             {(Object.keys(SORT_LABEL) as Sort[]).map((s) => (
               <option key={s} value={s}>
                 {SORT_LABEL[s]}
@@ -259,7 +259,7 @@ export function FolderPage({ page }: { page: PageMeta }) {
             ))}
           </select>
           <button className="btn primary small" onClick={(e) => setAddMenu(e.currentTarget.getBoundingClientRect())}>
-            <Plus size={15} /> Aggiungi
+            <Plus size={15} /> Add
           </button>
         </div>
 
@@ -274,20 +274,20 @@ export function FolderPage({ page }: { page: PageMeta }) {
         {items.length === 0 ? (
           <div className="folder-empty">
             <FileText size={30} strokeWidth={1.5} />
-            <strong>{isExams ? 'Aggiungi gli esami degli anni passati' : 'Aggiungi dispense, appunti e lezioni'}</strong>
+            <strong>{isExams ? 'Add the past exam papers' : 'Add lecture notes, notes and lessons'}</strong>
             <span>
-              Trascina qui i PDF (anche 50 insieme) oppure scegli una cartella del computer: ognuno avrà la sua spunta e il
-              suo bollino per tenere traccia di cosa hai fatto.
+              Drag the PDFs here (even 50 at once) or choose a folder on your computer: each one gets its own checkbox
+              and status to keep track of what you have done.
             </span>
             <div className="folder-empty-actions">
               <button className="btn primary" onClick={() => void pickFiles('application/pdf,.pdf').then(addPdfs)}>
-                <FileText size={15} /> Scegli i PDF
+                <FileText size={15} /> Choose PDFs
               </button>
               <button className="btn" onClick={() => void pickFolder().then((f) => addPdfs(f.filter(isPdf)))}>
-                <FolderInput size={15} /> Da una cartella
+                <FolderInput size={15} /> From a folder
               </button>
               <button className="btn" onClick={() => ws.openPage(ws.createPage('note', page.id).id)}>
-                <NotebookText size={15} /> Nuova nota
+                <NotebookText size={15} /> New note
               </button>
             </div>
           </div>
@@ -295,10 +295,10 @@ export function FolderPage({ page }: { page: PageMeta }) {
           <div className={`folder-list ${isExams ? 'with-score' : ''}`}>
             <div className="folder-head">
               <span />
-              <span>Nome</span>
-              {isExams && <span>Punteggio</span>}
-              <span>Tempo</span>
-              <span>Stato</span>
+              <span>Name</span>
+              {isExams && <span>Score</span>}
+              <span>Time</span>
+              <span>Status</span>
               <span />
             </div>
             {visible.map((it) => (
@@ -316,8 +316,8 @@ export function FolderPage({ page }: { page: PageMeta }) {
                   <PageIcon page={it} size={16} />
                   <span className="folder-row-title">{pageTitle(it)}</span>
                   {it.solutionAssetId && (
-                    <span className="badge-solution" title={`Soluzione: ${it.solutionName ?? ''}`}>
-                      <KeyRound size={11} /> soluzione
+                    <span className="badge-solution" title={`Solution: ${it.solutionName ?? ''}`}>
+                      <KeyRound size={11} /> solution
                     </span>
                   )}
                 </span>
@@ -326,7 +326,7 @@ export function FolderPage({ page }: { page: PageMeta }) {
                     className="folder-score"
                     value={it.score ?? ''}
                     placeholder="—"
-                    title="Punteggio o voto della simulazione"
+                    title="Score or grade of the mock exam"
                     onClick={(e) => e.stopPropagation()}
                     onChange={(e) => ws.updatePage(it.id, { score: e.target.value })}
                   />
@@ -337,7 +337,7 @@ export function FolderPage({ page }: { page: PageMeta }) {
                 </span>
                 <button
                   className="icon-btn small"
-                  title="Altre azioni"
+                  title="More actions"
                   onClick={(e) => {
                     e.stopPropagation()
                     setRowMenu({ anchor: e.currentTarget.getBoundingClientRect(), page: it })
@@ -349,7 +349,7 @@ export function FolderPage({ page }: { page: PageMeta }) {
             ))}
             {visible.length === 0 && (
               <div className="folder-none">
-                Nessun elemento {filter !== 'all' ? `“${STATUS_LABEL[filter]}”` : ''} {query ? `per “${query}”` : ''}
+                No items {filter !== 'all' ? `“${STATUS_LABEL[filter]}”` : ''} {query ? `for “${query}”` : ''}
               </div>
             )}
           </div>
@@ -357,7 +357,7 @@ export function FolderPage({ page }: { page: PageMeta }) {
         <div className="page-tail" />
       </div>
 
-      {dropping && <div className="folder-drop">Rilascia i PDF per aggiungerli a “{pageTitle(page)}”</div>}
+      {dropping && <div className="folder-drop">Drop the PDFs to add them to “{pageTitle(page)}”</div>}
       {addMenu && <Menu anchor={addMenu} onClose={() => setAddMenu(null)} items={addItems} />}
       {rowMenu && <Menu anchor={rowMenu.anchor} onClose={() => setRowMenu(null)} items={rowItems(rowMenu.page)} />}
       {renaming && <RenamePopover pageId={renaming.id} anchor={renaming.anchor} onClose={() => setRenaming(null)} />}
@@ -375,7 +375,7 @@ function SubfolderCard({ folder }: { folder: PageMeta }) {
       </span>
       <ProgressBar progress={progress} height={6} />
       <span className="subfolder-count">
-        {progress.done}/{progress.total} fatti
+        {progress.done}/{progress.total} done
       </span>
     </button>
   )

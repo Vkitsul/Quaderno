@@ -8,24 +8,24 @@ import { ImageView } from '../views/ImageView'
 import { PdfEmbedView } from '../views/PdfEmbedView'
 
 /**
- * Immagini e PDF dentro le note.
+ * Images and PDFs inside notes.
  *
- * Il documento conserva solo l'identificatore del file nell'archivio
- * (`assetId`) più le scelte di impaginazione: larghezza, allineamento e se il
- * testo deve scorrere intorno. Si spostano con la maniglia dei blocchi o
- * trascinandoli, si ridimensionano dai bordi.
+ * The document keeps only the identifier of the file in the vault (`assetId`)
+ * plus the layout choices: width, alignment and whether the text should flow
+ * around. They move with the block handle or by dragging, and are resized
+ * from the edges.
  */
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     media: {
-      /** Apre la scelta dei file e inserisce immagini o PDF. */
+      /** Opens the file picker and inserts images or PDFs. */
       pickAndInsertMedia: (kind: 'image' | 'pdf') => ReturnType
     }
   }
 }
 
-/** Contesto dell'editor: in quale pagina del quaderno si trova. */
+/** Editor context: which notebook page it is in. */
 export const QuadernoContext = Extension.create<object, { pageId: string | null }>({
   name: 'quadernoContext',
   addStorage() {
@@ -109,7 +109,7 @@ export const PdfEmbed = Node.create({
   addAttributes() {
     return {
       assetId: { default: null, parseHTML: (el) => el.getAttribute('data-asset-id') },
-      name: { default: 'Documento.pdf', parseHTML: (el) => el.getAttribute('data-name') ?? 'Documento.pdf' },
+      name: { default: 'Document.pdf', parseHTML: (el) => el.getAttribute('data-name') ?? 'Document.pdf' },
       page: { default: 1, parseHTML: (el) => Number(el.getAttribute('data-page') ?? 1) || 1 },
       height: { default: 560, parseHTML: (el) => Number(el.getAttribute('data-height') ?? 560) || 560 },
       width: { default: null, parseHTML: (el) => Number(el.getAttribute('data-width')) || null }
@@ -140,8 +140,8 @@ export const PdfEmbed = Node.create({
 
   addNodeView() {
     const factory = ReactNodeViewRenderer(PdfEmbedView)
-    // Dentro il PDF incorporato il mouse deve selezionare il testo del PDF, non
-    // il blocco: ProseMirror non deve vedere né i clic né la selezione nativa.
+    // Inside the embedded PDF the mouse must select the PDF text, not the block:
+    // ProseMirror must see neither the clicks nor the native selection.
     const inBody = (t: EventTarget | globalThis.Node | null): boolean =>
       Boolean(t && (t instanceof Element ? t : (t as globalThis.Node).parentElement)?.closest('.pdf-embed-body'))
     return (props) => {
@@ -158,17 +158,17 @@ export const PdfEmbed = Node.create({
   }
 })
 
-/** Carica i file nell'archivio e li inserisce come blocchi a partire da `pos`. */
+/** Uploads the files to the vault and inserts them as blocks starting at `pos`. */
 export async function insertFiles(editor: Editor, files: File[], pos: number): Promise<void> {
   const accepted = files.filter((f) => isImage(f) || isPdf(f))
   if (!accepted.length) {
-    if (files.length) toast('Si possono inserire solo immagini e PDF.', 'error')
+    if (files.length) toast('Only images and PDFs can be inserted.', 'error')
     return
   }
   let at = pos
   for (const f of accepted) {
     try {
-      const meta = await storage.putAsset(f, f.name || (isImage(f) ? 'immagine.png' : 'documento.pdf'))
+      const meta = await storage.putAsset(f, f.name || (isImage(f) ? 'image.png' : 'document.pdf'))
       const node = isImage(f)
         ? editor.schema.nodes.image.create({ assetId: meta.id, alt: f.name })
         : editor.schema.nodes.pdfEmbed.create({ assetId: meta.id, name: f.name })
@@ -178,12 +178,12 @@ export async function insertFiles(editor: Editor, files: File[], pos: number): P
       at = editor.state.selection.to
     } catch (err) {
       console.error(err)
-      toast(`Impossibile caricare ${f.name}`, 'error')
+      toast(`Cannot upload ${f.name}`, 'error')
     }
   }
 }
 
-/** Incolla e trascina di file dentro l'editor. */
+/** Pasting and dropping files inside the editor. */
 export const MediaUpload = Extension.create({
   name: 'mediaUpload',
   addProseMirrorPlugins() {

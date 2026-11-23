@@ -13,10 +13,10 @@ import 'pdfjs-dist/web/pdf_viewer.css'
 import type { Highlight, NormRect } from '@shared/types'
 
 /**
- * Visualizzatore PDF: pagine in colonna, rese solo quando servono, con testo
- * selezionabile, link interni e ricerca. È il componente `PDFViewer` di pdf.js
- * con intorno le aggiunte di Quaderno: filtri notte/luminosità, evidenziazioni
- * salvate a parte e ritaglio di un'area come immagine.
+ * PDF viewer: pages in a column, rendered only when needed, with selectable
+ * text, internal links and search. It is pdf.js's `PDFViewer` component with
+ * Quaderno's additions around it: night/brightness filters, highlights saved
+ * separately and snipping an area as an image.
  */
 
 export interface FindOptions {
@@ -45,14 +45,14 @@ export interface PdfViewApi {
   find(query: string, opts?: FindOptions): void
   closeFind(): void
   goToDest(dest: unknown): void
-  /** Pagina e coordinate (frazioni della pagina) del centro della vista. */
+  /** Page and coordinates (fractions of the page) of the center of the view. */
   scrollToRect(page: number, rect: NormRect): void
 }
 
 export interface TextSelectionInfo {
   text: string
   byPage: Map<number, NormRect[]>
-  /** Ultimo rettangolo della selezione, in coordinate dello schermo. */
+  /** Last rectangle of the selection, in screen coordinates. */
   anchor: DOMRect
 }
 
@@ -77,7 +77,7 @@ interface Props {
 const FIND_STATES: FindResult['state'][] = ['found', 'notFound', 'wrapped', 'pending']
 const PRESETS = new Set(['auto', 'page-width', 'page-fit', 'page-actual'])
 
-/** Unisce i rettangoli della selezione che stanno sulla stessa riga. */
+/** Merges the selection rectangles that are on the same line. */
 function mergeLineRects(rects: NormRect[]): NormRect[] {
   const sorted = [...rects].sort((a, b) => a.y - b.y || a.x - b.x)
   const out: NormRect[] = []
@@ -104,11 +104,11 @@ export function PdfView(props: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<HTMLDivElement>(null)
   const paintAllRef = useRef<(() => void) | null>(null)
-  // Le callback cambiano a ogni render: le si legge sempre dall'ultima versione.
+  // Callbacks change at every render: always read them from the latest version.
   const propsRef = useRef(props)
   propsRef.current = props
 
-  // --- Creazione del visualizzatore -----------------------------------------
+  // --- Creating the viewer -----------------------------------------------------
   useEffect(() => {
     const container = containerRef.current!
     const viewerDiv = viewerRef.current!
@@ -167,7 +167,7 @@ export function PdfView(props: Props) {
       (e: { state: number; matchesCount: { current: number; total: number } }) => reportFind(e.state, e.matchesCount)
     )
 
-    // --- Evidenziazioni ----------------------------------------------------
+    // --- Highlights ----------------------------------------------------------
     function paintPage(pageNumber: number): void {
       const pv = viewer.getPageView(pageNumber - 1) as { div: HTMLDivElement } | undefined
       if (!pv?.div) return
@@ -204,7 +204,7 @@ export function PdfView(props: Props) {
       for (let i = 1; i <= viewer.pagesCount; i++) paintPage(i)
     }
 
-    // --- Utilità per coordinate -------------------------------------------
+    // --- Coordinate helpers --------------------------------------------------
     function pageAtPoint(x: number, y: number): { page: number; rect: DOMRect } | null {
       for (let i = 0; i < viewer.pagesCount; i++) {
         const pv = viewer.getPageView(i) as { div: HTMLDivElement } | undefined
@@ -215,7 +215,7 @@ export function PdfView(props: Props) {
       return null
     }
 
-    // --- Selezione del testo -----------------------------------------------
+    // --- Text selection --------------------------------------------------------
     function readSelection(): TextSelectionInfo | null {
       const sel = window.getSelection()
       if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null
@@ -247,7 +247,7 @@ export function PdfView(props: Props) {
 
     const onMouseUp = (e: MouseEvent): void => {
       if (propsRef.current.cropMode || e.button !== 0) return
-      // La selezione si aggiorna dopo il mouseup: si legge al giro successivo.
+      // The selection updates after mouseup: read it on the next round.
       setTimeout(() => {
         const info = readSelection()
         if (info) {
@@ -255,7 +255,7 @@ export function PdfView(props: Props) {
           return
         }
         propsRef.current.onTextSelect?.(null)
-        // Clic senza selezione: forse su un'evidenziazione.
+        // Click without selection: maybe on a highlight.
         const hit = pageAtPoint(e.clientX, e.clientY)
         if (!hit) return
         const nx = (e.clientX - hit.rect.left) / hit.rect.width
@@ -279,7 +279,7 @@ export function PdfView(props: Props) {
     }
     container.addEventListener('mouseup', onMouseUp, { signal: abort.signal })
 
-    // --- Ritaglio di un'area ----------------------------------------------
+    // --- Snipping an area ------------------------------------------------------
     const onPointerDown = (e: PointerEvent): void => {
       if (!propsRef.current.cropMode || e.button !== 0) return
       const hit = pageAtPoint(e.clientX, e.clientY)
@@ -322,7 +322,7 @@ export function PdfView(props: Props) {
     }
     container.addEventListener('pointerdown', onPointerDown, { capture: true, signal: abort.signal })
 
-    // --- Zoom con Ctrl + rotellina (e pizzico sul touchpad) ----------------
+    // --- Zoom with Ctrl + wheel (and pinch on the touchpad) --------------------
     const onWheel = (e: WheelEvent): void => {
       if (!e.ctrlKey && !e.metaKey) return
       e.preventDefault()
@@ -331,10 +331,10 @@ export function PdfView(props: Props) {
     }
     container.addEventListener('wheel', onWheel, { passive: false, signal: abort.signal })
 
-    // --- Adattamento quando cambia la larghezza del pannello ---------------
+    // --- Adapting when the panel width changes ---------------------------------
     let raf = 0
     const ro = new ResizeObserver(() => {
-      // Scheda nascosta: niente da adattare (lo si fa quando torna visibile).
+      // Hidden tab: nothing to adapt (it is done when it becomes visible again).
       if (!container.clientWidth) return
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(() => {
@@ -400,14 +400,14 @@ export function PdfView(props: Props) {
       try {
         viewer.cleanup()
       } catch {
-        // Il documento può essere già stato distrutto.
+        // The document may already have been destroyed.
       }
       viewerDiv.replaceChildren()
       paintAllRef.current = null
     }
   }, [props.doc])
 
-  // Le evidenziazioni cambiano senza ricreare il visualizzatore.
+  // Highlights change without recreating the viewer.
   useEffect(() => {
     paintAllRef.current?.()
   }, [props.highlights])

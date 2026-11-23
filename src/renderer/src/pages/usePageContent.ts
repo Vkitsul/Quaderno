@@ -4,16 +4,16 @@ import { loadContent, onContentChanged, onContentUpdated, peekContent } from '@/
 import { useTabActive, useTabActiveRef } from '@/lib/tabActive'
 
 /**
- * Contenuto della pagina, caricato dall'archivio la prima volta che serve.
+ * Content of the page, loaded from the vault the first time it is needed.
  *
- * Restituisce sempre la copia più recente in memoria, non quella letta al
- * primo caricamento: un componente che si rimonta (per esempio cambiando
- * pannello) riparte così dall'ultima modifica e non rischia di sovrascriverla.
+ * It always returns the most recent in-memory copy, not the one read at the
+ * first load: a component that remounts (for example switching panel) thus
+ * starts again from the latest change and does not risk overwriting it.
  *
- * La stessa pagina può comparire in due punti montati insieme (gli appunti
- * accanto a un PDF, aperti anche in un'altra scheda o in un'altra finestra).
- * Quando la si modifica altrove si restituisce null per un attimo: chi la
- * mostra smonta l'editor e lo ricrea con il testo aggiornato.
+ * The same page can appear in two places mounted together (the notes next to
+ * a PDF, also open in another tab or another window). When it is changed
+ * elsewhere null is returned for a moment: whoever shows it unmounts the
+ * editor and recreates it with the updated text.
  */
 export function usePageContent(id: string): PageContent | null {
   const active = useTabActive()
@@ -28,13 +28,13 @@ export function usePageContent(id: string): PageContent | null {
       void loadContent(id).then(() => alive && setLoads((n) => n + 1))
     }
     if (!peekContent(id)) load()
-    // Salvata da un'altra finestra: si rilegge.
+    // Saved by another window: read it again.
     const offRemote = onContentChanged((changed) => {
       if (changed !== id) return
       setHold(true)
       load()
     })
-    // Modificata in un'altra scheda di questa finestra mentre questa era nascosta.
+    // Changed in another tab of this window while this one was hidden.
     const offLocal = onContentUpdated((changed) => {
       if (changed === id && !activeRef.current) setStale(true)
     })
@@ -52,7 +52,7 @@ export function usePageContent(id: string): PageContent | null {
     }
   }, [active, stale])
 
-  // Un giro a vuoto (null) basta a smontare l'editor; subito dopo si riparte.
+  // One empty round (null) is enough to unmount the editor; right after it starts again.
   useEffect(() => {
     if (hold) setHold(false)
   }, [hold])

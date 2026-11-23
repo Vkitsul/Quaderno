@@ -7,9 +7,9 @@ import { pdfFilter, useSettings } from '@/store/settings'
 import { openPdfAsset } from '@/lib/actions'
 
 /**
- * PDF incorporato in una nota: un piccolo lettore con le stesse impostazioni
- * notte/luminosità del lettore principale. Si ridimensiona dal bordo in basso
- * (altezza) e dall'angolo (larghezza e altezza).
+ * PDF embedded in a note: a small reader with the same night/brightness
+ * settings as the main reader. It is resized from the bottom edge (height)
+ * and from the corner (width and height).
  */
 export function PdfEmbedView({ node, editor, selected, getPos, deleteNode }: ReactNodeViewProps) {
   const { assetId, name, page, height, width } = node.attrs as {
@@ -28,7 +28,7 @@ export function PdfEmbedView({ node, editor, selected, getPos, deleteNode }: Rea
   const frameRef = useRef<HTMLDivElement>(null)
   const editable = editor.isEditable
 
-  // La pagina raggiunta si ricorda, ma senza finire nella cronologia di "annulla".
+  // The page reached is remembered, but without ending up in the "undo" history.
   useEffect(() => {
     if (!editable || cur === page) return
     const t = setTimeout(() => {
@@ -91,31 +91,31 @@ export function PdfEmbedView({ node, editor, selected, getPos, deleteNode }: Rea
             {name}
           </span>
           <div className="pdf-embed-nav" onMouseDown={(e) => e.stopPropagation()}>
-            <button title="Pagina precedente" onClick={() => apiRef.current?.prev()}>
+            <button title="Previous page" onClick={() => apiRef.current?.prev()}>
               <ChevronLeft size={15} />
             </button>
             <span className="pdf-embed-page">
               {cur} / {total || '…'}
             </span>
-            <button title="Pagina successiva" onClick={() => apiRef.current?.next()}>
+            <button title="Next page" onClick={() => apiRef.current?.next()}>
               <ChevronRight size={15} />
             </button>
             <span className="sep" />
-            <button title="Riduci" onClick={() => apiRef.current?.zoomOut()}>
+            <button title="Zoom out" onClick={() => apiRef.current?.zoomOut()}>
               <Minus size={15} />
             </button>
-            <button title="Ingrandisci" onClick={() => apiRef.current?.zoomIn()}>
+            <button title="Zoom in" onClick={() => apiRef.current?.zoomIn()}>
               <Plus size={15} />
             </button>
             <span className="sep" />
             <button
-              title="Apri nel lettore PDF"
+              title="Open in the PDF reader"
               onClick={() => assetId && openPdfAsset(assetId, name, pageId, cur)}
             >
               <ExternalLink size={15} />
             </button>
             {editable && (
-              <button title="Rimuovi dalla nota" className="danger" onClick={() => deleteNode()}>
+              <button title="Remove from note" className="danger" onClick={() => deleteNode()}>
                 <Trash2 size={15} />
               </button>
             )}
@@ -136,7 +136,7 @@ export function PdfEmbedView({ node, editor, selected, getPos, deleteNode }: Rea
               }}
             />
           )}
-          {load.status === 'loading' && <div className="pdf-embed-msg">Apertura del PDF…</div>}
+          {load.status === 'loading' && <div className="pdf-embed-msg">Opening PDF…</div>}
           {load.status === 'error' && <div className="pdf-embed-msg error">{load.error}</div>}
         </div>
         {editable && (

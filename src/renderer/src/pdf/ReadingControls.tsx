@@ -4,17 +4,17 @@ import { DEFAULT_PDF_VIEW, useSettings, type PdfView } from '@/store/settings'
 import { Popover } from '@/components/Popover'
 
 /**
- * Comandi di lettura sempre visibili nella barra del lettore:
- * - "Inverti": da 0 (PDF originale) a 100% (sfondo nero e testo bianco);
- * - "Luminosità": abbassa la luce del solo PDF.
- * Il pulsante accanto apre le altre regolazioni e alcune combinazioni pronte.
+ * Reading controls always visible in the reader's bar:
+ * - "Invert": from 0 (original PDF) to 100% (black background and white text);
+ * - "Brightness": dims only the PDF.
+ * The button next to them opens the other adjustments and some ready-made combinations.
  */
 
 const PRESETS: { name: string; icon: typeof Sun; view: Partial<PdfView> }[] = [
-  { name: 'Giorno', icon: Sun, view: { invert: 0, brightness: 1, contrast: 1, warmth: 0 } },
-  { name: 'Notte', icon: Moon, view: { invert: 1, brightness: 0.9, contrast: 1, warmth: 0 } },
-  { name: 'Notte morbida', icon: SunDim, view: { invert: 0.88, brightness: 0.85, contrast: 0.95, warmth: 0.15 } },
-  { name: 'Seppia', icon: Coffee, view: { invert: 0, brightness: 0.95, contrast: 0.95, warmth: 0.6 } }
+  { name: 'Day', icon: Sun, view: { invert: 0, brightness: 1, contrast: 1, warmth: 0 } },
+  { name: 'Night', icon: Moon, view: { invert: 1, brightness: 0.9, contrast: 1, warmth: 0 } },
+  { name: 'Soft night', icon: SunDim, view: { invert: 0.88, brightness: 0.85, contrast: 0.95, warmth: 0.15 } },
+  { name: 'Sepia', icon: Coffee, view: { invert: 0, brightness: 0.95, contrast: 0.95, warmth: 0.6 } }
 ]
 
 function Slider({
@@ -47,7 +47,7 @@ function Slider({
       title={`${label}: ${format(value)}`}
       style={{ ['--fill' as string]: `${pct}%` }}
       onChange={(e) => onChange(Number(e.target.value))}
-      onDoubleClick={() => onChange(label === 'Inverti colori' ? (value > 0.5 ? 0 : 1) : 1)}
+      onDoubleClick={() => onChange(label === 'Invert colors' ? (value > 0.5 ? 0 : 1) : 1)}
     />
   )
 }
@@ -63,13 +63,13 @@ export function ReadingControls() {
     <div className="reading-controls">
       <button
         className={`icon-btn ${view.invert >= 0.5 ? 'on' : ''}`}
-        title={view.invert >= 0.5 ? 'Torna ai colori originali' : 'Inverti i colori (sfondo nero, testo bianco)'}
+        title={view.invert >= 0.5 ? 'Back to the original colors' : 'Invert colors (black background, white text)'}
         onClick={() => setPdf({ invert: view.invert >= 0.5 ? 0 : 1 })}
       >
         <Contrast size={16} />
       </button>
       <Slider
-        label="Inverti colori"
+        label="Invert colors"
         value={view.invert}
         min={0}
         max={1}
@@ -79,7 +79,7 @@ export function ReadingControls() {
       <span className="reading-sep" />
       <SunDim size={16} className="reading-icon" aria-hidden />
       <Slider
-        label="Luminosità"
+        label="Brightness"
         value={view.brightness}
         min={0.25}
         max={1.25}
@@ -89,7 +89,7 @@ export function ReadingControls() {
       <button
         ref={btn}
         className={`icon-btn ${open ? 'on' : ''}`}
-        title="Altre regolazioni di lettura"
+        title="More reading adjustments"
         onClick={() => setOpen(!open)}
       >
         <SlidersHorizontal size={16} />
@@ -108,31 +108,31 @@ export function ReadingControls() {
             })}
           </div>
           <label className="reading-row">
-            <span>Inverti colori</span>
-            <Slider label="Inverti colori" value={view.invert} min={0} max={1} onChange={(v) => setPdf({ invert: v })} format={pct} />
+            <span>Invert colors</span>
+            <Slider label="Invert colors" value={view.invert} min={0} max={1} onChange={(v) => setPdf({ invert: v })} format={pct} />
             <output>{pct(view.invert)}</output>
           </label>
           <label className="reading-row">
-            <span>Luminosità</span>
-            <Slider label="Luminosità" value={view.brightness} min={0.25} max={1.25} onChange={(v) => setPdf({ brightness: v })} format={pct} />
+            <span>Brightness</span>
+            <Slider label="Brightness" value={view.brightness} min={0.25} max={1.25} onChange={(v) => setPdf({ brightness: v })} format={pct} />
             <output>{pct(view.brightness)}</output>
           </label>
           <label className="reading-row">
-            <span>Contrasto</span>
-            <Slider label="Contrasto" value={view.contrast} min={0.5} max={1.5} onChange={(v) => setPdf({ contrast: v })} format={pct} />
+            <span>Contrast</span>
+            <Slider label="Contrast" value={view.contrast} min={0.5} max={1.5} onChange={(v) => setPdf({ contrast: v })} format={pct} />
             <output>{pct(view.contrast)}</output>
           </label>
           <label className="reading-row">
-            <span>Tono caldo</span>
-            <Slider label="Tono caldo" value={view.warmth} min={0} max={1} onChange={(v) => setPdf({ warmth: v })} format={pct} />
+            <span>Warm tone</span>
+            <Slider label="Warm tone" value={view.warmth} min={0} max={1} onChange={(v) => setPdf({ warmth: v })} format={pct} />
             <output>{pct(view.warmth)}</output>
           </label>
           <label className="reading-check">
             <input type="checkbox" checked={view.keepHues} onChange={(e) => setPdf({ keepHues: e.target.checked })} />
-            Con i colori invertiti, mantieni le tinte di immagini e grafici
+            With inverted colors, keep the hues of images and charts
           </label>
           <button className="reading-reset" onClick={() => setPdf(DEFAULT_PDF_VIEW)}>
-            <RotateCcw size={14} /> Ripristina
+            <RotateCcw size={14} /> Reset
           </button>
         </Popover>
       )}

@@ -21,7 +21,7 @@ import { PageIcon } from '@/components/PageIcon'
 import { ProgressBar } from '@/components/Progress'
 import { TrackedRow } from './SubjectPage'
 
-/** Pagina iniziale: le materie, cosa riprendere e quanto si è studiato. */
+/** Start page: the subjects, what to pick up again and how much was studied. */
 export function HomePage() {
   const pages = useWorkspace((s) => s.pages)
   const sessions = useStats((s) => s.sessions)
@@ -39,19 +39,19 @@ export function HomePage() {
   const maxDay = Math.max(60, ...days.map((d) => d.minutes))
   const hasPages = Object.values(pages).some((p) => !p.trashedAt)
 
-  const today = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
   const hour = new Date().getHours()
-  const greeting = hour < 12 ? 'Buongiorno' : hour < 18 ? 'Buon pomeriggio' : 'Buonasera'
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 
   return (
     <div className="page-scroll">
       <div className="home-page">
         <p className="home-date">{today}</p>
-        <h1 className="home-title">{greeting}! Pronto a studiare?</h1>
+        <h1 className="home-title">{greeting}! Ready to study?</h1>
 
         <section>
           <div className="home-section-head">
-            <h3>Le tue materie</h3>
+            <h3>Your subjects</h3>
           </div>
           <div className="subject-grid">
             {subjects.map((s) => (
@@ -59,17 +59,17 @@ export function HomePage() {
             ))}
             <button className="subject-card is-new" onClick={() => useUi.getState().set({ newSubjectOpen: true })}>
               <Plus size={22} />
-              <strong>Nuova materia</strong>
-              <span>Con le cartelle Teoria ed Esami già pronte</span>
+              <strong>New subject</strong>
+              <span>With the Theory and Exams folders ready</span>
             </button>
           </div>
         </section>
 
         <div className="home-columns">
           <section>
-            <h3>Da riprendere</h3>
+            <h3>Pick up again</h3>
             {resume.length === 0 ? (
-              <p className="muted small">Quello che segni “Da finire” compare qui, da tutte le materie.</p>
+              <p className="muted small">What you mark “In progress” shows up here, from every subject.</p>
             ) : (
               resume.map((p) => {
                 const subj = subjectOf(pages, p.id)
@@ -78,26 +78,26 @@ export function HomePage() {
             )}
           </section>
           <section>
-            <h3>Studio negli ultimi 7 giorni</h3>
+            <h3>Study in the last 7 days</h3>
             <div className="week-chart">
               {days.map((d) => (
-                <div key={d.day.getTime()} className="week-col" title={formatMinutes(d.minutes) || 'niente'}>
+                <div key={d.day.getTime()} className="week-col" title={formatMinutes(d.minutes) || 'nothing'}>
                   <span className="week-value">{d.minutes ? formatMinutes(d.minutes) : ''}</span>
                   <span className="week-bar" style={{ height: `${Math.max(3, (d.minutes / maxDay) * 100)}%` }} />
-                  <span className="week-day">{d.day.toLocaleDateString('it-IT', { weekday: 'short' })}</span>
+                  <span className="week-day">{d.day.toLocaleDateString('en-GB', { weekday: 'short' })}</span>
                 </div>
               ))}
             </div>
             <p className="muted small">
-              Questa settimana: <strong>{formatMinutes(week) || '0 min'}</strong>. Avvia il timer in alto (Pomodoro o
-              simulazione d’esame) per registrare il tempo.
+              This week: <strong>{formatMinutes(week) || '0 min'}</strong>. Start the timer at the top (Pomodoro or
+              mock exam) to record the time.
             </p>
           </section>
         </div>
 
         {!hasPages && (
           <section>
-            <h3>Oppure inizia da una pagina libera</h3>
+            <h3>Or start from a free page</h3>
             <div className="empty-actions">
               {newChildItems(null).map((it, i) => {
                 const Icon = [NotebookText, LayoutDashboard, FileText, Folder][i] ?? NotebookText
@@ -137,11 +137,11 @@ function SubjectCard({ subject }: { subject: PageMeta }) {
         {pageTitle(subject)}
       </span>
       <span className={`subject-countdown is-${level ?? 'none'}`}>
-        <CalendarDays size={13} /> {countdownText(subject.examDate) ?? 'Data dell’esame da impostare'}
+        <CalendarDays size={13} /> {countdownText(subject.examDate) ?? 'Exam date to be set'}
       </span>
       {pe && (
         <span className="subject-card-row">
-          <span>Esami</span>
+          <span>Exams</span>
           <ProgressBar progress={pe} height={6} />
           <span className="subject-card-num">
             {pe.done}/{pe.total}
@@ -150,14 +150,14 @@ function SubjectCard({ subject }: { subject: PageMeta }) {
       )}
       {pt && (
         <span className="subject-card-row">
-          <span>Teoria</span>
+          <span>Theory</span>
           <ProgressBar progress={pt} height={6} />
           <span className="subject-card-num">
             {pt.done}/{pt.total}
           </span>
         </span>
       )}
-      <span className="subject-card-foot">{week ? `${formatMinutes(week)} di studio questa settimana` : 'Nessuno studio registrato questa settimana'}</span>
+      <span className="subject-card-foot">{week ? `${formatMinutes(week)} of study this week` : 'No study recorded this week'}</span>
     </button>
   )
 }

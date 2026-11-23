@@ -37,23 +37,23 @@ import { usePageContent } from './usePageContent'
 import { kbd } from '@/lib/platform'
 
 /**
- * Lavagna: uno spazio infinito dove mettere schede di testo, formule,
- * immagini e PDF in qualsiasi punto, spostarli e ridimensionarli liberamente.
+ * Canvas: an infinite space to put text cards, formulas, images and PDFs
+ * anywhere, moving and resizing them freely.
  *
- * - trascina lo sfondo per spostarti, rotellina per scorrere, Ctrl+rotellina per lo zoom;
- * - doppio clic sullo sfondo: nuova scheda di testo;
- * - doppio clic su una scheda: la modifichi; Canc la elimina.
+ * - drag the background to move around, wheel to scroll, Ctrl+wheel to zoom;
+ * - double click on the background: new text card;
+ * - double click on a card: edit it; Del deletes it.
  */
 
 const EMPTY: CanvasData = { items: [], viewport: { x: 80, y: 60, zoom: 1 } }
 const CARD_COLORS = ['default', 'yellow', 'blue', 'green', 'pink', 'purple'] as const
 const CARD_COLOR_NAMES: Record<string, string> = {
-  default: 'Bianco',
-  yellow: 'Giallo',
-  blue: 'Azzurro',
-  green: 'Verde',
-  pink: 'Rosa',
-  purple: 'Viola'
+  default: 'White',
+  yellow: 'Yellow',
+  blue: 'Light blue',
+  green: 'Green',
+  pink: 'Pink',
+  purple: 'Purple'
 }
 type Handle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
 const HANDLES: Handle[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
@@ -83,7 +83,7 @@ export function CanvasPage({ page }: { page: PageMeta }) {
 }
 
 function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
-  // Una formula rimasta vuota (app chiusa mentre la si scriveva) non serve a nulla.
+  // A formula left empty (app closed while writing it) is useless.
   const [items, setItemsState] = useState<CanvasItem[]>(() =>
     initial.items.filter((i) => i.type !== 'math' || Boolean(i.latex?.trim()))
   )
@@ -102,9 +102,9 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
   const editors = useRef(new Map<string, Editor>())
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // --- Salvataggio -----------------------------------------------------------
-  // Ogni modifica passa subito alla copia in memoria del quaderno (che la scrive
-  // su disco poco dopo): cambiando pagina o chiudendo l'app non si perde nulla.
+  // --- Saving ------------------------------------------------------------------
+  // Every change goes right away to the notebook's in-memory copy (which writes
+  // it to disk shortly after): changing page or closing the app loses nothing.
   const updateSearch = useCallback(() => {
     const text = itemsRef.current
       .map((i) => (i.type === 'text' ? docText(i.doc) : i.type === 'math' ? (i.latex ?? '') : ''))
@@ -149,7 +149,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
     [persist]
   )
 
-  // --- Coordinate --------------------------------------------------------------
+  // --- Coordinates -------------------------------------------------------------
   const toWorld = useCallback((clientX: number, clientY: number) => {
     const r = boardRef.current!.getBoundingClientRect()
     const v = vpRef.current
@@ -163,7 +163,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
 
   const maxZ = (): number => itemsRef.current.reduce((m, i) => Math.max(m, i.z), 0)
 
-  // --- Modifica degli elementi ----------------------------------------------
+  // --- Editing items -----------------------------------------------------------
   const patchItem = useCallback((id: string, patch: Partial<CanvasItem>) => {
     setItems((list) => list.map((i) => (i.id === id ? { ...i, ...patch } : i)))
   }, [])
@@ -182,8 +182,8 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
     setItems((list) => list.filter((i) => !ids.has(i.id)))
     setSelected(new Set())
     setEditing(null)
-    toast(removed.length === 1 ? 'Elemento eliminato' : `${removed.length} elementi eliminati`, 'info', {
-      label: 'Annulla',
+    toast(removed.length === 1 ? 'Item deleted' : `${removed.length} items deleted`, 'info', {
+      label: 'Undo',
       run: () => setItems((list) => [...list, ...removed])
     })
   }, [])
@@ -217,7 +217,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
           const meta = await storage.putAsset(f, f.name)
           addItem({ type: 'pdf', assetId: meta.id, x: pos.x - 240, y: pos.y - 320, w: 480, h: 640, page: 1, name: f.name })
         } else {
-          toast(`${f.name}: si possono aggiungere solo immagini e PDF`, 'error')
+          toast(`${f.name}: only images and PDFs can be added`, 'error')
           continue
         }
         pos = { x: pos.x + 32, y: pos.y + 32 }
@@ -226,7 +226,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
     [addItem, viewCenter]
   )
 
-  // --- Zoom e spostamento della vista -----------------------------------------
+  // --- Zoom and panning the view -------------------------------------------------
   const zoomAt = useCallback((factor: number, clientX?: number, clientY?: number) => {
     const r = boardRef.current!.getBoundingClientRect()
     const cx = clientX ?? r.left + r.width / 2
@@ -261,7 +261,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
   useEffect(() => {
     const el = boardRef.current!
     const onWheel = (e: WheelEvent): void => {
-      // Dentro una scheda in modifica o un PDF attivo la rotellina scorre il loro contenuto.
+      // Inside a card being edited or an active PDF the wheel scrolls their content.
       const t = e.target as HTMLElement
       if (!e.ctrlKey && t.closest('.cv-item.is-editing')) return
       e.preventDefault()
@@ -278,7 +278,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
     return () => el.removeEventListener('wheel', onWheel)
   }, [zoomAt])
 
-  // --- Puntatore sullo sfondo: spostare la vista o selezionare con un riquadro ----
+  // --- Pointer on the background: pan the view or select with a box ----------------
   const onBoardPointerDown = (e: React.PointerEvent): void => {
     if (e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains('cv-world')) return
     if (e.button !== 0 && e.button !== 1) return
@@ -288,7 +288,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
     ;(document.activeElement as HTMLElement | null)?.blur?.()
     const start = { x: e.clientX, y: e.clientY }
     if (e.shiftKey && e.button === 0) {
-      // Selezione a riquadro.
+      // Box selection.
       const w0 = toWorld(e.clientX, e.clientY)
       const base = new Set(selectedRef.current)
       const move = (ev: PointerEvent): void => {
@@ -324,7 +324,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
     window.addEventListener('pointerup', up)
   }
 
-  // --- Puntatore su un elemento: selezione e trascinamento ----------------------
+  // --- Pointer on an item: selection and dragging --------------------------------
   const onItemPointerDown = (e: React.PointerEvent, item: CanvasItem): void => {
     if (e.button !== 0) return
     if (editing === item.id) return
@@ -341,7 +341,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
       sel = new Set([item.id])
     }
     setSelected(sel)
-    // In primo piano chi viene toccato.
+    // Whatever is touched comes to the front.
     if (item.z < maxZ()) patchItem(item.id, { z: maxZ() + 1 })
 
     const start = { x: e.clientX, y: e.clientY }
@@ -388,7 +388,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
       if (handle.includes('n')) h = o.h - dy
       w = Math.max(minW, w)
       h = Math.max(minH, h)
-      // Le immagini mantengono le proporzioni (Maiusc per deformarle).
+      // Images keep their proportions (Shift to distort them).
       if (keepRatio !== ev.shiftKey && handle.length === 2) {
         if (w / h > ratio) h = w / ratio
         else w = h * ratio
@@ -407,7 +407,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
     window.addEventListener('pointerup', up)
   }
 
-  // --- Tastiera ------------------------------------------------------------------
+  // --- Keyboard -------------------------------------------------------------------
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const t = e.target as HTMLElement
@@ -481,8 +481,8 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
     }
   }, [addFiles, addItem, duplicate, fitAll, removeItems, viewCenter, zoomAt])
 
-  // Smettendo di modificare una scheda se ne salva subito il testo (senza
-  // aspettare la pausa dell'editor); se è rimasta vuota, sparisce.
+  // When a card stops being edited its text is saved right away (without
+  // waiting for the editor's pause); if it was left empty, it disappears.
   const prevEditing = useRef<string | null>(null)
   useEffect(() => {
     const prev = prevEditing.current
@@ -499,8 +499,8 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
     }
   }, [editing, setItems])
 
-  // Entrando in modifica di una scheda il cursore va subito nel testo (gli
-  // effetti dei figli sono già passati: l'editor è registrato e modificabile).
+  // Entering edit mode on a card, the cursor goes straight into the text (the
+  // children's effects have already run: the editor is registered and editable).
   useEffect(() => {
     if (!editing) return
     const ed = editors.current.get(editing)
@@ -509,7 +509,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
     ed.commands.focus('end')
   }, [editing])
 
-  // --- Aggiunta dalla barra ----------------------------------------------------
+  // --- Adding from the toolbar ----------------------------------------------------
   const addText = (at?: { x: number; y: number }): void => {
     const c = at ?? viewCenter()
     addItem({ type: 'text', x: c.x - 140, y: c.y - 30, w: 280, h: 60 }, true)
@@ -531,7 +531,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
   const addMath = (): void => {
     const c = viewCenter()
     const it = addItem({ type: 'math', x: c.x - 120, y: c.y - 30, w: 240, h: 64, latex: '' })
-    // La finestrella si apre appena l'elemento compare (vedi `autoEdit` nell'elemento).
+    // The small window opens as soon as the item appears (see `autoEdit` in the item).
     setAutoEdit(it.id)
   }
 
@@ -540,7 +540,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
     const list: MenuItem[] = []
     if (item.type === 'text') {
       list.push({
-        label: 'Colore',
+        label: 'Color',
         icon: Palette,
         submenu: CARD_COLORS.map((c) => ({
           label: CARD_COLOR_NAMES[c],
@@ -551,21 +551,21 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
     }
     if (item.type === 'pdf' && item.assetId) {
       list.push({
-        label: 'Apri nel lettore PDF',
+        label: 'Open in the PDF reader',
         icon: ExternalLink,
-        onClick: () => openPdfAsset(item.assetId!, item.name ?? 'Documento.pdf', page.id, item.page)
+        onClick: () => openPdfAsset(item.assetId!, item.name ?? 'Document.pdf', page.id, item.page)
       })
     }
     list.push(
-      { label: 'Porta in primo piano', icon: ArrowUpToLine, onClick: () => patchItem(item.id, { z: maxZ() + 1 }) },
+      { label: 'Bring to front', icon: ArrowUpToLine, onClick: () => patchItem(item.id, { z: maxZ() + 1 }) },
       {
-        label: 'Porta in fondo',
+        label: 'Send to back',
         icon: ArrowDownToLine,
         onClick: () => patchItem(item.id, { z: Math.min(...itemsRef.current.map((i) => i.z)) - 1 })
       },
-      { label: 'Duplica', icon: Copy, hint: kbd('Ctrl+D'), onClick: () => duplicate(ids) },
+      { label: 'Duplicate', icon: Copy, hint: kbd('Ctrl+D'), onClick: () => duplicate(ids) },
       { separator: true },
-      { label: 'Elimina', icon: Trash2, danger: true, hint: 'Canc', onClick: () => removeItems(ids) }
+      { label: 'Delete', icon: Trash2, danger: true, hint: 'Del', onClick: () => removeItems(ids) }
     )
     return list
   }
@@ -637,23 +637,23 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
 
         {items.length === 0 && (
           <div className="cv-empty">
-            <strong>Lavagna vuota</strong>
-            Doppio clic per scrivere · trascina qui immagini e PDF · {kbd('Ctrl+V')} per incollare
+            <strong>Empty canvas</strong>
+            Double click to write · drag images and PDFs here · {kbd('Ctrl+V')} to paste
           </div>
         )}
       </div>
 
       <div className="cv-toolbar">
-        <button title="Scheda di testo (doppio clic sullo sfondo)" onClick={() => addText()}>
+        <button title="Text card (double click on the background)" onClick={() => addText()}>
           <Type size={17} />
-          <span>Testo</span>
+          <span>Text</span>
         </button>
-        <button title="Formula LaTeX" onClick={addMath}>
+        <button title="LaTeX formula" onClick={addMath}>
           <Sigma size={17} />
           <span>Formula</span>
         </button>
         <button
-          title="Immagine"
+          title="Image"
           onClick={() =>
             void pickFiles('image/*').then((f) => {
               if (f.length) void addFiles(f)
@@ -661,7 +661,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
           }
         >
           <ImageIcon size={17} />
-          <span>Immagine</span>
+          <span>Image</span>
         </button>
         <button
           title="PDF"
@@ -675,16 +675,16 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
           <span>PDF</span>
         </button>
         <span className="sep" />
-        <button title={kbd('Riduci (Ctrl −)')} onClick={() => zoomAt(1 / 1.2)}>
+        <button title={kbd('Zoom out (Ctrl −)')} onClick={() => zoomAt(1 / 1.2)}>
           <Minus size={16} />
         </button>
-        <button className="cv-zoom" title="Torna al 100%" onClick={() => setVp((v) => ({ ...v, zoom: 1 }))}>
+        <button className="cv-zoom" title="Back to 100%" onClick={() => setVp((v) => ({ ...v, zoom: 1 }))}>
           {Math.round(vp.zoom * 100)}%
         </button>
-        <button title={kbd('Ingrandisci (Ctrl +)')} onClick={() => zoomAt(1.2)}>
+        <button title={kbd('Zoom in (Ctrl +)')} onClick={() => zoomAt(1.2)}>
           <Plus size={16} />
         </button>
-        <button title={kbd('Mostra tutto (Ctrl+0)')} onClick={fitAll}>
+        <button title={kbd('Show all (Ctrl+0)')} onClick={fitAll}>
           <Maximize size={16} />
         </button>
       </div>
@@ -697,7 +697,7 @@ function Board({ page, initial }: { page: PageMeta; initial: CanvasData }) {
   )
 }
 
-// --- Singolo elemento ---------------------------------------------------------------
+// --- Single item ----------------------------------------------------------------------
 
 interface ItemProps {
   item: CanvasItem
@@ -705,7 +705,7 @@ interface ItemProps {
   selected: boolean
   showHandles: boolean
   editing: boolean
-  /** Elemento appena creato da aprire subito in modifica (formule). */
+  /** Item just created, to open in edit mode right away (formulas). */
   autoEdit: boolean
   onAutoEdited(): void
   onPointerDown(e: React.PointerEvent): void
@@ -761,7 +761,7 @@ function CanvasItemView(props: ItemProps) {
           initial={item.doc}
           variant="card"
           editable={editing}
-          placeholder="Scrivi qui…"
+          placeholder="Write here…"
           onReady={props.onEditor}
           onChange={(doc) => props.onPatch({ doc })}
         />
@@ -782,7 +782,7 @@ function CanvasItemView(props: ItemProps) {
 
 function CanvasImage({ assetId }: { assetId?: string }) {
   const url = useAssetUrl(assetId)
-  return url ? <img src={url} alt="" draggable={false} /> : <div className="cv-loading">Caricamento…</div>
+  return url ? <img src={url} alt="" draggable={false} /> : <div className="cv-loading">Loading…</div>
 }
 
 function CanvasMath({ latex, height }: { latex: string; height: number }) {
@@ -825,18 +825,18 @@ function CanvasPdf({
       <div className="cv-pdf-bar">
         <FileText size={14} />
         <span className="cv-pdf-name">{item.name ?? 'PDF'}</span>
-        <button title="Pagina precedente" onClick={() => apiRef.current?.prev()}>
+        <button title="Previous page" onClick={() => apiRef.current?.prev()}>
           <ChevronLeft size={14} />
         </button>
         <span className="cv-pdf-page">
           {cur}/{total || '…'}
         </span>
-        <button title="Pagina successiva" onClick={() => apiRef.current?.next()}>
+        <button title="Next page" onClick={() => apiRef.current?.next()}>
           <ChevronRight size={14} />
         </button>
         <button
-          title="Apri nel lettore PDF"
-          onClick={() => item.assetId && openPdfAsset(item.assetId, item.name ?? 'Documento.pdf', pageId, cur)}
+          title="Open in the PDF reader"
+          onClick={() => item.assetId && openPdfAsset(item.assetId, item.name ?? 'Document.pdf', pageId, cur)}
         >
           <ExternalLink size={14} />
         </button>
@@ -857,7 +857,7 @@ function CanvasPdf({
           />
         )}
         {load.status === 'error' && <div className="cv-loading">{load.error}</div>}
-        {!active && <div className="cv-pdf-shield" title="Doppio clic per sfogliare e selezionare il testo" />}
+        {!active && <div className="cv-pdf-shield" title="Double click to browse and select the text" />}
       </div>
     </div>
   )

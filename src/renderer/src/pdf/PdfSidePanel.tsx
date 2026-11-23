@@ -4,8 +4,8 @@ import { ChevronRight, MessageSquare, Trash2 } from 'lucide-react'
 import type { Highlight } from '@shared/types'
 
 /**
- * Pannello a sinistra del lettore: miniature delle pagine, indice del
- * documento (se il PDF ne ha uno) ed elenco delle evidenziazioni.
+ * Panel on the left of the reader: page thumbnails, the document outline (if
+ * the PDF has one) and the list of highlights.
  */
 
 export type SideTab = 'thumbs' | 'outline' | 'highlights'
@@ -28,13 +28,13 @@ export function PdfSidePanel(props: Props) {
     <div className="pdf-side">
       <div className="pdf-side-tabs">
         <button className={props.tab === 'thumbs' ? 'on' : ''} onClick={() => props.onTab('thumbs')}>
-          Pagine
+          Pages
         </button>
         <button className={props.tab === 'outline' ? 'on' : ''} onClick={() => props.onTab('outline')}>
-          Indice
+          Outline
         </button>
         <button className={props.tab === 'highlights' ? 'on' : ''} onClick={() => props.onTab('highlights')}>
-          Evidenziati{props.highlights.length ? ` (${props.highlights.length})` : ''}
+          Highlights{props.highlights.length ? ` (${props.highlights.length})` : ''}
         </button>
       </div>
       <div className="pdf-side-body">
@@ -50,7 +50,7 @@ export function PdfSidePanel(props: Props) {
   )
 }
 
-// --- Miniature -------------------------------------------------------------------
+// --- Thumbnails --------------------------------------------------------------------
 
 const Thumb = memo(function Thumb({ doc, n, active, onPage }: { doc: PDFDocumentProxy; n: number; active: boolean; onPage(p: number): void }) {
   const ref = useRef<HTMLButtonElement>(null)
@@ -115,7 +115,7 @@ function Thumbnails({ doc, current, filter, onPage }: { doc: PDFDocumentProxy; c
   )
 }
 
-// --- Indice ------------------------------------------------------------------------
+// --- Outline -------------------------------------------------------------------------
 
 interface OutlineItem {
   title: string
@@ -136,8 +136,8 @@ function Outline({ doc, onDest }: { doc: PDFDocumentProxy; onDest(d: unknown): v
       alive = false
     }
   }, [doc])
-  if (!items) return <div className="pdf-side-empty">Caricamento…</div>
-  if (!items.length) return <div className="pdf-side-empty">Questo PDF non ha un indice.</div>
+  if (!items) return <div className="pdf-side-empty">Loading…</div>
+  if (!items.length) return <div className="pdf-side-empty">This PDF has no outline.</div>
   return (
     <div className="pdf-outline">
       {items.map((it, i) => (
@@ -172,7 +172,7 @@ function OutlineNode({ item, depth, onDest }: { item: OutlineItem; depth: number
   )
 }
 
-// --- Evidenziazioni ---------------------------------------------------------------
+// --- Highlights ----------------------------------------------------------------------
 
 function HighlightList({
   items,
@@ -186,7 +186,7 @@ function HighlightList({
   if (!items.length) {
     return (
       <div className="pdf-side-empty">
-        Seleziona del testo nel PDF e scegli un colore per evidenziarlo. Le evidenziazioni compaiono qui.
+        Select some text in the PDF and choose a color to highlight it. Highlights show up here.
       </div>
     )
   }
@@ -196,10 +196,10 @@ function HighlightList({
       {sorted.map((h) => (
         <div key={h.id} className={`pdf-hl-item hl-${h.color}`} onClick={() => onPick(h)}>
           <div className="pdf-hl-meta">
-            <span>Pagina {h.page}</span>
+            <span>Page {h.page}</span>
             <button
               className="icon-btn small"
-              title="Elimina l'evidenziazione"
+              title="Delete highlight"
               onClick={(e) => {
                 e.stopPropagation()
                 onDelete(h.id)

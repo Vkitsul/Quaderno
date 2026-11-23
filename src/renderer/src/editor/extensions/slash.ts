@@ -6,8 +6,8 @@ import { filterSlashItems, type SlashItem } from '../slashItems'
 import { SlashMenu, type SlashMenuHandle } from '../SlashMenu'
 
 /**
- * Menu "/" come in Notion: si digita la barra in un punto qualsiasi e si
- * sceglie il blocco da inserire, filtrando per nome.
+ * "/" menu as in Notion: type the slash anywhere and choose the block to
+ * insert, filtering by name.
  */
 export const SlashCommand = Extension.create({
   name: 'slashCommand',

@@ -7,19 +7,19 @@ import type { Anchor } from '@/components/Popover'
 
 interface Props {
   page: PageMeta
-  /** Invio nel titolo: si passa al contenuto. */
+  /** Enter in the title: move on to the content. */
   onEnter?(): void
   compact?: boolean
 }
 
-/** Icona e titolo grande in cima alla pagina, modificabili sul posto. */
+/** Icon and large title at the top of the page, editable in place. */
 export function PageHeader({ page, onEnter, compact }: Props) {
   const [emoji, setEmoji] = useState<Anchor | null>(null)
   const [title, setTitle] = useState(page.title)
   const ref = useRef<HTMLTextAreaElement>(null)
   const justCreated = useWorkspace((s) => s.justCreated === page.id)
 
-  // Il titolo cambiato altrove (barra laterale) si riflette qui.
+  // The title changed elsewhere (sidebar) is reflected here.
   useEffect(() => {
     if (document.activeElement !== ref.current) setTitle(page.title)
   }, [page.title])
@@ -30,8 +30,8 @@ export function PageHeader({ page, onEnter, compact }: Props) {
     useWorkspace.setState({ justCreated: null })
   }, [justCreated])
 
-  // Il campo del titolo cresce con il testo: si rimisura a ogni modifica, quando
-  // cambia la larghezza della colonna e quando il carattere finisce di caricarsi.
+  // The title field grows with the text: it is measured again at every change,
+  // when the column width changes and when the font finishes loading.
   useLayoutEffect(() => {
     const ta = ref.current
     if (!ta) return
@@ -61,7 +61,7 @@ export function PageHeader({ page, onEnter, compact }: Props) {
       {page.icon ? (
         <button
           className="page-header-icon"
-          title="Cambia icona"
+          title="Change icon"
           onClick={(e) => setEmoji(e.currentTarget.getBoundingClientRect())}
         >
           {page.icon}
@@ -71,7 +71,7 @@ export function PageHeader({ page, onEnter, compact }: Props) {
           className="page-header-add-icon"
           onClick={(e) => setEmoji(e.currentTarget.getBoundingClientRect())}
         >
-          <SmilePlus size={15} /> Aggiungi icona
+          <SmilePlus size={15} /> Add icon
         </button>
       )}
       <textarea
@@ -82,7 +82,7 @@ export function PageHeader({ page, onEnter, compact }: Props) {
         placeholder={DEFAULT_TITLES[page.kind]}
         spellCheck={false}
         onChange={(e) => {
-          // Il titolo è una riga sola: un a capo incollato o digitato porta al testo.
+          // The title is a single line: a pasted or typed line break moves on to the text.
           const value = e.target.value
           const nl = value.indexOf('\n')
           const clean = nl >= 0 ? value.slice(0, nl) : value

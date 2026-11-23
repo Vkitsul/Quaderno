@@ -34,14 +34,14 @@ export function ImageView({ node, updateAttributes, selected, editor, deleteNode
   const frameRef = useRef<HTMLDivElement>(null)
   const editable = editor.isEditable
 
-  // Le immagini incollate come dati (data:) si spostano nell'archivio, così il
-  // documento resta leggero.
+  // Images pasted as data (data:) move into the vault, so the document stays
+  // light.
   useEffect(() => {
     if (assetId || !src?.startsWith('data:')) return
     let alive = true
     void fetch(src)
       .then((r) => r.blob())
-      .then((b) => storage.putAsset(b, alt || 'immagine incollata'))
+      .then((b) => storage.putAsset(b, alt || 'pasted image'))
       .then((meta) => alive && updateAttributes({ assetId: meta.id, src: null }))
       .catch(() => undefined)
     return () => {
@@ -57,7 +57,7 @@ export function ImageView({ node, updateAttributes, selected, editor, deleteNode
     const startX = e.clientX
     const startW = frame.getBoundingClientRect().width
     const maxW = (editor.view.dom as HTMLElement).clientWidth
-    // Centrata, l'immagine cresce da entrambi i lati: il bordo deve seguire il mouse.
+    // When centered the image grows on both sides: the edge must follow the mouse.
     const factor = align === 'center' && !wrap ? 2 : 1
     let latest = startW
     const move = (ev: PointerEvent): void => {
@@ -100,7 +100,7 @@ export function ImageView({ node, updateAttributes, selected, editor, deleteNode
         {url ? (
           <img src={url} alt={alt} draggable={false} />
         ) : (
-          <div className="media-placeholder">Caricamento dell'immagine…</div>
+          <div className="media-placeholder">Loading image…</div>
         )}
         {editable && (
           <>
@@ -112,21 +112,21 @@ export function ImageView({ node, updateAttributes, selected, editor, deleteNode
           <div className="media-toolbar" contentEditable={false} onMouseDown={(e) => e.preventDefault()}>
             <button
               className={!wrap && align === 'left' ? 'on' : ''}
-              title="Allinea a sinistra"
+              title="Align left"
               onClick={() => updateAttributes({ align: 'left', wrap: null })}
             >
               <AlignLeft size={15} />
             </button>
             <button
               className={!wrap && align === 'center' ? 'on' : ''}
-              title="Centra"
+              title="Center"
               onClick={() => updateAttributes({ align: 'center', wrap: null })}
             >
               <AlignCenter size={15} />
             </button>
             <button
               className={!wrap && align === 'right' ? 'on' : ''}
-              title="Allinea a destra"
+              title="Align right"
               onClick={() => updateAttributes({ align: 'right', wrap: null })}
             >
               <AlignRight size={15} />
@@ -134,25 +134,25 @@ export function ImageView({ node, updateAttributes, selected, editor, deleteNode
             <span className="sep" />
             <button
               className={wrap === 'left' ? 'on' : ''}
-              title="A sinistra, con il testo intorno"
+              title="Left, with text around"
               onClick={() => updateAttributes({ wrap: wrap === 'left' ? null : 'left', width: width ?? 320 })}
             >
               <WrapText size={15} />
             </button>
             <button
               className={wrap === 'right' ? 'on' : ''}
-              title="A destra, con il testo intorno"
+              title="Right, with text around"
               onClick={() => updateAttributes({ wrap: wrap === 'right' ? null : 'right', width: width ?? 320 })}
             >
               <WrapText size={15} style={{ transform: 'scaleX(-1)' }} />
             </button>
-            <button title="Larghezza piena" onClick={() => updateAttributes({ width: null, wrap: null })}>
+            <button title="Full width" onClick={() => updateAttributes({ width: null, wrap: null })}>
               <MoveHorizontal size={15} />
             </button>
             <span className="sep" />
             <button
               className={showCaption ? 'on' : ''}
-              title="Didascalia"
+              title="Caption"
               onClick={() => {
                 if (showCaption) updateAttributes({ caption: '' })
                 setShowCaption(!showCaption)
@@ -160,10 +160,10 @@ export function ImageView({ node, updateAttributes, selected, editor, deleteNode
             >
               <Captions size={15} />
             </button>
-            <button title="Apri a schermo intero" onClick={() => url && useUi.getState().set({ lightbox: url })}>
+            <button title="Open full screen" onClick={() => url && useUi.getState().set({ lightbox: url })}>
               <Maximize2 size={15} />
             </button>
-            <button title="Elimina" className="danger" onClick={() => deleteNode()}>
+            <button title="Delete" className="danger" onClick={() => deleteNode()}>
               <Trash2 size={15} />
             </button>
           </div>
@@ -174,7 +174,7 @@ export function ImageView({ node, updateAttributes, selected, editor, deleteNode
           className="media-caption"
           style={{ width: w ? `${w}px` : undefined }}
           value={caption}
-          placeholder="Scrivi una didascalia…"
+          placeholder="Write a caption…"
           readOnly={!editable}
           onChange={(e) => updateAttributes({ caption: e.target.value })}
         />
