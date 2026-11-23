@@ -1,6 +1,6 @@
 /**
- * Differenze fra Windows e Mac visibili nell'interfaccia: nomi dei tasti nelle
- * scorciatoie e spazio per i pulsanti della finestra.
+ * Differences between Windows and Mac visible in the interface: key names in
+ * shortcuts and room for the window buttons.
  */
 
 export const isMac =
@@ -10,17 +10,17 @@ export const isMac =
 export const isDesktopWin = Boolean(window.quaderno) && !isMac
 
 /**
- * Scorciatoia scritta come su Windows ("Ctrl+K", "Ctrl Maiusc M", "Alt+←")
- * nella forma del sistema in uso: su Mac "⌘K", "⌘⇧M", "⌥←".
+ * Shortcut written as on Windows ("Ctrl+K", "Ctrl Shift M", "Alt+←") in the
+ * form of the current system: on Mac "⌘K", "⌘⇧M", "⌥←".
  */
 export function kbd(text: string): string {
   if (!isMac) return text
   return text
     .replace(/Ctrl[+ ]?/g, '⌘')
-    .replace(/Maiusc[+ ]?/g, '⇧')
+    .replace(/Shift[+ ]?/g, '⇧')
     .replace(/Alt[+ ]?/g, '⌥')
 }
 
-/** Combinazione di tasti per indietro/avanti nella cronologia delle pagine. */
+/** Key combination for back/forward in the page history. */
 export const BACK_KEY = isMac ? '⌘[' : 'Alt+←'
 export const FORWARD_KEY = isMac ? '⌘]' : 'Alt+→'

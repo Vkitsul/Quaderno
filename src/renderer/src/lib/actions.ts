@@ -6,14 +6,14 @@ import { toast } from '@/store/ui'
 import { digitSignature, naturalCollator } from './study'
 
 /**
- * Azioni che coinvolgono più parti dell'app (archivio, albero delle pagine,
- * avvisi), raccolte qui per non duplicarle fra barra laterale, menu e editor.
+ * Actions that involve several parts of the app (vault, page tree, notices),
+ * gathered here so they are not duplicated across sidebar, menus and editor.
  */
 
 /**
- * Importa dei PDF come pagine del quaderno, in ordine naturale di nome
- * ("Esame 2" prima di "Esame 10"). Restituisce le pagine create.
- * Con `open: false` resta sulla pagina attuale (per esempio la cartella ESAMI).
+ * Imports PDFs as notebook pages, in natural name order ("Exam 2" before
+ * "Exam 10"). Returns the created pages.
+ * With `open: false` it stays on the current page (for example the EXAMS folder).
  */
 export async function importPdfs(
   files: File[],
@@ -22,11 +22,11 @@ export async function importPdfs(
 ): Promise<PageMeta[]> {
   const pdfs = files.filter(isPdf).sort((a, b) => naturalCollator.compare(a.name, b.name))
   if (!pdfs.length) {
-    toast('Nessun PDF fra i file scelti.', 'error')
+    toast('No PDFs among the chosen files.', 'error')
     return []
   }
   const created: PageMeta[] = []
-  if (pdfs.length > 3) toast(`Importazione di ${pdfs.length} PDF…`)
+  if (pdfs.length > 3) toast(`Importing ${pdfs.length} PDFs…`)
   for (const f of pdfs) {
     try {
       const meta = await storage.putAsset(f, f.name)
@@ -37,19 +37,19 @@ export async function importPdfs(
       created.push(page)
     } catch (err) {
       console.error(err)
-      toast(`Impossibile importare ${f.name}`, 'error')
+      toast(`Cannot import ${f.name}`, 'error')
     }
   }
   useWorkspace.setState({ justCreated: null })
   if (created.length === 1 && opts.open !== false) useWorkspace.getState().openPage(created[0].id)
-  if (created.length > 1) toast(`${created.length} PDF importati`, 'success')
+  if (created.length > 1) toast(`${created.length} PDFs imported`, 'success')
   return created
 }
 
-/** Collega a un PDF (un esame) il file con la sua soluzione. */
+/** Links the file with its solution to a PDF (an exam). */
 export async function attachSolution(pageId: string, file: File): Promise<void> {
   if (!isPdf(file)) {
-    toast('La soluzione deve essere un PDF.', 'error')
+    toast('The solution must be a PDF.', 'error')
     return
   }
   const meta = await storage.putAsset(file, file.name)
@@ -61,9 +61,9 @@ export function removeSolution(pageId: string): void {
 }
 
 /**
- * Abbina in automatico le soluzioni agli esami di una cartella: un file va con
- * l'esame che ha le stesse cifre nel nome ("Soluzione 15-01-2019.pdf" con
- * "Esame 15-01-2019.pdf"). Si abbina solo quando la corrispondenza è unica.
+ * Automatically matches the solutions to the exams of a folder: a file goes
+ * with the exam that has the same digits in its name ("Solution 15-01-2019.pdf"
+ * with "Exam 15-01-2019.pdf"). It matches only when the match is unique.
  */
 export async function matchSolutions(folderId: string, files: File[]): Promise<{ matched: number; unmatched: string[] }> {
   const ws = useWorkspace.getState()
@@ -100,9 +100,9 @@ function isInside(pages: Record<string, PageMeta>, id: string, ancestorId: strin
 }
 
 /**
- * PDF aperti da Esplora risorse: si apre la pagina che li contiene, o se ne
- * crea una. Ognuno va in una scheda sua, come un link aperto nel browser (la
- * scheda attiva si riusa solo se è la Home).
+ * PDFs opened from File Explorer: the page containing them opens, or one is
+ * created. Each goes to a tab of its own, like a link opened in the browser
+ * (the active tab is reused only if it is Home).
  */
 export function openExternalPdfs(files: AssetMeta[]): void {
   const ws = useWorkspace.getState()
@@ -121,8 +121,8 @@ export function openExternalPdfs(files: AssetMeta[]): void {
 }
 
 /**
- * Apre nel lettore il PDF con questo file. Se nessuna pagina lo contiene ancora
- * (per esempio un PDF incorporato in una nota) la si crea accanto alla nota.
+ * Opens the PDF with this file in the reader. If no page contains it yet (for
+ * example a PDF embedded in a note) one is created next to the note.
  */
 export function openPdfAsset(assetId: string, name: string, nearPageId: string | null, page?: number): void {
   const ws = useWorkspace.getState()

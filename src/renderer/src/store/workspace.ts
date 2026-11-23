@@ -17,27 +17,26 @@ import { flushAll, forgetContent, updateContent } from './content'
 import { WELCOME_HTML } from '@/lib/welcome'
 
 /**
- * Albero delle pagine e schede aperte in questa finestra.
+ * Page tree and tabs open in this window.
  *
- * Ogni scheda ha la sua cronologia (indietro/avanti). Una pagina sta in una
- * sola scheda alla volta, in tutte le finestre: aprirla di nuovo porta alla
- * scheda (o alla finestra) dove è già aperta. Così due finestre non scrivono
- * mai sulla stessa pagina.
+ * Each tab has its own history (back/forward). A page lives in one tab at a
+ * time, across all windows: opening it again leads to the tab (or the window)
+ * where it is already open. So two windows never write to the same page.
  */
 
 export interface PdfJump {
   pageId: string
   page: number
-  /** Testo da evidenziare nel PDF (arrivando dalla ricerca rapida). */
+  /** Text to highlight in the PDF (coming from quick search). */
   query?: string
-  /** Cambia a ogni richiesta, così due salti alla stessa pagina scattano entrambi. */
+  /** Changes at every request, so two jumps to the same page both fire. */
   nonce: number
 }
 
 export interface Tab {
-  /** Identificatore stabile della scheda (non cambia navigando). */
+  /** Stable identifier of the tab (does not change while navigating). */
   key: string
-  /** Pagine visitate in questa scheda (null = Home). */
+  /** Pages visited in this tab (null = Home). */
   history: (string | null)[]
   index: number
 }
@@ -50,29 +49,29 @@ interface ClosedTab {
 interface WorkspaceState {
   ready: boolean
   pages: Record<string, PageMeta>
-  /** Identificatore di questa finestra. */
+  /** Identifier of this window. */
   windowId: number
   tabs: Tab[]
   activeTab: number
-  /** Pagina della scheda attiva (null = Home). */
+  /** Page of the active tab (null = Home). */
   activeId: string | null
-  /** Pagine aperte nelle altre finestre (pagina → finestra). */
+  /** Pages open in the other windows (page → window). */
   elsewhere: Record<string, number>
-  /** Finestre aperte (compresa questa). */
+  /** Open windows (including this one). */
   windows: number[]
-  /** Pagine aperte di recente in questa finestra, la più recente per prima. */
+  /** Pages recently opened in this window, most recent first. */
   recent: string[]
   searchIndex: Record<string, string>
   pdfJump: PdfJump | null
-  /** Pagina appena creata: la barra laterale la mostra già aperta e il titolo prende il fuoco. */
+  /** Page just created: the sidebar shows it already expanded and the title gets focus. */
   justCreated: string | null
 
   init(): Promise<WindowInit>
   createPage(kind: PageKind, parentId?: string | null, patch?: Partial<PageMeta>): PageMeta
-  /** Nuova materia con le sue due cartelle, TEORIA ed ESAMI. */
+  /** New subject with its two folders, THEORY and EXAMS. */
   createSubject(patch: Partial<PageMeta>): PageMeta
   updatePage(id: string, patch: Partial<PageMeta>): void
-  /** Cambia il bollino (null lo toglie) e ricorda quando. */
+  /** Changes the status (null removes it) and remembers when. */
   setStatus(id: string, status: StudyStatus | null): void
   movePage(id: string, parentId: string | null, beforeId?: string | null): void
   trashPage(id: string): void
@@ -81,9 +80,9 @@ interface WorkspaceState {
   emptyTrash(): Promise<void>
   setSearchText(id: string, text: string): void
 
-  /** Apre la pagina nella scheda attiva (o va dove è già aperta). */
+  /** Opens the page in the active tab (or goes where it is already open). */
   openPage(id: string | null, opts?: OpenOptions): void
-  /** Apre la pagina in una nuova scheda; `background` la lascia dietro a quella attiva. */
+  /** Opens the page in a new tab; `background` leaves it behind the active one. */
   openInNewTab(id: string | null, opts?: OpenOptions & { background?: boolean }): void
   openInNewWindow(id: string | null): void
   newTab(): void
@@ -91,21 +90,21 @@ interface WorkspaceState {
   closeOtherTabs(index: number): void
   closeTabsToRight(index: number): void
   activateTab(index: number): void
-  /** Scheda successiva (+1) o precedente (-1), ricominciando dall'altro capo. */
+  /** Next (+1) or previous (-1) tab, wrapping around. */
   cycleTab(delta: number): void
   moveTab(from: number, to: number): void
-  /** Sposta la scheda in una nuova finestra (dove si è lasciata, se c'è il punto). */
+  /** Moves the tab to a new window (where it was dropped, if the point is known). */
   detachTab(index: number, at?: { x: number; y: number }): Promise<void>
-  /** Scheda trascinata qui da un'altra finestra. */
+  /** Tab dragged here from another window. */
   receiveTab(pageId: string | null, position: number): Promise<void>
   reopenClosedTab(): void
   goBack(): void
   goForward(): void
-  /** Messaggi dalle altre finestre. */
+  /** Messages from the other windows. */
   applySync(msg: SyncMessage): void
 }
 
-// --- Salvataggio (solo le pagine toccate) ---------------------------------------
+// --- Saving (only the touched pages) -----------------------------------------------
 
 const dirtyPages = new Set<string>()
 const dirtySearch = new Set<string>()
@@ -159,7 +158,7 @@ export async function flushWorkspace(): Promise<void> {
   await Promise.all([savePages(), saveSearch()])
 }
 
-// --- Albero delle pagine ----------------------------------------------------------
+// --- Page tree ----------------------------------------------------------------------
 
 export function childrenOf(pages: Record<string, PageMeta>, parentId: string | null): PageMeta[] {
   return Object.values(pages)
@@ -181,7 +180,7 @@ export function descendantsOf(pages: Record<string, PageMeta>, id: string): stri
   return out
 }
 
-/** Vero se la pagina o uno dei suoi antenati è nel cestino. */
+/** True if the page or one of its ancestors is in the trash. */
 export function isInTrash(pages: Record<string, PageMeta>, id: string): boolean {
   let cur: PageMeta | undefined = pages[id]
   while (cur) {
@@ -202,20 +201,20 @@ export function ancestorsOf(pages: Record<string, PageMeta>, id: string): PageMe
 }
 
 export const DEFAULT_TITLES: Record<PageKind, string> = {
-  note: 'Senza titolo',
-  canvas: 'Lavagna senza titolo',
-  pdf: 'Documento PDF',
-  subject: 'Nuova materia',
-  folder: 'Nuova cartella'
+  note: 'Untitled',
+  canvas: 'Untitled canvas',
+  pdf: 'PDF document',
+  subject: 'New subject',
+  folder: 'New folder'
 }
 
-/** Dentro TEORIA o ESAMI ogni nuova nota, lavagna o PDF nasce con il bollino "Da fare". */
+/** Inside THEORY or EXAMS every new note, canvas or PDF starts with the "To do" status. */
 function defaultStatus(pages: Record<string, PageMeta>, kind: PageKind, parentId: string | null): PageMeta['status'] {
   if (kind !== 'note' && kind !== 'pdf' && kind !== 'canvas') return undefined
   return roleFolderOf(pages, parentId) ? 'todo' : undefined
 }
 
-// --- Schede -------------------------------------------------------------------------
+// --- Tabs ---------------------------------------------------------------------------
 
 export const tabPage = (tab: Tab | undefined): string | null => (tab ? (tab.history[tab.index] ?? null) : null)
 
@@ -228,14 +227,14 @@ function navigated(tab: Tab, pageId: string | null): Tab {
   return { ...tab, history, index: history.length - 1 }
 }
 
-/** La pagina c'è ancora e non è nel cestino (la Home va sempre bene). */
+/** The page still exists and is not in the trash (Home is always fine). */
 function usable(pages: Record<string, PageMeta>, id: string | null): boolean {
   return id === null || (Boolean(pages[id]) && !isInTrash(pages, id))
 }
 
 /**
- * Posizione della cronologia della scheda attiva raggiunta andando indietro
- * (-1) o avanti (+1), saltando le pagine eliminate o aperte in un'altra scheda.
+ * Position in the active tab's history reached going back (-1) or forward
+ * (+1), skipping deleted pages or pages open in another tab.
  */
 export function historyStep(s: Pick<WorkspaceState, 'tabs' | 'activeTab' | 'pages' | 'elsewhere'>, delta: -1 | 1): number | null {
   const tab = s.tabs[s.activeTab]
@@ -253,7 +252,7 @@ export function historyStep(s: Pick<WorkspaceState, 'tabs' | 'activeTab' | 'page
 
 const closedTabs: ClosedTab[] = []
 
-/** Schede aperte con Ctrl+clic di seguito dalla stessa scheda: si mettono in fila, come nel browser. */
+/** Tabs opened in a row with Ctrl+click from the same tab line up, as in the browser. */
 let openerRun: { key: string; count: number } | null = null
 
 let lastPageTimer: ReturnType<typeof setTimeout> | null = null
@@ -265,13 +264,13 @@ function rememberLastPage(id: string | null): void {
     try {
       localStorage.setItem('quaderno:last-page', id)
     } catch {
-      // Preferenza non essenziale.
+      // Non-essential preference.
     }
   }, 300)
 }
 
 export const useWorkspace = create<WorkspaceState>((set, get) => {
-  /** Unico punto in cui cambiano le schede: tiene allineati pagina attiva e recenti. */
+  /** The only place where tabs change: keeps active page and recents aligned. */
   function commit(tabs: Tab[], activeTab: number, extra: Partial<WorkspaceState> = {}): void {
     const active = Math.min(Math.max(0, activeTab), tabs.length - 1)
     const activeId = tabPage(tabs[active])
@@ -280,14 +279,14 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       activeId && activeId !== prev.activeId ? [activeId, ...prev.recent.filter((r) => r !== activeId)].slice(0, 30) : prev.recent
     if (prev.tabs[prev.activeTab]?.key !== tabs[active]?.key) {
       openerRun = null
-      // Le modifiche ancora nell'editor si consegnano mentre la scheda è visibile (vedi usePageContent).
+      // Changes still in the editor are delivered while the tab is visible (see usePageContent).
       void flushAll()
     }
     set({ tabs, activeTab: active, activeId, recent, ...extra })
     rememberLastPage(activeId)
   }
 
-  /** Mostra la pagina nella scheda attiva, aggiungendola alla sua cronologia. */
+  /** Shows the page in the active tab, adding it to its history. */
   function navigate(id: string | null): void {
     const { tabs, activeTab } = get()
     const tab = tabs[activeTab]
@@ -318,12 +317,12 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       return
     }
     const next = tabs.filter((_, i) => i !== index)
-    // Chiudendo la scheda attiva si passa a quella alla sua destra (o a sinistra, se era l'ultima).
+    // Closing the active tab moves to the one on its right (or left, if it was the last).
     const active = index < activeTab ? activeTab - 1 : index === activeTab ? Math.min(index, next.length - 1) : activeTab
     commit(next, active)
   }
 
-  /** Dove una pagina è già aperta: scheda di questa finestra, altra finestra o da nessuna parte. */
+  /** Where a page is already open: tab of this window, other window or nowhere. */
   function locate(id: string): { tab: number } | { window: number } | null {
     const tab = get().tabs.findIndex((t) => tabPage(t) === id)
     if (tab >= 0) return { tab }
@@ -335,7 +334,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     if (id && opts?.pdfPage) set({ pdfJump: { pageId: id, page: opts.pdfPage, query: opts.query, nonce: Date.now() } })
   }
 
-  /** Schede su pagine eliminate o finite nel cestino: si risale alla prima cartella valida, o alla Home. */
+  /** Tabs on deleted or trashed pages: climb up to the first valid folder, or Home. */
   function sanitizeTabs(): void {
     const { tabs, pages, elsewhere, activeTab } = get()
     if (tabs.every((t) => usable(pages, tabPage(t)))) return
@@ -374,8 +373,8 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       let tabs: Tab[] = []
       let active = 0
       if (!list) {
-        // Primo avvio: una pagina di benvenuto che mostra cosa si può fare.
-        const welcome = get().createPage('note', null, { title: 'Benvenuto in Quaderno', icon: '👋' })
+        // First start: a welcome page that shows what can be done.
+        const welcome = get().createPage('note', null, { title: 'Welcome to Quaderno', icon: '👋' })
         updateContent(welcome.id, { html: WELCOME_HTML }, true)
         tabs = [makeTab(welcome.id)]
       } else if (info.tabs) {
@@ -399,7 +398,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       if (!tabs.length) tabs = [makeTab(null)]
       commit(tabs, active, { ready: true, justCreated: null })
 
-      // Il processo main sa sempre quali schede ha questa finestra (sessione e pagine "occupate").
+      // The main process always knows which tabs this window has (session and "busy" pages).
       const report = (): void => {
         const s = get()
         reportTabs({ tabs: s.tabs.map(tabPage), active: s.activeTab })
@@ -429,7 +428,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       }
       set((s) => ({ pages: { ...s.pages, [page.id]: page }, justCreated: page.id }))
       touchPages(page.id)
-      // Il testo dei PDF nuovi si estrae in sottofondo per la ricerca.
+      // The text of new PDFs is extracted in the background for search.
       if (page.kind === 'pdf' && page.assetId) {
         const assetId = page.assetId
         void import('@/lib/pdfIndex').then((m) => m.queuePdfIndex(page.id, assetId))
@@ -439,11 +438,11 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
 
     createSubject(patch) {
       const roots = childrenOf(get().pages, null)
-      // Le materie vanno in cima, prima delle altre pagine.
+      // Subjects go at the top, before the other pages.
       const firstOrder = roots[0]?.order ?? 1
       const subject = get().createPage('subject', null, { examMinutes: 120, ...patch, order: firstOrder - 1 })
-      get().createPage('folder', subject.id, { title: 'Teoria', folderRole: 'theory', icon: '📘' })
-      get().createPage('folder', subject.id, { title: 'Esami', folderRole: 'exams', icon: '📝' })
+      get().createPage('folder', subject.id, { title: 'Theory', folderRole: 'theory', icon: '📘' })
+      get().createPage('folder', subject.id, { title: 'Exams', folderRole: 'exams', icon: '📝' })
       set({ justCreated: null })
       return subject
     },
@@ -463,7 +462,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       const { pages } = get()
       const page = pages[id]
       if (!page) return
-      // Una pagina non può finire dentro sé stessa o un suo discendente.
+      // A page cannot end up inside itself or one of its descendants.
       if (parentId && (parentId === id || descendantsOf(pages, id).includes(parentId))) return
       const siblings = childrenOf(pages, parentId).filter((p) => p.id !== id)
       let order: number
@@ -474,7 +473,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
         const prev = siblings[idx - 1]?.order ?? siblings[idx].order - 2
         order = (prev + siblings[idx].order) / 2
       }
-      // Entrando in TEORIA o ESAMI una pagina senza bollino diventa "Da fare".
+      // Entering THEORY or EXAMS a page without status becomes "To do".
       const status = page.status ?? defaultStatus(pages, page.kind, parentId)
       const tracked = status && !page.status ? { status, statusAt: Date.now() } : {}
       set((s) => ({ pages: { ...s.pages, [id]: { ...page, parentId, order, ...tracked } } }))
@@ -523,7 +522,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       touchSearch(...ids)
       sanitizeTabs()
       await Promise.all(ids.map((pid) => storage.deleteContent(pid)))
-      // Il file del PDF si elimina solo se nessun'altra pagina lo usa.
+      // The PDF file is deleted only if no other page uses it.
       const stillUsed = new Set(Object.values(nextPages).map((p) => p.assetId))
       await Promise.all(assets.filter((a) => !stillUsed.has(a)).map((a) => storage.deleteAsset(a)))
     },
@@ -542,7 +541,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       touchSearch(id)
     },
 
-    // --- Navigazione e schede ------------------------------------------------------
+    // --- Navigation and tabs ---------------------------------------------------------
 
     openPage(id, opts) {
       if (id === get().activeId) {
@@ -579,7 +578,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       const { tabs, activeTab } = get()
       const opener = tabs[activeTab]
       if (opts.background) {
-        // Più schede aperte di seguito restano nell'ordine dei clic.
+        // Several tabs opened in a row keep the order of the clicks.
         const run = openerRun?.key === opener?.key ? openerRun.count : 0
         insertTab(makeTab(id), activeTab + 1 + run, false)
         openerRun = { key: opener?.key ?? '', count: run + 1 }
@@ -614,7 +613,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     closeTab(index = get().activeTab) {
       const { tabs, windows } = get()
       if (!tabs[index]) return
-      // Prima di chiudere, le ultime modifiche vanno su disco (un'altra finestra potrebbe aprirla subito).
+      // Before closing, the last changes go to disk (another window might open it right away).
       void flushAll()
       if (tabs.length === 1 && canOpenWindows && windows.length > 1) {
         removeTab(index, true)
@@ -675,7 +674,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       if (!tab || !canOpenWindows) return
       const pageId = tabPage(tab)
       await flushAll()
-      // Prima la si toglie da qui, poi la nuova finestra la apre: la pagina non è mai in due posti.
+      // First remove it from here, then the new window opens it: the page is never in two places.
       removeTab(get().tabs.indexOf(tab), false)
       await openWindow({ tabs: [pageId], active: 0, ...(at ? { x: at.x, y: at.y } : {}) })
     },
@@ -727,7 +726,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     applySync(msg) {
       switch (msg.type) {
         case 'index': {
-          // Le pagine modificate qui e non ancora salvate restano come sono: il nostro salvataggio arriva fra poco.
+          // Pages changed here and not saved yet stay as they are: our save arrives shortly.
           const pages = { ...get().pages }
           for (const p of msg.patch.upsert) if (!dirtyPages.has(p.id)) pages[p.id] = p
           for (const id of msg.patch.remove) {
@@ -773,7 +772,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
             const lastTab = get().tabs.length === 1
             if (index >= 0) removeTab(index, false)
             pageReleased(requestId)
-            // Trascinata via l'unica scheda, la finestra vuota non serve più.
+            // With its only tab dragged away, the empty window is no longer needed.
             if (index >= 0 && lastTab && get().windows.length > 1) void closeWindow()
           })
           break
@@ -786,6 +785,6 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
 })
 
 export function pageTitle(page: PageMeta | undefined): string {
-  if (!page) return 'Pagina eliminata'
+  if (!page) return 'Deleted page'
   return page.title.trim() || DEFAULT_TITLES[page.kind]
 }

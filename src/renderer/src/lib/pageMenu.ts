@@ -32,12 +32,12 @@ import { STATUS_LABEL, STATUSES, isTrackable } from './study'
 import { canOpenWindows } from './windows'
 import { kbd } from './platform'
 
-/** Copia una pagina (senza le sottopagine) subito dopo l'originale. */
+/** Copies a page (without subpages) right after the original. */
 export async function duplicatePage(page: PageMeta): Promise<void> {
   const ws = useWorkspace.getState()
   const content = await loadContent(page.id)
   const copy = ws.createPage(page.kind, page.parentId, {
-    title: `${page.title || 'Senza titolo'} (copia)`,
+    title: `${page.title || 'Untitled'} (copy)`,
     icon: page.icon,
     assetId: page.assetId,
     fullWidth: page.fullWidth,
@@ -46,7 +46,7 @@ export async function duplicatePage(page: PageMeta): Promise<void> {
   })
   const { id: _id, ...rest } = structuredClone(content)
   updateContent(copy.id, rest, true)
-  // La copia va subito dopo l'originale.
+  // The copy goes right after the original.
   const siblings = Object.values(useWorkspace.getState().pages)
     .filter((p) => p.parentId === page.parentId && !p.trashedAt && p.id !== copy.id)
     .sort((a, b) => a.order - b.order)
@@ -60,21 +60,21 @@ export function newChildItems(parentId: string | null): MenuItem[] {
   const ws = useWorkspace.getState()
   return [
     {
-      label: 'Nota',
+      label: 'Note',
       icon: NotebookText,
-      hint: 'Testo, formule, immagini',
+      hint: 'Text, formulas, images',
       onClick: () => ws.openPage(ws.createPage('note', parentId).id)
     },
     {
-      label: 'Lavagna',
+      label: 'Canvas',
       icon: LayoutDashboard,
-      hint: 'Disposizione libera',
+      hint: 'Free layout',
       onClick: () => ws.openPage(ws.createPage('canvas', parentId).id)
     },
     {
       label: 'PDF…',
       icon: FileText,
-      hint: 'Importa dal computer',
+      hint: 'Import from the computer',
       onClick: () => {
         void pickFiles('application/pdf,.pdf').then((files) => {
           if (files.length) void importPdfs(files, parentId)
@@ -82,11 +82,11 @@ export function newChildItems(parentId: string | null): MenuItem[] {
       }
     },
     {
-      label: 'Cartella',
+      label: 'Folder',
       icon: Folder,
-      hint: 'Per raccogliere PDF e pagine',
+      hint: 'To collect PDFs and pages',
       onClick: () => {
-        const f = ws.createPage('folder', parentId, { title: 'Nuova cartella' })
+        const f = ws.createPage('folder', parentId, { title: 'New folder' })
         useWorkspace.setState({ justCreated: null })
         ws.openPage(f.id)
       }
@@ -99,7 +99,7 @@ interface Callbacks {
   pickIcon?(): void
 }
 
-/** Voci per il bollino di avanzamento di una pagina. */
+/** Items for a page's progress status. */
 export function statusItems(page: PageMeta): MenuItem[] {
   const ws = useWorkspace.getState()
   return [
@@ -108,7 +108,7 @@ export function statusItems(page: PageMeta): MenuItem[] {
       checked: page.status === s,
       onClick: () => ws.setStatus(page.id, s)
     })),
-    ...(page.status ? [{ separator: true }, { label: 'Togli il bollino', onClick: () => ws.setStatus(page.id, null) }] : [])
+    ...(page.status ? [{ separator: true }, { label: 'Remove status', onClick: () => ws.setStatus(page.id, null) }] : [])
   ]
 }
 
@@ -116,51 +116,51 @@ export function pageMenuItems(page: PageMeta, cb: Callbacks = {}): MenuItem[] {
   const ws = useWorkspace.getState()
   const container = page.kind === 'subject' || page.kind === 'folder'
   const items: MenuItem[] = []
-  // La pagina aperta qui si può solo spostare in una finestra a sé; le altre si aprono a fianco.
+  // The page open here can only be moved to a window of its own; the others open alongside.
   const here = ws.activeId === page.id
   if (!here) {
-    items.push({ label: 'Apri in una nuova scheda', icon: SquarePlus, hint: kbd('Ctrl+clic'), onClick: () => ws.openInNewTab(page.id) })
+    items.push({ label: 'Open in New Tab', icon: SquarePlus, hint: kbd('Ctrl+click'), onClick: () => ws.openInNewTab(page.id) })
   }
   if (canOpenWindows) {
     items.push({
-      label: here ? 'Sposta in una nuova finestra' : 'Apri in una nuova finestra',
+      label: here ? 'Move to New Window' : 'Open in New Window',
       icon: AppWindow,
-      hint: here ? undefined : kbd('Maiusc+clic'),
+      hint: here ? undefined : kbd('Shift+click'),
       onClick: () => ws.openInNewWindow(page.id)
     })
   }
   if (items.length) items.push({ separator: true })
-  if (cb.rename) items.push({ label: 'Rinomina', icon: Pencil, onClick: cb.rename })
-  if (cb.pickIcon) items.push({ label: 'Cambia icona', icon: Smile, onClick: cb.pickIcon })
-  if (isTrackable(page)) items.push({ label: 'Stato', icon: CircleDot, submenu: statusItems(page) })
+  if (cb.rename) items.push({ label: 'Rename', icon: Pencil, onClick: cb.rename })
+  if (cb.pickIcon) items.push({ label: 'Change icon', icon: Smile, onClick: cb.pickIcon })
+  if (isTrackable(page)) items.push({ label: 'Status', icon: CircleDot, submenu: statusItems(page) })
   items.push({
-    label: page.favorite ? 'Togli dai preferiti' : 'Aggiungi ai preferiti',
+    label: page.favorite ? 'Remove from Favorites' : 'Add to Favorites',
     icon: page.favorite ? StarOff : Star,
     onClick: () => ws.updatePage(page.id, { favorite: !page.favorite })
   })
-  items.push({ label: container ? 'Aggiungi dentro' : 'Nuova sottopagina', icon: FilePlus2, submenu: newChildItems(page.id) })
-  if (!container) items.push({ label: 'Duplica', icon: Copy, onClick: () => void duplicatePage(page) })
+  items.push({ label: container ? 'Add inside' : 'New subpage', icon: FilePlus2, submenu: newChildItems(page.id) })
+  if (!container) items.push({ label: 'Duplicate', icon: Copy, onClick: () => void duplicatePage(page) })
   if (page.kind === 'note' || page.kind === 'subject') {
     items.push({ separator: true })
-    items.push({ label: 'Esporta in Markdown', icon: FileDown, onClick: () => void exportMarkdown(page) })
-    items.push({ label: 'Stampa o salva in PDF', icon: Printer, onClick: () => printPage(page) })
+    items.push({ label: 'Export as Markdown', icon: FileDown, onClick: () => void exportMarkdown(page) })
+    items.push({ label: 'Print or save as PDF', icon: Printer, onClick: () => printPage(page) })
   }
   if (page.kind === 'pdf') {
     items.push({ separator: true })
     items.push({
-      label: page.solutionAssetId ? 'Cambia la soluzione…' : 'Collega la soluzione…',
+      label: page.solutionAssetId ? 'Change solution…' : 'Link solution…',
       icon: KeyRound,
       onClick: () =>
         void pickFiles('application/pdf,.pdf', false).then((f) => {
-          if (f[0]) void attachSolution(page.id, f[0]).then(() => toast('Soluzione collegata', 'success'))
+          if (f[0]) void attachSolution(page.id, f[0]).then(() => toast('Solution linked', 'success'))
         })
     })
     if (page.solutionAssetId) {
-      items.push({ label: 'Scollega la soluzione', icon: Unlink, onClick: () => removeSolution(page.id) })
+      items.push({ label: 'Unlink solution', icon: Unlink, onClick: () => removeSolution(page.id) })
     }
     if (page.assetId && storage.revealAsset) {
       items.push({
-        label: 'Mostra il file nella cartella',
+        label: 'Show file in folder',
         icon: FolderOpen,
         onClick: () => void storage.revealAsset!(page.assetId!)
       })
@@ -168,13 +168,13 @@ export function pageMenuItems(page: PageMeta, cb: Callbacks = {}): MenuItem[] {
   }
   items.push({ separator: true })
   items.push({
-    label: 'Sposta nel cestino',
+    label: 'Move to Trash',
     icon: Trash2,
     danger: true,
     onClick: () => {
       ws.trashPage(page.id)
-      toast(container ? 'Spostata nel cestino con tutto il contenuto' : 'Pagina spostata nel cestino', 'info', {
-        label: 'Annulla',
+      toast(container ? 'Moved to trash with all its content' : 'Page moved to trash', 'info', {
+        label: 'Undo',
         run: () => useWorkspace.getState().restorePage(page.id)
       })
     }

@@ -1,15 +1,15 @@
 import type { NewWindowOptions, OpenOptions, SyncMessage, TabsState, WindowInit } from '@shared/types'
 
 /**
- * Finestre e schede viste dal renderer.
+ * Windows and tabs as seen by the renderer.
  *
- * Nell'app desktop le finestre si parlano tramite il processo main; nel browser
- * (banco di prova) c'è una sola finestra e le schede si ricordano in localStorage.
+ * In the desktop app windows talk to each other through the main process; in
+ * the browser (test bench) there is a single window and tabs are remembered in localStorage.
  */
 
 const api = window.quaderno
 
-/** Si possono aprire altre finestre (solo nell'app desktop). */
+/** Other windows can be opened (desktop app only). */
 export const canOpenWindows = Boolean(api)
 
 const TABS_KEY = 'quaderno:tabs'
@@ -34,7 +34,7 @@ export function reportTabs(state: TabsState): void {
   try {
     localStorage.setItem(TABS_KEY, JSON.stringify(state))
   } catch {
-    // Solo una comodità: al prossimo avvio si riparte dalla Home.
+    // Just a convenience: at the next start the app begins from Home.
   }
 }
 
@@ -54,12 +54,12 @@ export function closeWindow(): Promise<void> {
   return api ? api.closeWindow() : Promise.resolve()
 }
 
-/** Se la pagina è aperta in un'altra finestra, la mostra lì e risponde true. */
+/** If the page is open in another window, shows it there and answers true. */
 export function focusPageElsewhere(pageId: string, opts?: OpenOptions): Promise<boolean> {
   return api ? api.focusPage(pageId, opts).catch(() => false) : Promise.resolve(false)
 }
 
-/** Si fa consegnare la pagina dalla finestra che la tiene aperta. */
+/** Asks the window that keeps the page open to hand it over. */
 export function takePage(pageId: string): Promise<void> {
   return api ? api.takePage(pageId).catch(() => undefined) : Promise.resolve()
 }

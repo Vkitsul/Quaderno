@@ -52,7 +52,7 @@ export function Sidebar() {
   const [newMenu, setNewMenu] = useState<Anchor | null>(null)
   const [rootOver, setRootOver] = useState(false)
 
-  // Una pagina appena creata o aperta da un link: i suoi antenati si aprono nell'albero.
+  // A page just created or opened from a link: its ancestors expand in the tree.
   useEffect(() => {
     const id = justCreated ?? activeId
     if (!id) return
@@ -89,7 +89,7 @@ export function Sidebar() {
         </div>
         <button
           className="icon-btn"
-          title={kbd('Chiudi la barra laterale (Ctrl+\\)')}
+          title={kbd('Close sidebar (Ctrl+\\)')}
           onClick={() => useSettings.getState().set({ sidebarOpen: false })}
         >
           <ChevronsLeft size={17} />
@@ -101,20 +101,20 @@ export function Sidebar() {
           <House size={16} /> Home
         </button>
         <button className="side-action" onClick={() => useUi.getState().set({ searchOpen: true })}>
-          <Search size={16} /> Cerca <kbd>{kbd('Ctrl K')}</kbd>
+          <Search size={16} /> Search <kbd>{kbd('Ctrl K')}</kbd>
         </button>
         <button className="side-action" onClick={() => useUi.getState().set({ importOpen: true })}>
-          <Download size={16} /> Importa
+          <Download size={16} /> Import
         </button>
         <button className="side-action" onClick={() => useUi.getState().set({ settingsOpen: true })}>
-          <Settings size={16} /> Impostazioni
+          <Settings size={16} /> Settings
         </button>
       </div>
 
       <div className="sidebar-scroll">
         {favorites.length > 0 && (
           <section className="side-section">
-            <div className="side-section-title">Preferiti</div>
+            <div className="side-section-title">Favorites</div>
             {favorites.map((p) => (
               <TreeRow key={`fav-${p.id}`} page={p} depth={0} flat />
             ))}
@@ -123,10 +123,10 @@ export function Sidebar() {
 
         <section className="side-section">
           <div className="side-section-title">
-            Materie
+            Subjects
             <button
               className="icon-btn small"
-              title="Nuova materia"
+              title="New subject"
               onClick={() => useUi.getState().set({ newSubjectOpen: true })}
             >
               <Plus size={15} />
@@ -137,17 +137,17 @@ export function Sidebar() {
           ))}
           {subjects.length === 0 && (
             <button className="side-empty side-empty-btn" onClick={() => useUi.getState().set({ newSubjectOpen: true })}>
-              <GraduationCap size={15} /> Crea la tua prima materia
+              <GraduationCap size={15} /> Create your first subject
             </button>
           )}
         </section>
 
         <section className="side-section">
           <div className="side-section-title">
-            Pagine
+            Pages
             <button
               className="icon-btn small"
-              title="Nuova pagina"
+              title="New page"
               onClick={(e) => setNewMenu(e.currentTarget.getBoundingClientRect())}
             >
               <Plus size={15} />
@@ -156,7 +156,7 @@ export function Sidebar() {
           {roots.map((p) => (
             <TreeRow key={p.id} page={p} depth={0} />
           ))}
-          {roots.length === 0 && <div className="side-empty">Nessuna pagina. Creane una qui sotto.</div>}
+          {roots.length === 0 && <div className="side-empty">No pages. Create one below.</div>}
           <div
             className={`root-drop ${rootOver ? 'is-over' : ''}`}
             onDragOver={(e) => {
@@ -182,10 +182,10 @@ export function Sidebar() {
 
       <div className="sidebar-foot">
         <button className="side-action" onClick={(e) => setNewMenu(e.currentTarget.getBoundingClientRect())}>
-          <Plus size={16} /> Nuova pagina
+          <Plus size={16} /> New page
         </button>
         <button className="side-action" onClick={() => useUi.getState().set({ trashOpen: true })}>
-          <Trash2 size={16} /> Cestino {trashCount > 0 && <span className="badge">{trashCount}</span>}
+          <Trash2 size={16} /> Trash {trashCount > 0 && <span className="badge">{trashCount}</span>}
         </button>
       </div>
 
@@ -197,8 +197,8 @@ export function Sidebar() {
 }
 
 /**
- * Informazioni discrete a destra del titolo: il pallino del bollino per le
- * pagine, "fatti/totale" per cartelle e materie, i giorni all'esame.
+ * Discreet information to the right of the title: the status dot for pages,
+ * "done/total" for folders and subjects, the days to the exam.
  */
 function TreeMeta({ page }: { page: PageMeta }) {
   const counts = useWorkspace(
@@ -213,12 +213,12 @@ function TreeMeta({ page }: { page: PageMeta }) {
   return (
     <span className="tree-meta">
       {days !== null && days >= 0 && (
-        <span className={`tree-days is-${countdownLevel(page.examDate)}`} title="Giorni all'esame">
-          {days === 0 ? 'oggi' : `${days} g`}
+        <span className={`tree-days is-${countdownLevel(page.examDate)}`} title="Days to the exam">
+          {days === 0 ? 'today' : `${days} d`}
         </span>
       )}
       {counts && (
-        <span className="tree-count" title={`${counts[0]} fatti su ${counts[1]}`}>
+        <span className="tree-count" title={`${counts[0]} done out of ${counts[1]}`}>
           {counts[0]}/{counts[1]}
         </span>
       )}
@@ -359,7 +359,7 @@ function TreeRow({ page, depth, flat = false }: { page: PageMeta; depth: number;
         <span className="tree-tools">
           <button
             className="icon-btn small"
-            title="Altre azioni"
+            title="More actions"
             onClick={(e) => {
               e.stopPropagation()
               setMenu(e.currentTarget.getBoundingClientRect())
@@ -370,7 +370,7 @@ function TreeRow({ page, depth, flat = false }: { page: PageMeta; depth: number;
           {!flat && (
             <button
               className="icon-btn small"
-              title="Aggiungi una pagina dentro"
+              title="Add a page inside"
               onClick={(e) => {
                 e.stopPropagation()
                 useExpanded.getState().expand([page.id])
@@ -390,7 +390,7 @@ function TreeRow({ page, depth, flat = false }: { page: PageMeta; depth: number;
           ))}
           {kids.length === 0 && (
             <div className="tree-empty" style={{ paddingLeft: 30 + depth * 14 }}>
-              Nessuna pagina all'interno
+              No pages inside
             </div>
           )}
         </>

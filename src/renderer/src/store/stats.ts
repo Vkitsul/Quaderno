@@ -3,9 +3,9 @@ import type { StudySession } from '@shared/types'
 import { storage } from '@/lib/storage'
 
 /**
- * Sessioni di studio registrate dal timer, salvate nella cartella del
- * quaderno (stats/, un file per computer) per avere le ore di studio per
- * materia e per giorno.
+ * Study sessions recorded by the timer, saved in the notebook folder
+ * (stats/, one file per computer) to show study hours per subject and per
+ * day.
  */
 
 interface StatsState {
@@ -13,7 +13,7 @@ interface StatsState {
   sessions: StudySession[]
   load(): Promise<void>
   add(session: StudySession): void
-  /** Sessione registrata in un'altra finestra (già salvata). */
+  /** Session recorded in another window (already saved). */
   receive(session: StudySession): void
 }
 
@@ -27,14 +27,14 @@ export const useStats = create<StatsState>((set) => ({
   add(session) {
     if (session.minutes < 1) return
     set((s) => ({ sessions: [...s.sessions, session] }))
-    void storage.appendSession(session).catch((err) => console.error('Sessione non salvata', err))
+    void storage.appendSession(session).catch((err) => console.error('Session not saved', err))
   },
   receive(session) {
     set((s) => (s.sessions.some((x) => x.id === session.id) ? s : { sessions: [...s.sessions, session] }))
   }
 }))
 
-/** Inizio (lunedì alle 0:00) della settimana che contiene `t`. */
+/** Start (Monday at 0:00) of the week containing `t`. */
 export function weekStart(t = Date.now()): number {
   const d = new Date(t)
   d.setHours(0, 0, 0, 0)
@@ -53,7 +53,7 @@ export function minutesSince(sessions: StudySession[], since: number, subjectId?
   return total
 }
 
-/** Minuti di studio per ciascuno degli ultimi 7 giorni (il più vecchio per primo). */
+/** Study minutes for each of the last 7 days (oldest first). */
 export function lastSevenDays(sessions: StudySession[], subjectId?: string | null): { day: Date; minutes: number }[] {
   const out: { day: Date; minutes: number }[] = []
   const today = new Date()

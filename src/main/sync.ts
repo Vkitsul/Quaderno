@@ -4,13 +4,14 @@ import type { Vault } from './vault'
 import type { WindowManager } from './windows'
 
 /**
- * Tiene d'occhio la cartella del quaderno: quando Google Drive (o un altro
- * servizio) porta le modifiche fatte su un altro computer, le finestre si
- * aggiornano da sole.
+ * Keeps an eye on the notebook folder: when Google Drive (or another
+ * service) brings the changes made on another computer, the windows update
+ * by themselves.
  *
- * Le notifiche del sistema non arrivano sempre dalle cartelle dei servizi
- * cloud (su Windows Google Drive è un disco virtuale): oltre ad ascoltarle si
- * controlla comunque ogni pochi secondi, e subito quando si torna sull'app.
+ * System notifications do not always arrive from cloud service folders (on
+ * Windows Google Drive is a virtual disk): besides listening to them, the
+ * folder is checked every few seconds anyway, and right away when the app
+ * comes back into focus.
  */
 
 const INTERVAL = 4000
@@ -29,7 +30,7 @@ export function startSync(vault: Vault, windows: WindowManager): () => void {
     try {
       for (const msg of await vault.scan()) windows.broadcast(msg)
     } catch (err) {
-      console.error('Sincronizzazione', err)
+      console.error('Sync', err)
     } finally {
       running = false
     }
@@ -58,7 +59,7 @@ export function startSync(vault: Vault, windows: WindowManager): () => void {
       watcher = null
     })
   } catch {
-    // Disco che non manda notifiche: basta il controllo periodico.
+    // A disk that sends no notifications: the periodic check is enough.
   }
 
   return () => {

@@ -3,7 +3,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { storage } from './storage'
 import { acquirePdf, releasePdf } from './pdfjs'
 
-/** URL di un file dell'archivio, utilizzabile in `<img src>`. */
+/** URL of a vault file, usable in `<img src>`. */
 export function useAssetUrl(assetId: string | null | undefined): string | null {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
@@ -26,12 +26,12 @@ export type PdfLoad =
   | { status: 'ready'; doc: PDFDocumentProxy; error: null }
   | { status: 'error'; doc: null; error: string }
 
-/** Documento PDF condiviso: si carica una volta e si libera quando nessuno lo usa. */
+/** Shared PDF document: loaded once and released when nobody uses it. */
 export function usePdfDoc(assetId: string | null | undefined): PdfLoad {
   const [state, setState] = useState<PdfLoad>({ status: 'loading', doc: null, error: null })
   useEffect(() => {
     if (!assetId) {
-      setState({ status: 'error', doc: null, error: 'Nessun file collegato' })
+      setState({ status: 'error', doc: null, error: 'No file linked' })
       return
     }
     let alive = true
@@ -44,7 +44,7 @@ export function usePdfDoc(assetId: string | null | undefined): PdfLoad {
         setState({
           status: 'error',
           doc: null,
-          error: /password/i.test(msg) ? 'Il PDF è protetto da password.' : `Impossibile aprire il PDF (${msg}).`
+          error: /password/i.test(msg) ? 'The PDF is password protected.' : `Cannot open the PDF (${msg}).`
         })
       })
     return () => {
@@ -55,7 +55,7 @@ export function usePdfDoc(assetId: string | null | undefined): PdfLoad {
   return state
 }
 
-/** Stato ricordato su questo computer (filtri, ordinamenti): sopravvive ai riavvii. */
+/** State remembered on this computer (filters, sort orders): survives restarts. */
 export function useStoredState<T extends string>(key: string, initial: T): [T, (v: T) => void] {
   const read = (): T => {
     try {
@@ -71,13 +71,13 @@ export function useStoredState<T extends string>(key: string, initial: T): [T, (
     try {
       localStorage.setItem(key, v)
     } catch {
-      // Solo una comodità.
+      // Just a convenience.
     }
   }
   return [value, update]
 }
 
-/** Valore che segue `value` dopo `ms` millisecondi di quiete. */
+/** Value that follows `value` after `ms` milliseconds of quiet. */
 export function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value)
   useEffect(() => {
@@ -87,7 +87,7 @@ export function useDebounced<T>(value: T, ms: number): T {
   return v
 }
 
-/** Tema effettivo, risolvendo "come il sistema". */
+/** Effective theme, resolving "same as system". */
 export function useSystemDark(): boolean {
   const [dark, setDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
   useEffect(() => {

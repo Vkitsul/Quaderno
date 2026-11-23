@@ -11,10 +11,10 @@ import { startSync } from './sync'
 import { registerPdfAssociation } from './fileAssociation'
 
 /**
- * In produzione l'interfaccia non si carica da file:// ma da un protocollo
- * proprio (`app://quaderno/`). Con file:// Chromium tratta ogni file come
- * origine opaca e blocca i worker modulo di pdf.js e le fetch verso i file
- * dell'archivio; con un'origine "vera" tutto funziona come sul web.
+ * In production the interface is not loaded from file:// but from a protocol
+ * of its own (`app://quaderno/`). With file:// Chromium treats every file as an
+ * opaque origin and blocks pdf.js module workers and fetches to the vault's
+ * files; with a "real" origin everything works as on the web.
  */
 const APP_SCHEME = 'app'
 
@@ -55,111 +55,111 @@ const MIME: Record<string, string> = {
 async function serveFile(file: string, extraHeaders: Record<string, string> = {}): Promise<Response> {
   try {
     const res = await net.fetch(pathToFileURL(file).toString())
-    if (!res.ok) return new Response('Non trovato', { status: 404 })
+    if (!res.ok) return new Response('Not found', { status: 404 })
     const headers = new Headers(extraHeaders)
     headers.set('Content-Type', MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream')
     return new Response(res.body, { status: 200, headers })
   } catch {
-    return new Response('Non trovato', { status: 404 })
+    return new Response('Not found', { status: 404 })
   }
 }
 
-// --- Avvio -----------------------------------------------------------------------
+// --- Startup ---------------------------------------------------------------------
 
 let windows: WindowManager | null = null
 
 const IS_MAC = process.platform === 'darwin'
 
 /**
- * Su Mac le scorciatoie di modifica (⌘C, ⌘V, ⌘Z…) passano dal menu
- * dell'applicazione: senza menu non funzionerebbero nei campi di testo.
+ * On Mac the editing shortcuts (⌘C, ⌘V, ⌘Z…) go through the application
+ * menu: without a menu they would not work in text fields.
  */
 function macMenu(): Menu {
   return Menu.buildFromTemplate([
     {
       label: 'Quaderno',
       submenu: [
-        { role: 'about', label: 'Informazioni su Quaderno' },
+        { role: 'about', label: 'About Quaderno' },
         { type: 'separator' },
-        { role: 'services', label: 'Servizi' },
+        { role: 'services', label: 'Services' },
         { type: 'separator' },
-        { role: 'hide', label: 'Nascondi Quaderno' },
-        { role: 'hideOthers', label: 'Nascondi altre' },
-        { role: 'unhide', label: 'Mostra tutte' },
+        { role: 'hide', label: 'Hide Quaderno' },
+        { role: 'hideOthers', label: 'Hide Others' },
+        { role: 'unhide', label: 'Show All' },
         { type: 'separator' },
-        { role: 'quit', label: 'Esci da Quaderno' }
+        { role: 'quit', label: 'Quit Quaderno' }
       ]
     },
     {
       label: 'File',
       submenu: [
-        // Le scorciatoie le gestisce la finestra: qui si mostrano e basta.
-        { label: 'Nuova scheda', accelerator: 'Cmd+T', registerAccelerator: false, click: () => windows?.command('newTab') },
+        // The window handles the shortcuts: here they are only shown.
+        { label: 'New Tab', accelerator: 'Cmd+T', registerAccelerator: false, click: () => windows?.command('newTab') },
         {
-          label: 'Nuova finestra',
+          label: 'New Window',
           accelerator: 'Shift+Cmd+N',
           registerAccelerator: false,
           click: () => windows?.command('newWindow')
         },
         {
-          label: 'Riapri la scheda chiusa',
+          label: 'Reopen Closed Tab',
           accelerator: 'Shift+Cmd+T',
           registerAccelerator: false,
           click: () => windows?.command('reopenTab')
         },
         { type: 'separator' },
-        { label: 'Chiudi scheda', accelerator: 'Cmd+W', registerAccelerator: false, click: () => windows?.command('closeTab') }
+        { label: 'Close Tab', accelerator: 'Cmd+W', registerAccelerator: false, click: () => windows?.command('closeTab') }
       ]
     },
     {
-      label: 'Modifica',
+      label: 'Edit',
       submenu: [
-        { role: 'undo', label: 'Annulla' },
-        { role: 'redo', label: 'Ripeti' },
+        { role: 'undo', label: 'Undo' },
+        { role: 'redo', label: 'Redo' },
         { type: 'separator' },
-        { role: 'cut', label: 'Taglia' },
-        { role: 'copy', label: 'Copia' },
-        { role: 'paste', label: 'Incolla' },
-        { role: 'pasteAndMatchStyle', label: 'Incolla e adatta lo stile' },
-        { role: 'delete', label: 'Elimina' },
-        { role: 'selectAll', label: 'Seleziona tutto' }
+        { role: 'cut', label: 'Cut' },
+        { role: 'copy', label: 'Copy' },
+        { role: 'paste', label: 'Paste' },
+        { role: 'pasteAndMatchStyle', label: 'Paste and Match Style' },
+        { role: 'delete', label: 'Delete' },
+        { role: 'selectAll', label: 'Select All' }
       ]
     },
     {
-      label: 'Vista',
+      label: 'View',
       submenu: [
-        { role: 'togglefullscreen', label: 'Schermo intero' },
+        { role: 'togglefullscreen', label: 'Enter Full Screen' },
         { type: 'separator' },
-        { role: 'toggleDevTools', label: 'Strumenti per sviluppatori' }
+        { role: 'toggleDevTools', label: 'Developer Tools' }
       ]
     },
     {
-      label: 'Finestra',
+      label: 'Window',
       role: 'window',
       submenu: [
-        { role: 'minimize', label: 'Contrai' },
-        { role: 'zoom', label: 'Ingrandisci' },
+        { role: 'minimize', label: 'Minimize' },
+        { role: 'zoom', label: 'Zoom' },
         { type: 'separator' },
         {
-          label: 'Scheda successiva',
+          label: 'Next Tab',
           accelerator: 'Ctrl+Tab',
           registerAccelerator: false,
           click: () => windows?.command('nextTab')
         },
         {
-          label: 'Scheda precedente',
+          label: 'Previous Tab',
           accelerator: 'Ctrl+Shift+Tab',
           registerAccelerator: false,
           click: () => windows?.command('prevTab')
         },
         { type: 'separator' },
-        { role: 'front', label: 'Porta tutto in primo piano' }
+        { role: 'front', label: 'Bring All to Front' }
       ]
     }
   ])
 }
 
-/** Chiede alla finestra usata per ultima di prendere i PDF in attesa (o ne apre una, su Mac). */
+/** Asks the last used window to take the pending PDFs (or opens one, on Mac). */
 function deliverPendingFiles(): void {
   if (!app.isReady() || !windows) return
   const win = windows.focused()
@@ -172,7 +172,7 @@ function deliverPendingFiles(): void {
   }
 }
 
-/** PDF passati sulla riga di comando (doppio clic o "Apri con" da Esplora risorse). */
+/** PDFs passed on the command line (double click or "Open with" from File Explorer). */
 function pdfArgs(argv: string[]): string[] {
   return argv.filter((a) => /\.pdf$/i.test(a) && fs.existsSync(a))
 }
@@ -180,12 +180,12 @@ function pdfArgs(argv: string[]): string[] {
 let pendingOpen: string[] = pdfArgs(process.argv.slice(1))
 
 /**
- * Cartella del quaderno. Se quella scelta non c'è (Google Drive non ancora
- * partito, disco esterno staccato) non se ne apre un'altra al suo posto: si
- * aspetta qualche secondo e poi si chiede cosa fare. null = uscire.
+ * Folder of the notebook. If the chosen one is missing (Google Drive not
+ * started yet, external disk unplugged) no other folder is opened in its
+ * place: wait a few seconds, then ask what to do. null = quit.
  */
 async function openVaultPath(): Promise<string | null> {
-  // Google Drive e simili collegano la loro cartella qualche secondo dopo l'accesso al computer.
+  // Google Drive and similar services mount their folder a few seconds after signing in to the computer.
   for (let i = 0; i < 8 && resolveVaultPath().missing; i++) await new Promise((r) => setTimeout(r, 1000))
   for (;;) {
     const { path: root, missing } = resolveVaultPath()
@@ -193,9 +193,9 @@ async function openVaultPath(): Promise<string | null> {
     const { response } = await dialog.showMessageBox({
       type: 'warning',
       title: 'Quaderno',
-      message: 'Non trovo la cartella del quaderno',
-      detail: `${root}\n\nSe è in Google Drive (o in un altro servizio cloud), controlla che sia aperto e collegato, poi riprova.`,
-      buttons: ['Riprova', "Scegli un'altra cartella…", 'Esci'],
+      message: "Can't find the notebook folder",
+      detail: `${root}\n\nIf it is in Google Drive (or another cloud service), make sure it is running and connected, then try again.`,
+      buttons: ['Try Again', 'Choose Another Folder…', 'Quit'],
       defaultId: 0,
       cancelId: 2,
       noLink: true
@@ -203,8 +203,8 @@ async function openVaultPath(): Promise<string | null> {
     if (response === 2) return null
     if (response === 1) {
       const res = await dialog.showOpenDialog({
-        title: 'Scegli la cartella del quaderno',
-        buttonLabel: 'Usa questa cartella',
+        title: 'Choose the notebook folder',
+        buttonLabel: 'Use This Folder',
         properties: ['openDirectory', 'createDirectory']
       })
       if (!res.canceled && res.filePaths[0]) writeConfig({ ...readConfig(), vaultPath: res.filePaths[0] })
@@ -212,7 +212,7 @@ async function openVaultPath(): Promise<string | null> {
   }
 }
 
-/** Carica l'interfaccia in una finestra. */
+/** Loads the interface in a window. */
 function loadPage(win: BrowserWindow): void {
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else void win.loadURL(`${APP_SCHEME}://quaderno/index.html`)
@@ -229,8 +229,8 @@ if (!app.requestSingleInstanceLock()) {
     deliverPendingFiles()
   })
 
-  // Su Mac i file aperti dal Finder ("Apri con", doppio clic, trascinati sull'icona
-  // nel Dock) arrivano con questo evento, anche prima che l'app sia pronta.
+  // On Mac files opened from Finder ("Open With", double click, dropped on the
+  // Dock icon) arrive with this event, even before the app is ready.
   app.on('open-file', (event, filePath) => {
     event.preventDefault()
     if (!/\.pdf$/i.test(filePath)) return
@@ -244,7 +244,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(IS_MAC ? macMenu() : null)
-    // Necessario perché Windows mostri le notifiche (fine del Pomodoro, tempo scaduto).
+    // Needed for Windows to show notifications (end of a Pomodoro, time is up).
     if (process.platform === 'win32') app.setAppUserModelId('it.quaderno.app')
 
     const root = await openVaultPath()
@@ -259,14 +259,14 @@ if (!app.requestSingleInstanceLock()) {
     protocol.handle(APP_SCHEME, (req) => {
       const { pathname } = new URL(req.url)
       const file = path.normalize(path.join(rendererDir, decodeURIComponent(pathname)))
-      if (!file.startsWith(rendererDir)) return new Response('Vietato', { status: 403 })
+      if (!file.startsWith(rendererDir)) return new Response('Forbidden', { status: 403 })
       return serveFile(file)
     })
 
     protocol.handle(ASSET_SCHEME, async (req) => {
       const id = decodeURIComponent(new URL(req.url).pathname.replace(/^\/+/, ''))
       const file = await vault.waitForAsset(id)
-      if (!file) return new Response('Non trovato', { status: 404 })
+      if (!file) return new Response('Not found', { status: 404 })
       return serveFile(file, { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'max-age=31536000, immutable' })
     })
 
@@ -278,17 +278,17 @@ if (!app.requestSingleInstanceLock()) {
       return files
     })
     windows.restore()
-    // Modifiche arrivate da un altro computer attraverso Google Drive & co.
+    // Changes coming from another computer through Google Drive & co.
     const stopSync = startSync(vault, windows)
 
-    // "Apri con → Quaderno" deve puntare a dove l'app si trova adesso (con calma, dopo l'avvio).
-    setTimeout(() => void registerPdfAssociation().catch((err) => console.error('Associazione dei PDF', err)), 3000)
+    // "Open with → Quaderno" must point to where the app is now (calmly, after startup).
+    setTimeout(() => void registerPdfAssociation().catch((err) => console.error('PDF association', err)), 3000)
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) windows?.restore()
     })
 
-    // Uscendo: sessione delle finestre e scritture in attesa.
+    // When quitting: window session and pending writes.
     let flushed = false
     app.on('will-quit', (event) => {
       windows?.saveSessionNow()

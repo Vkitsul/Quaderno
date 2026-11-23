@@ -5,9 +5,9 @@ import { toast } from '@/store/ui'
 import { storage } from './storage'
 
 /**
- * Esportazione delle note: Markdown (con formule `$…$` e `$$…$$`, compatibile
- * con Obsidian, Typora, VS Code) e stampa / PDF tramite la finestra di stampa
- * del sistema.
+ * Exporting notes: Markdown (with `$…$` and `$$…$$` formulas, compatible with
+ * Obsidian, Typora, VS Code) and print / PDF through the system print
+ * dialog.
  */
 
 type Mark = NonNullable<DocJSON['marks']>[number]
@@ -64,7 +64,7 @@ class Serializer {
   private images = new Map<string, string>()
 
   async prepare(doc: DocJSON): Promise<void> {
-    // Le immagini si incorporano nel file, così il Markdown resta autonomo.
+    // Images are embedded in the file, so the Markdown stays self-contained.
     const ids = new Set<string>()
     const walk = (n: DocJSON): void => {
       if (n.type === 'image' && n.attrs?.assetId) ids.add(String(n.attrs.assetId))
@@ -76,7 +76,7 @@ class Serializer {
         const res = await fetch(await storage.assetUrl(id))
         this.images.set(id, await blobToDataUrl(await res.blob()))
       } catch {
-        // Immagine mancante: resta solo il testo alternativo.
+        // Missing image: only the alternative text remains.
       }
     }
   }
@@ -197,13 +197,13 @@ function download(name: string, data: Blob): void {
 }
 
 export function safeFileName(name: string): string {
-  return name.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 120) || 'nota'
+  return name.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 120) || 'note'
 }
 
 export async function exportMarkdown(page: PageMeta): Promise<void> {
   const content = await loadContent(page.id)
   if (!content.doc) {
-    toast('La pagina è vuota.', 'info')
+    toast('The page is empty.', 'info')
     return
   }
   const title = pageTitle(page)
@@ -211,10 +211,10 @@ export async function exportMarkdown(page: PageMeta): Promise<void> {
   download(`${safeFileName(title)}.md`, new Blob([md], { type: 'text/markdown;charset=utf-8' }))
 }
 
-/** Apre la finestra di stampa per la pagina (da lì si può anche salvare in PDF). */
+/** Opens the print dialog for the page (from there it can also be saved as PDF). */
 export function printPage(page: PageMeta): void {
   const ws = useWorkspace.getState()
   if (ws.activeId !== page.id) ws.openPage(page.id)
-  // Si lascia il tempo di disegnare la pagina e le formule prima di stampare.
+  // Leave time to draw the page and the formulas before printing.
   setTimeout(() => window.print(), ws.activeId === page.id ? 50 : 700)
 }

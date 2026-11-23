@@ -1,8 +1,8 @@
 import katex from 'katex'
 
 /**
- * Macro sempre disponibili, comode per gli insiemi numerici che negli appunti
- * di analisi e algebra compaiono in ogni pagina.
+ * Macros always available, handy for the number sets that appear on every
+ * page of calculus and algebra notes.
  */
 const MACROS: Record<string, string> = {
   '\\R': '\\mathbb{R}',
@@ -21,7 +21,7 @@ export interface RenderResult {
   error?: string
 }
 
-/** Disegna la formula dentro `el`. Gli errori di sintassi non lanciano eccezioni. */
+/** Draws the formula inside `el`. Syntax errors do not throw. */
 export function renderMath(el: HTMLElement, latex: string, display: boolean): RenderResult {
   const src = latex.trim()
   if (!src) {
@@ -39,7 +39,7 @@ export function renderMath(el: HTMLElement, latex: string, display: boolean): Re
     })
     return { ok: true }
   } catch (err) {
-    // Con un errore si mostra comunque la formula, con la parte sbagliata in rosso.
+    // On error the formula is shown anyway, with the wrong part in red.
     katex.render(src, el, {
       displayMode: display,
       throwOnError: false,
@@ -61,7 +61,7 @@ export function renderMathToString(latex: string, display: boolean): string {
   })
 }
 
-/** Estrae il sorgente TeX da HTML già reso (KaTeX o MathML con annotazione). */
+/** Extracts the TeX source from already rendered HTML (KaTeX or MathML with annotation). */
 export function texFromRenderedMath(el: Element): string | null {
   const ann = el.querySelector('annotation[encoding="application/x-tex"]')
   let tex = ann?.textContent?.trim()
@@ -70,7 +70,7 @@ export function texFromRenderedMath(el: Element): string | null {
     tex = alt?.trim()
   }
   if (!tex) return null
-  // Wikipedia avvolge tutto in {\displaystyle ...}: non serve.
+  // Wikipedia wraps everything in {\displaystyle ...}: not needed.
   const m = /^\{\\displaystyle\s*([\s\S]*)\}$/.exec(tex)
   return (m ? m[1] : tex).trim()
 }

@@ -34,9 +34,9 @@ export function PageIcon({ page, size = 16 }: { page: IconPage | undefined; size
 }
 
 export const KIND_LABEL: Record<PageKind, string> = {
-  note: 'Nota',
+  note: 'Note',
   pdf: 'PDF',
-  canvas: 'Lavagna',
-  subject: 'Materia',
-  folder: 'Cartella'
+  canvas: 'Canvas',
+  subject: 'Subject',
+  folder: 'Folder'
 }

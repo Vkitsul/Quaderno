@@ -3,11 +3,11 @@ import { acquirePdf, releasePdf } from './pdfjs'
 import { useWorkspace } from '@/store/workspace'
 
 /**
- * Testo dei PDF per la ricerca rapida.
+ * PDF text for quick search.
  *
- * Il testo di ogni PDF si estrae una volta sola, in sottofondo e un documento
- * alla volta, e si salva a parte (una pagina del PDF per blocco, separate da
- * "\f"): così Ctrl+K trova anche le frasi delle dispense e sa a che pagina sono.
+ * The text of each PDF is extracted only once, in the background and one
+ * document at a time, and saved separately (one PDF page per chunk, separated
+ * by "\f"): so Ctrl+K also finds sentences in lecture notes and knows which page they are on.
  */
 
 const MAX_PAGES = 800
@@ -45,7 +45,7 @@ async function extract(assetId: string): Promise<string> {
       total += text.length
       page.cleanup()
       if (total > MAX_CHARS) break
-      // Ogni tanto si lascia respirare l'interfaccia.
+      // Let the interface breathe every now and then.
       if (n % 8 === 0) await new Promise((r) => setTimeout(r, 30))
     }
     return parts.join('\f')
@@ -62,14 +62,14 @@ async function run(): Promise<void> {
     while (queue.length) {
       const { pageId, assetId } = queue.shift()!
       if (t[pageId] !== undefined) continue
-      // Lo stesso file già letto per un'altra pagina (per esempio una copia).
+      // The same file already read for another page (for example a copy).
       const pages = useWorkspace.getState().pages
       const twin = Object.values(pages).find((p) => p.id !== pageId && p.assetId === assetId && t[p.id] !== undefined)
       let text: string
       try {
         text = twin ? t[twin.id] : await extract(assetId)
       } catch (err) {
-        console.warn('Testo del PDF non estratto', err)
+        console.warn('PDF text not extracted', err)
         text = ''
       }
       t[pageId] = text
@@ -85,7 +85,7 @@ export function queuePdfIndex(pageId: string, assetId: string): void {
   void run()
 }
 
-/** All'avvio: si estrae il testo dei PDF che non lo hanno ancora. */
+/** At startup: extract the text of the PDFs that do not have it yet. */
 export async function indexMissingPdfs(): Promise<void> {
   const t = await loadPdfTexts()
   for (const p of Object.values(useWorkspace.getState().pages)) {
@@ -93,7 +93,7 @@ export async function indexMissingPdfs(): Promise<void> {
   }
 }
 
-/** Testo estratto (o tolto) in un'altra finestra. */
+/** Text extracted (or removed) in another window. */
 export function receivePdfText(pageId: string, text: string | null): void {
   if (!texts) return
   if (text === null) delete texts[pageId]
@@ -105,7 +105,7 @@ export function forgetPdfText(pageId: string): void {
   void storage.deletePdfText(pageId).catch(() => undefined)
 }
 
-/** Numero di pagina del PDF che contiene il carattere `index` del testo estratto. */
+/** Number of the PDF page that contains character `index` of the extracted text. */
 export function pdfPageAt(text: string, index: number): number {
   let page = 1
   for (let i = text.indexOf('\f'); i >= 0 && i < index; i = text.indexOf('\f', i + 1)) page++

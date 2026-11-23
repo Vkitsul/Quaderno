@@ -6,13 +6,13 @@ import { markdownToHtml } from './markdown'
 import { isImage, isPdf, stripExtension } from './files'
 
 /**
- * Importazione di file Markdown e di un'intera cartella esportata da Notion
- * ("Esporta tutto il contenuto" → Markdown e CSV).
+ * Import of Markdown files and of a whole folder exported from Notion
+ * ("Export all workspace content" → Markdown & CSV).
  *
- * L'esportazione di Notion mette ogni pagina in un file "Titolo <id>.md" e le
- * sue sottopagine e immagini in una cartella con lo stesso nome: si ricostruisce
- * lo stesso albero, si caricano le immagini nell'archivio e le tabelle CSV
- * (i database) diventano tabelle dentro una nota.
+ * Notion's export puts each page in a "Title <id>.md" file and its subpages
+ * and images in a folder with the same name: the same tree is rebuilt, the
+ * images are uploaded to the vault and the CSV tables (the databases) become
+ * tables inside a note.
  */
 
 export interface ImportReport {
@@ -25,7 +25,7 @@ export interface ImportReport {
 const NOTION_ID = /\s+[0-9a-f]{32}$|\s+[0-9a-f]{20,}$/i
 
 function cleanName(name: string): string {
-  return stripExtension(name).replace(NOTION_ID, '').trim() || 'Senza titolo'
+  return stripExtension(name).replace(NOTION_ID, '').trim() || 'Untitled'
 }
 
 function dirname(p: string): string {
@@ -57,7 +57,7 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-/** CSV con campi fra virgolette (come lo scrive Notion). */
+/** CSV with quoted fields (as Notion writes it). */
 function parseCsv(text: string): string[][] {
   const rows: string[][] = []
   let row: string[] = []
@@ -108,21 +108,21 @@ export async function importFiles(files: File[], parentId: string | null, onProg
   const csvFiles = files.filter((f) => /\.csv$/i.test(f.name) && !/_all\.csv$/i.test(f.name))
   const pdfFiles = files.filter(isPdf)
 
-  // La radice comune (la cartella scelta) non diventa una pagina.
+  // The common root (the chosen folder) does not become a page.
   const allDirs = files.map((f) => dirname(filePath(f)))
   const rootDir = allDirs.reduce((acc, d) => {
     while (acc && !(d === acc || d.startsWith(`${acc}/`))) acc = dirname(acc)
     return acc
   }, allDirs[0] ?? '')
 
-  /** Cartella → pagina che la rappresenta (la nota con lo stesso nome, o una creata apposta). */
+  /** Folder → page that represents it (the note with the same name, or one created on purpose). */
   const pageForDir = new Map<string, string | null>([[rootDir, parentId]])
   const pageForMd = new Map<string, PageMeta>()
 
   const ensureDir = (dir: string): string | null => {
     if (pageForDir.has(dir)) return pageForDir.get(dir)!
     const parent = ensureDir(dirname(dir) === dir ? rootDir : dirname(dir))
-    // Se esiste "Cartella.md" accanto alla cartella, è quella la pagina madre.
+    // If "Folder.md" exists next to the folder, that is the parent page.
     const twin = mdFiles.find((f) => stripExtension(filePath(f)) === dir)
     if (twin) {
       const p = pageForMd.get(filePath(twin)) ?? createMdPage(twin, parent)
@@ -143,7 +143,7 @@ export async function importFiles(files: File[], parentId: string | null, onProg
     return page
   }
 
-  // Prima si creano tutte le pagine (i genitori prima dei figli), poi i contenuti.
+  // First all pages are created (parents before children), then the contents.
   const sortedMd = [...mdFiles].sort((a, b) => filePath(a).split('/').length - filePath(b).split('/').length || filePath(a).localeCompare(filePath(b)))
   for (const f of sortedMd) {
     if (pageForMd.has(filePath(f))) continue
@@ -166,17 +166,17 @@ export async function importFiles(files: File[], parentId: string | null, onProg
   let n = 0
   for (const f of sortedMd) {
     n++
-    onProgress?.(`Importo ${cleanName(f.name)} (${n}/${sortedMd.length})…`)
+    onProgress?.(`Importing ${cleanName(f.name)} (${n}/${sortedMd.length})…`)
     const page = pageForMd.get(filePath(f))!
     const dir = dirname(filePath(f))
     let md = await f.text()
-    // Il titolo in cima al file è già il titolo della pagina.
+    // The title at the top of the file is already the page title.
     const h1 = /^\s*#\s+(.+)\n/.exec(md)
     if (h1) {
       ws.updatePage(page.id, { title: h1[1].trim() })
       md = md.slice(h1[0].length)
     }
-    // Immagini locali: si caricano nell'archivio.
+    // Local images: uploaded to the vault.
     const imageRefs = [...md.matchAll(/!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)].map((m) => m[1])
     for (const ref of imageRefs) {
       if (/^(https?:|data:)/i.test(ref)) continue
@@ -186,7 +186,7 @@ export async function importFiles(files: File[], parentId: string | null, onProg
         report.skipped++
       }
     }
-    // I collegamenti ad altri file .md dell'esportazione diventano testo semplice.
+    // Links to other .md files of the export become plain text.
     md = md.replace(/(?<!!)\[([^\]]+)\]\(([^)\s]+\.md)\)/gi, '$1')
     const html = markdownToHtml(md, (src) => {
       if (/^(https?:|data:)/i.test(src)) return null
@@ -212,7 +212,7 @@ export async function importFiles(files: File[], parentId: string | null, onProg
   }
 
   for (const f of pdfFiles) {
-    onProgress?.(`Importo ${f.name}…`)
+    onProgress?.(`Importing ${f.name}…`)
     const parent = ensureDir(dirname(filePath(f)))
     const meta = await storage.putAsset(f, f.name)
     ws.createPage('pdf', parent, { title: stripExtension(f.name), assetId: meta.id })

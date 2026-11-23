@@ -1,4 +1,4 @@
-/** Apre la finestra di scelta dei file e restituisce quelli scelti (vuoto se si annulla). */
+/** Opens the file picker and returns the chosen files (empty if cancelled). */
 export function pickFiles(accept: string, multiple = true): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement('input')
@@ -20,7 +20,7 @@ export function pickFiles(accept: string, multiple = true): Promise<File[]> {
   })
 }
 
-/** Come `pickFiles`, ma per un'intera cartella (con i percorsi relativi). */
+/** Like `pickFiles`, but for a whole folder (with relative paths). */
 export function pickFolder(): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement('input')

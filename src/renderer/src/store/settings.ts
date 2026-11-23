@@ -2,22 +2,22 @@ import { create } from 'zustand'
 import { storage } from '@/lib/storage'
 
 /**
- * Preferenze dell'utente, salvate fuori dal quaderno (valgono per questo
- * computer, non per la cartella dei dati).
+ * User preferences, saved outside the notebook (they apply to this computer,
+ * not to the data folder).
  */
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
 export interface PdfView {
-  /** 0 = colori originali, 1 = completamente invertiti (sfondo nero, testo bianco). */
+  /** 0 = original colors, 1 = fully inverted (black background, white text). */
   invert: number
-  /** Luminosità del PDF: 1 = invariata. */
+  /** PDF brightness: 1 = unchanged. */
   brightness: number
-  /** Contrasto: 1 = invariato. */
+  /** Contrast: 1 = unchanged. */
   contrast: number
-  /** Tonalità calda (filtro seppia) per leggere la sera: 0..1. */
+  /** Warm tone (sepia filter) for reading in the evening: 0..1. */
   warmth: number
-  /** Quando i colori sono invertiti, ruota le tinte per far tornare le immagini a colori naturali. */
+  /** When colors are inverted, rotates the hues so images get back their natural colors. */
   keepHues: boolean
 }
 
@@ -26,7 +26,7 @@ export interface Settings {
   sidebarOpen: boolean
   sidebarWidth: number
   pdf: PdfView
-  /** Larghezza del pannello note accanto al PDF, in pixel. */
+  /** Width of the notes panel next to the PDF, in pixels. */
   pdfNotesWidth: number
   pdfNotesOpen: boolean
   pdfSidebarOpen: boolean
@@ -59,13 +59,13 @@ interface SettingsState extends Settings {
   load(): Promise<void>
   set(patch: Partial<Settings>): void
   setPdf(patch: Partial<PdfView>): void
-  /** Preferenze cambiate in un'altra finestra. */
+  /** Preferences changed in another window. */
   receive(saved: Record<string, unknown>): void
 }
 
 /**
- * Disposizione della finestra: ognuna ha la sua (si può chiudere la barra
- * laterale in una e tenerla nell'altra). Il resto vale per tutte le finestre.
+ * Window layout: each window has its own (the sidebar can be closed in one
+ * and kept in the other). Everything else applies to all windows.
  */
 const PER_WINDOW: (keyof Settings)[] = ['sidebarOpen', 'sidebarWidth', 'pdfNotesOpen', 'pdfNotesWidth', 'pdfSidebarOpen']
 
@@ -106,13 +106,13 @@ export const useSettings = create<SettingsState>((set) => ({
   }
 }))
 
-/** Filtro CSS applicato alle pagine del PDF. */
+/** CSS filter applied to the PDF pages. */
 export function pdfFilter(v: PdfView): string {
   const parts: string[] = []
   if (v.invert > 0) {
     parts.push(`invert(${v.invert.toFixed(3)})`)
-    // Ruotare le tinte di 180° dopo l'inversione riporta rosso, verde e blu
-    // vicino all'originale: il testo diventa chiaro ma le figure non sembrano negativi.
+    // Rotating the hues by 180° after inverting brings red, green and blue back
+    // close to the original: the text turns light but figures do not look like negatives.
     if (v.keepHues && v.invert >= 0.5) parts.push('hue-rotate(180deg)')
   }
   if (v.warmth > 0) parts.push(`sepia(${(v.warmth * 0.9).toFixed(3)})`)

@@ -3,8 +3,8 @@ import { CHANNELS, type QuadernoApi } from '@shared/ipc'
 import type { AssetMeta, SyncMessage } from '@shared/types'
 
 /**
- * Ponte fra renderer e main: il renderer vede solo queste funzioni, mai
- * `ipcRenderer` grezzo né Node.
+ * Bridge between renderer and main: the renderer only sees these functions,
+ * never raw `ipcRenderer` or Node.
  */
 function subscribe<T>(channel: string, handler: (payload: T) => void): () => void {
   const listener = (_e: unknown, payload: T): void => handler(payload)

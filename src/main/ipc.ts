@@ -11,8 +11,8 @@ import { readConfig, writeConfig } from './config'
 const settingsFile = (): string => path.join(app.getPath('userData'), 'settings.json')
 
 /**
- * Canali tra le finestre e l'archivio. Ogni scrittura fatta da una finestra
- * viene annunciata alle altre, che aggiornano ciò che mostrano.
+ * Channels between the windows and the vault. Every write made by a window
+ * is announced to the others, which update what they show.
  */
 export function registerIpc(vault: Vault, windows: WindowManager, takePendingFiles: () => string[]): void {
   ipcMain.handle(CHANNELS.vaultInfo, () => ({ path: vault.root, kind: 'disk' }))
@@ -92,8 +92,8 @@ export function registerIpc(vault: Vault, windows: WindowManager, takePendingFil
   ipcMain.handle(CHANNELS.chooseVault, async (e) => {
     const win = windows.fromSender(e.sender)
     const options: Electron.OpenDialogOptions = {
-      title: 'Scegli la cartella del quaderno',
-      buttonLabel: 'Usa questa cartella',
+      title: 'Choose the notebook folder',
+      buttonLabel: 'Use This Folder',
       defaultPath: vault.root,
       properties: ['openDirectory', 'createDirectory']
     }
@@ -101,24 +101,24 @@ export function registerIpc(vault: Vault, windows: WindowManager, takePendingFil
     const target = res.filePaths[0]
     if (res.canceled || !target || path.resolve(target) === path.resolve(vault.root)) return null
     if (path.resolve(target).startsWith(path.resolve(vault.root) + path.sep)) {
-      throw new Error('La nuova cartella non può stare dentro quella attuale.')
+      throw new Error('The new folder cannot be inside the current one.')
     }
     await vault.flush()
     const existing = ['quaderno.json', 'index.json'].some((f) => existsSync(path.join(target, f)))
-    // La cartella vecchia resta com'è: si copia, non si sposta, così nulla va perso.
+    // The old folder stays as it is: copied, not moved, so nothing is lost.
     if (!existing) await fs.cp(vault.root, target, { recursive: true, force: false, errorOnExist: false })
     writeConfig({ ...readConfig(), vaultPath: target })
     return { path: target, existing }
   })
 
-  // I PDF da aprire vengono prima copiati nell'archivio; al renderer basta l'identificatore.
+  // PDFs to open are first copied into the vault; the renderer only needs the id.
   ipcMain.handle(CHANNELS.takeOpenFiles, async () => {
     const out = []
     for (const file of takePendingFiles()) {
       try {
         out.push(await vault.importFile(file, 'application/pdf'))
       } catch (err) {
-        console.error('Impossibile aprire', file, err)
+        console.error('Cannot open', file, err)
       }
     }
     return out

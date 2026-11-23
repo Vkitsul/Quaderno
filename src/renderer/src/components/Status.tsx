@@ -6,11 +6,11 @@ import { useWorkspace } from '@/store/workspace'
 import { Menu } from './Popover'
 
 /**
- * Bollini di avanzamento: "Da fare", "Da finire", "Fatto".
+ * Progress statuses: "To do", "In progress", "Done".
  *
- * - StatusCheck: la spunta della lista (fatto sì / no);
- * - StatusPill: l'etichetta colorata, con il menu per scegliere lo stato;
- * - StatusDot: il pallino discreto della barra laterale.
+ * - StatusCheck: the list checkbox (done yes / no);
+ * - StatusPill: the colored label, with the menu to choose the status;
+ * - StatusDot: the discreet dot in the sidebar.
  */
 
 export function StatusDot({ status, title }: { status: StudyStatus | null | undefined; title?: string }) {
@@ -25,7 +25,7 @@ export function StatusCheck({ page, size = 18 }: { page: PageMeta; size?: number
       type="button"
       className={`status-check is-${page.status ?? 'none'}`}
       style={{ width: size, height: size }}
-      title={done ? 'Segna come da fare' : 'Segna come fatto'}
+      title={done ? 'Mark as to do' : 'Mark as done'}
       onClick={(e) => {
         e.stopPropagation()
         useWorkspace.getState().setStatus(page.id, done ? 'todo' : 'done')
@@ -52,7 +52,7 @@ export function StatusPill({ page, allowRemove = true }: { page: PageMeta; allow
         }}
       >
         <span className={`status-pill-dot is-${status ?? 'none'}`} />
-        {status ? STATUS_LABEL[status] : 'Aggiungi stato'}
+        {status ? STATUS_LABEL[status] : 'Add status'}
         <ChevronDown size={12} />
       </button>
       {open && ref.current && (
@@ -67,7 +67,7 @@ export function StatusPill({ page, allowRemove = true }: { page: PageMeta; allow
               onClick: () => useWorkspace.getState().setStatus(page.id, s)
             })),
             ...(allowRemove && status
-              ? [{ separator: true }, { label: 'Togli il bollino', onClick: () => useWorkspace.getState().setStatus(page.id, null) }]
+              ? [{ separator: true }, { label: 'Remove status', onClick: () => useWorkspace.getState().setStatus(page.id, null) }]
               : [])
           ]}
         />

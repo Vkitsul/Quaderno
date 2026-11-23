@@ -1,12 +1,12 @@
 import { Marked, type Tokens } from 'marked'
 
 /**
- * Markdown (con formule) → HTML che l'editor sa leggere.
+ * Markdown (with formulas) → HTML the editor can read.
  *
- * Serve in due casi: quando si incolla testo copiato da ChatGPT, Claude o da
- * un file .tex, e quando si importano file .md (per esempio l'esportazione di
- * Notion). Le formule fra `$…$`, `$$…$$`, `\(…\)`, `\[…\]` e gli ambienti
- * `\begin{align}…` diventano nodi formula veri invece di testo.
+ * Used in two cases: when pasting text copied from ChatGPT, Claude or a .tex
+ * file, and when importing .md files (for example Notion's export). Formulas
+ * between `$…$`, `$$…$$`, `\(…\)`, `\[…\]` and `\begin{align}…` environments
+ * become real formula nodes instead of text.
  */
 
 function escapeAttr(s: string): string {
@@ -63,8 +63,8 @@ const marked = new Marked({
         if (m) return { type: 'inlineMath', raw: m[0], text: m[1], display: true }
         m = /^\\\(([\s\S]+?)\\\)/.exec(src)
         if (m) return { type: 'inlineMath', raw: m[0], text: m[1], display: false }
-        // $…$: niente spazi subito dentro i dollari e nessuna cifra dopo quello
-        // di chiusura, così "costa $5 e $10" resta testo.
+        // $…$: no spaces right inside the dollars and no digit after the
+        // closing one, so "costs $5 and $10" stays text.
         m = /^\$(?!\s)((?:\\.|[^\\$\n])+?)(?<!\s)\$(?!\d)/.exec(src)
         if (m) return { type: 'inlineMath', raw: m[0], text: m[1], display: false }
         return undefined
@@ -77,11 +77,11 @@ const marked = new Marked({
   ]
 })
 
-/** Sistema l'HTML prodotto da marked per le strutture che l'editor rappresenta in modo diverso. */
+/** Fixes the HTML produced by marked for the structures the editor represents differently. */
 export function normalizeHtml(html: string, resolveSrc?: (src: string) => string | null): string {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
 
-  // Liste di cose da fare in stile GitHub: "- [ ] testo".
+  // GitHub-style task lists: "- [ ] text".
   for (const li of Array.from(doc.querySelectorAll('li'))) {
     const box = li.querySelector(':scope > input[type="checkbox"], :scope > p > input[type="checkbox"]')
     if (!box) continue
@@ -92,7 +92,7 @@ export function normalizeHtml(html: string, resolveSrc?: (src: string) => string
     li.parentElement?.setAttribute('data-type', 'taskList')
   }
 
-  // I riquadri esportati da Notion arrivano come <aside>.
+  // Callouts exported from Notion arrive as <aside>.
   for (const aside of Array.from(doc.querySelectorAll('aside'))) {
     const div = doc.createElement('div')
     div.setAttribute('data-type', 'callout')
@@ -112,7 +112,7 @@ export function normalizeHtml(html: string, resolveSrc?: (src: string) => string
       if (!src) continue
       const resolved = resolveSrc(src)
       if (resolved?.startsWith('asset:')) {
-        // Immagine già caricata nell'archivio: il nodo la ritrova dal suo identificatore.
+        // Image already uploaded to the vault: the node finds it by its identifier.
         img.setAttribute('data-asset-id', resolved.slice(6))
         img.removeAttribute('src')
       } else if (resolved) {
@@ -129,7 +129,7 @@ export function markdownToHtml(md: string, resolveSrc?: (src: string) => string 
   return normalizeHtml(html, resolveSrc)
 }
 
-/** C'è almeno una formula riconoscibile nel testo? */
+/** Is there at least one recognizable formula in the text? */
 export function hasMath(text: string): boolean {
   return (
     /\$\$[\s\S]+?\$\$/.test(text) ||
@@ -140,7 +140,7 @@ export function hasMath(text: string): boolean {
   )
 }
 
-/** Il testo sembra Markdown (titoli, elenchi, blocchi di codice, tabelle)? */
+/** Does the text look like Markdown (headings, lists, code blocks, tables)? */
 export function looksLikeMarkdown(text: string): boolean {
   if (!text.includes('\n')) return /\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\)/.test(text)
   return /^(#{1,6}\s|\s*[-*+]\s|\s*\d+[.)]\s|>\s|```|\|.+\||\s*- \[[ xX]\])/m.test(text)

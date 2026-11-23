@@ -34,7 +34,7 @@ function SaveIndicator() {
       {state === 'saving' && <Loader2 size={13} className="spin" />}
       {state === 'saved' && <Check size={13} />}
       {state === 'error' && <AlertTriangle size={13} />}
-      {state === 'saving' ? 'Salvataggio…' : state === 'saved' ? 'Salvato' : 'Errore di salvataggio'}
+      {state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : 'Save failed'}
     </span>
   )
 }
@@ -53,19 +53,19 @@ export function Topbar() {
       {!sidebarOpen && (
         <button
           className="icon-btn"
-          title={kbd('Apri la barra laterale (Ctrl+\\)')}
+          title={kbd('Open sidebar (Ctrl+\\)')}
           onClick={() => useSettings.getState().set({ sidebarOpen: true })}
         >
           <ChevronsRight size={17} />
         </button>
       )}
-      <button className="icon-btn" disabled={!canBack} title={`Indietro (${BACK_KEY})`} onClick={() => useWorkspace.getState().goBack()}>
+      <button className="icon-btn" disabled={!canBack} title={`Back (${BACK_KEY})`} onClick={() => useWorkspace.getState().goBack()}>
         <ArrowLeft size={16} />
       </button>
       <button
         className="icon-btn"
         disabled={!canForward}
-        title={`Avanti (${FORWARD_KEY})`}
+        title={`Forward (${FORWARD_KEY})`}
         onClick={() => useWorkspace.getState().goForward()}
       >
         <ArrowRight size={16} />
@@ -77,7 +77,7 @@ export function Topbar() {
             <span key={p.id} className="crumb-wrap">
               <button
                 className="crumb"
-                title={i === all.length - 1 ? 'Clicca per rinominare' : undefined}
+                title={i === all.length - 1 ? 'Click to rename' : undefined}
                 onClick={(e) => {
                   if (i === all.length - 1) setRename(e.currentTarget.getBoundingClientRect())
                   else openFromClick(e, p.id)
@@ -102,12 +102,12 @@ export function Topbar() {
           <>
             <button
               className={`icon-btn ${page.favorite ? 'is-fav' : ''}`}
-              title={page.favorite ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'}
+              title={page.favorite ? 'Remove from Favorites' : 'Add to Favorites'}
               onClick={() => useWorkspace.getState().updatePage(page.id, { favorite: !page.favorite })}
             >
               <Star size={16} fill={page.favorite ? 'currentColor' : 'none'} />
             </button>
-            <button className="icon-btn" title="Altre azioni" onClick={(e) => setMenu(e.currentTarget.getBoundingClientRect())}>
+            <button className="icon-btn" title="More actions" onClick={(e) => setMenu(e.currentTarget.getBoundingClientRect())}>
               <MoreHorizontal size={17} />
             </button>
           </>
@@ -124,7 +124,7 @@ export function Topbar() {
             ...(page.kind === 'note'
               ? [
                   {
-                    label: page.fullWidth ? 'Larghezza normale' : 'Larghezza piena',
+                    label: page.fullWidth ? 'Normal width' : 'Full width',
                     checked: Boolean(page.fullWidth),
                     onClick: () => useWorkspace.getState().updatePage(page.id, { fullWidth: !page.fullWidth })
                   },
@@ -139,7 +139,7 @@ export function Topbar() {
   )
 }
 
-/** Rinomina la pagina aperta: titolo e icona, direttamente dalla barra in alto. */
+/** Renames the open page: title and icon, straight from the top bar. */
 export function RenamePopover({ pageId, anchor, onClose }: { pageId: string; anchor: DOMRect; onClose(): void }) {
   const page = useWorkspace((s) => s.pages[pageId])
   const [value, setValue] = useState(page?.title ?? '')
@@ -152,7 +152,7 @@ export function RenamePopover({ pageId, anchor, onClose }: { pageId: string; anc
   return (
     <>
       <Popover anchor={anchor} onClose={commit} className="rename-popover">
-        <button className="rename-icon" title="Cambia icona" onClick={(e) => setEmoji(e.currentTarget.getBoundingClientRect())}>
+        <button className="rename-icon" title="Change icon" onClick={(e) => setEmoji(e.currentTarget.getBoundingClientRect())}>
           <PageIcon page={page} size={18} />
         </button>
         <input

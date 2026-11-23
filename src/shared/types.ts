@@ -1,69 +1,69 @@
 /**
- * Modello dati condiviso fra processo main (archivio su disco) e renderer.
+ * Data model shared between the main process (vault on disk) and the renderer.
  *
- * Il quaderno è un albero di pagine. Ogni pagina ha dei metadati leggeri,
- * tenuti tutti insieme in un indice che si carica all'avvio, e un contenuto
- * che si legge solo quando la pagina viene aperta.
+ * The notebook is a tree of pages. Each page has light metadata, all kept
+ * together in an index loaded at startup, and a content that is read only
+ * when the page is opened.
  */
 
 export type PageKind = 'note' | 'canvas' | 'pdf' | 'subject' | 'folder'
 
-/** Bollino di avanzamento: da fare, da finire, fatto. */
+/** Progress status: to do, in progress, done. */
 export type StudyStatus = 'todo' | 'doing' | 'done'
 
-/** Le due cartelle fisse di ogni materia. */
+/** The two fixed folders of every subject. */
 export type FolderRole = 'theory' | 'exams'
 
 export interface PageMeta {
   id: string
   title: string
-  /** Emoji mostrata accanto al titolo; `null` usa l'icona del tipo di pagina. */
+  /** Emoji shown next to the title; `null` uses the page kind's icon. */
   icon: string | null
   kind: PageKind
   parentId: string | null
-  /** Ordine fra le pagine sorelle (valori frazionari, si inserisce nel mezzo). */
+  /** Order among sibling pages (fractional values, inserting in between). */
   order: number
   createdAt: number
   updatedAt: number
   favorite?: boolean
-  /** Le pagine eliminate restano nel cestino finché non lo si svuota. */
+  /** Deleted pages stay in the trash until it is emptied. */
   trashedAt?: number | null
-  /** Solo per le pagine PDF: il file nell'archivio. */
+  /** PDF pages only: the file in the vault. */
   assetId?: string
-  /** Pagina mostrata a tutta larghezza invece che in colonna. */
+  /** Page shown at full width instead of in a column. */
   fullWidth?: boolean
 
-  // --- Studio ---------------------------------------------------------------
-  /** Bollino di avanzamento (assente = della pagina non si tiene traccia). */
+  // --- Study ------------------------------------------------------------------
+  /** Progress status (missing = the page is not tracked). */
   status?: StudyStatus | null
-  /** Quando è cambiato l'ultima volta il bollino. */
+  /** When the status last changed. */
   statusAt?: number | null
-  /** Punteggio o voto annotato (per esempio "24/30" in una simulazione d'esame). */
+  /** Score or grade noted down (for example "24/30" in a mock exam). */
   score?: string
-  /** Minuti di studio registrati con il timer su questa pagina. */
+  /** Study minutes recorded with the timer on this page. */
   timeSpent?: number
-  /** Solo cartelle: TEORIA o ESAMI di una materia. */
+  /** Folders only: THEORY or EXAMS of a subject. */
   folderRole?: FolderRole | null
-  /** Solo materie: data dell'esame (AAAA-MM-GG). */
+  /** Subjects only: exam date (YYYY-MM-DD). */
   examDate?: string | null
-  /** Solo materie: colore distintivo. */
+  /** Subjects only: distinctive color. */
   color?: string | null
-  /** Solo materie: durata della simulazione d'esame, in minuti. */
+  /** Subjects only: length of the mock exam, in minutes. */
   examMinutes?: number
-  /** Solo PDF: file con la soluzione, da affiancare al testo. */
+  /** PDFs only: file with the solution, shown next to the text. */
   solutionAssetId?: string | null
   solutionName?: string | null
 }
 
-// --- Schede e finestre ---------------------------------------------------------
+// --- Tabs and windows ------------------------------------------------------------
 
-/** Modifiche all'indice delle pagine: si inviano solo le pagine toccate. */
+/** Changes to the page index: only the touched pages are sent. */
 export interface IndexPatch {
   upsert: PageMeta[]
   remove: string[]
 }
 
-/** Schede aperte in una finestra (null = Home). */
+/** Tabs open in a window (null = Home). */
 export interface TabsState {
   tabs: (string | null)[]
   active: number
@@ -75,14 +75,14 @@ export interface OpenOptions {
 }
 
 export interface NewWindowOptions extends TabsState {
-  /** Punto dello schermo dove far comparire la finestra (per esempio dove si è lasciata la scheda). */
+  /** Point of the screen where the window should appear (for example where the tab was dropped). */
   x?: number
   y?: number
 }
 
 /**
- * Messaggi che il processo principale manda alle finestre per tenerle allineate:
- * ogni modifica fatta in una finestra arriva subito anche alle altre.
+ * Messages the main process sends to the windows to keep them aligned:
+ * every change made in a window reaches the others right away.
  */
 export type SyncMessage =
   | { type: 'index'; patch: IndexPatch }
@@ -91,30 +91,30 @@ export type SyncMessage =
   | { type: 'settings'; settings: Record<string, unknown> }
   | { type: 'session'; session: StudySession }
   | { type: 'pdftext'; id: string; text: string | null }
-  /** Quale finestra ha aperta ciascuna pagina (pagina → finestra) e quali finestre esistono. */
+  /** Which window has each page open (page → window) and which windows exist. */
   | { type: 'owners'; owners: Record<string, number>; windows: number[] }
-  /** "Mostra questa pagina": era già aperta in una scheda di questa finestra. */
+  /** "Show this page": it was already open in a tab of this window. */
   | { type: 'activate'; pageId: string; opts?: OpenOptions }
-  /** Un'altra finestra prende la pagina: chiudi la scheda e conferma. */
+  /** Another window takes the page: close the tab and confirm. */
   | { type: 'release'; pageId: string; requestId: string }
-  /** Stato del timer di studio: è uno solo per tutte le finestre. */
+  /** State of the study timer: there is only one for all windows. */
   | { type: 'timer'; state: Record<string, unknown> }
-  /** Comando dal menu dell'app (Mac). */
+  /** Command from the app menu (Mac). */
   | { type: 'command'; command: AppCommand }
 
 export type AppCommand = 'newTab' | 'newWindow' | 'closeTab' | 'reopenTab' | 'nextTab' | 'prevTab'
 
-/** Ciò che una finestra appena aperta deve sapere. */
+/** What a newly opened window needs to know. */
 export interface WindowInit {
   id: number
-  /** Schede con cui partire (sessione precedente o scheda staccata), null = decide la finestra. */
+  /** Tabs to start with (previous session or detached tab), null = the window decides. */
   tabs: TabsState | null
   owners: Record<string, number>
   windows: number[]
   timer: Record<string, unknown> | null
 }
 
-/** Una sessione di studio registrata dal timer. */
+/** A study session recorded by the timer. */
 export interface StudySession {
   id: string
   pageId: string | null
@@ -124,7 +124,7 @@ export interface StudySession {
   minutes: number
 }
 
-/** JSON di un documento TipTap/ProseMirror. */
+/** JSON of a TipTap/ProseMirror document. */
 export interface DocJSON {
   type: string
   attrs?: Record<string, unknown>
@@ -133,7 +133,7 @@ export interface DocJSON {
   text?: string
 }
 
-// --- Lavagna -----------------------------------------------------------------
+// --- Canvas ------------------------------------------------------------------
 
 export type CanvasItemType = 'text' | 'image' | 'pdf' | 'math'
 
@@ -145,17 +145,17 @@ export interface CanvasItem {
   w: number
   h: number
   z: number
-  /** Testo ricco (per `text`). */
+  /** Rich text (for `text`). */
   doc?: DocJSON
-  /** Colore di sfondo della scheda di testo. */
+  /** Background color of the text card. */
   color?: string
-  /** File nell'archivio (per `image` e `pdf`). */
+  /** File in the vault (for `image` and `pdf`). */
   assetId?: string
-  /** Formula LaTeX (per `math`). */
+  /** LaTeX formula (for `math`). */
   latex?: string
-  /** Pagina mostrata (per `pdf`). */
+  /** Page shown (for `pdf`). */
   page?: number
-  /** Nome del file (per `pdf`). */
+  /** File name (for `pdf`). */
   name?: string
 }
 
@@ -168,7 +168,7 @@ export interface CanvasData {
 
 export type HighlightColor = 'yellow' | 'green' | 'blue' | 'pink' | 'orange'
 
-/** Rettangolo in frazioni della pagina (0..1): resta valido a ogni zoom. */
+/** Rectangle in fractions of the page (0..1): stays valid at any zoom. */
 export interface NormRect {
   x: number
   y: number
@@ -190,20 +190,20 @@ export interface PdfState {
   highlights: Highlight[]
   lastPage?: number
   scaleValue?: string
-  /** Appunti presi accanto al PDF. */
+  /** Notes taken next to the PDF. */
   notes?: DocJSON
-  /** Se impostata, il pannello laterale mostra questa pagina di note invece di `notes`. */
+  /** If set, the side panel shows this note page instead of `notes`. */
   sideNoteId?: string | null
 }
 
-// --- Contenuto ---------------------------------------------------------------
+// --- Content -----------------------------------------------------------------
 
 export interface PageContent {
   id: string
   doc?: DocJSON
   /**
-   * Contenuto iniziale in HTML (pagina di benvenuto, importazioni Markdown):
-   * l'editor lo converte in `doc` la prima volta che la pagina si apre.
+   * Initial content in HTML (welcome page, Markdown imports): the editor
+   * converts it to `doc` the first time the page opens.
    */
   html?: string
   canvas?: CanvasData
@@ -219,7 +219,7 @@ export interface AssetMeta {
 }
 
 export interface VaultInfo {
-  /** Percorso della cartella dati (solo app desktop). */
+  /** Path of the data folder (desktop app only). */
   path: string | null
   kind: 'disk' | 'browser'
 }

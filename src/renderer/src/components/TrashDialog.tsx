@@ -18,10 +18,10 @@ export function TrashDialog() {
   }
 
   return (
-    <Modal open={open} onClose={close} title="Cestino" className="trash-dialog">
+    <Modal open={open} onClose={close} title="Trash" className="trash-dialog">
       <div className="modal-body">
         {trashed.length === 0 ? (
-          <p className="muted">Il cestino è vuoto.</p>
+          <p className="muted">The trash is empty.</p>
         ) : (
           <div className="trash-list">
             {trashed.map((p) => (
@@ -29,14 +29,14 @@ export function TrashDialog() {
                 <PageIcon page={p} />
                 <span className="trash-title">{pageTitle(p)}</span>
                 <span className="trash-date">
-                  {new Date(p.trashedAt!).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}
+                  {new Date(p.trashedAt!).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                 </span>
                 <button className="btn small" onClick={() => useWorkspace.getState().restorePage(p.id)}>
-                  <RotateCcw size={14} /> Ripristina
+                  <RotateCcw size={14} /> Restore
                 </button>
                 <button
                   className="icon-btn small danger"
-                  title="Elimina per sempre"
+                  title="Delete forever"
                   onClick={() => void useWorkspace.getState().purgePage(p.id)}
                 >
                   <Trash2 size={14} />
@@ -50,9 +50,9 @@ export function TrashDialog() {
         <div className="modal-foot">
           {confirm ? (
             <>
-              <span className="muted">Le pagine e i loro file verranno eliminati per sempre.</span>
+              <span className="muted">The pages and their files will be deleted forever.</span>
               <button className="btn" onClick={() => setConfirm(false)}>
-                Annulla
+                Cancel
               </button>
               <button
                 className="btn danger"
@@ -61,12 +61,12 @@ export function TrashDialog() {
                   setConfirm(false)
                 }}
               >
-                Elimina tutto
+                Delete all
               </button>
             </>
           ) : (
             <button className="btn danger" onClick={() => setConfirm(true)}>
-              Svuota il cestino
+              Empty trash
             </button>
           )}
         </div>

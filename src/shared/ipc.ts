@@ -13,7 +13,7 @@ import type {
   WindowThemeColors
 } from './types'
 
-/** Nomi dei canali IPC: un'unica fonte per main e preload. */
+/** IPC channel names: a single source for main and preload. */
 export const CHANNELS = {
   vaultInfo: 'vault:info',
   loadIndex: 'vault:load-index',
@@ -43,7 +43,7 @@ export const CHANNELS = {
   deletePdfText: 'vault:delete-pdf-text',
   takeOpenFiles: 'app:take-open-files',
   openFiles: 'app:open-files',
-  // Finestre e schede
+  // Windows and tabs
   sync: 'sync:message',
   broadcast: 'sync:broadcast',
   windowInit: 'win:init',
@@ -55,24 +55,24 @@ export const CHANNELS = {
   pageReleased: 'win:page-released'
 } as const
 
-/** Schema del protocollo con cui il renderer legge i file dell'archivio. */
+/** Scheme of the protocol the renderer uses to read the vault's files. */
 export const ASSET_SCHEME = 'qasset'
 
 export interface QuadernoApi {
-  /** Sistema operativo ("win32", "darwin", "linux"): cambia scorciatoie e barra del titolo. */
+  /** Operating system ("win32", "darwin", "linux"): changes shortcuts and title bar. */
   platform: string
   vaultInfo(): Promise<VaultInfo>
-  /** Indice delle pagine (null al primissimo avvio). */
+  /** Page index (null at the very first start). */
   loadIndex(): Promise<PageMeta[] | null>
-  /** Aggiorna solo le pagine toccate: le altre finestre ricevono la stessa modifica. */
+  /** Updates only the touched pages: the other windows receive the same change. */
   patchIndex(patch: IndexPatch): Promise<void>
   loadContent(id: string): Promise<PageContent | null>
   saveContent(id: string, content: PageContent): Promise<void>
   deleteContent(id: string): Promise<void>
   loadSearch(): Promise<Record<string, string>>
-  /** Testo per la ricerca di alcune pagine (null lo toglie). */
+  /** Search text of some pages (null removes it). */
   patchSearch(patch: Record<string, string | null>): Promise<void>
-  /** File JSON nella cartella dei dati (per ora solo "stats": le sessioni di studio). */
+  /** JSON file in the data folder (for now only "stats": the study sessions). */
   loadData(name: 'stats'): Promise<unknown>
   appendSession(session: StudySession): Promise<void>
   putAsset(data: Uint8Array, name: string, mime: string): Promise<AssetMeta>
@@ -85,37 +85,37 @@ export interface QuadernoApi {
   setTitleBar(colors: WindowThemeColors): Promise<void>
   openExternal(url: string): Promise<void>
   /**
-   * Chiudendo la finestra il main chiede al renderer di salvare quanto è in
-   * sospeso; la finestra si chiude quando la callback termina. `last` dice se
-   * si sta chiudendo l'app (o l'ultima finestra) o solo questa finestra.
+   * When a window closes, main asks the renderer to save what is pending; the
+   * window closes when the callback ends. `last` tells whether the app (or the
+   * last window) is closing, or just this window.
    */
   onBeforeClose(handler: (info: { last: boolean }) => Promise<void>): () => void
   /**
-   * Sceglie un'altra cartella per i dati. Se è vuota ci si copia il quaderno
-   * attuale; se contiene già un quaderno lo si usa così com'è.
+   * Chooses another folder for the data. If it is empty the current notebook
+   * is copied there; if it already contains a notebook it is used as it is.
    */
   chooseVault(): Promise<{ path: string; existing: boolean } | null>
   relaunch(): Promise<void>
   savePdfText(id: string, text: string): Promise<void>
   loadPdfTexts(): Promise<Record<string, string>>
   deletePdfText(id: string): Promise<void>
-  /** PDF aperti da Esplora risorse ("Apri con") prima che l'interfaccia fosse pronta. */
+  /** PDFs opened from File Explorer ("Open with") before the interface was ready. */
   takeOpenFiles(): Promise<AssetMeta[]>
-  /** PDF aperti da Esplora risorse mentre l'app è già in esecuzione. */
+  /** PDFs opened from File Explorer while the app is already running. */
   onOpenFiles(handler: (files: AssetMeta[]) => void): () => void
 
-  // --- Finestre e schede -------------------------------------------------------
-  /** Messaggi di allineamento dalle altre finestre. */
+  // --- Windows and tabs -----------------------------------------------------------
+  /** Sync messages from the other windows. */
   onSync(handler: (msg: SyncMessage) => void): () => void
-  /** Manda un messaggio alle altre finestre (per ora: lo stato del timer). */
+  /** Sends a message to the other windows (for now: the timer state). */
   broadcast(msg: SyncMessage): void
   windowInit(): Promise<WindowInit>
   reportTabs(state: TabsState): void
   openWindow(opts: NewWindowOptions): Promise<void>
   closeWindow(): Promise<void>
-  /** Se la pagina è aperta in un'altra finestra la porta in primo piano e risponde true. */
+  /** If the page is open in another window, brings it to the front and answers true. */
   focusPage(pageId: string, opts?: OpenOptions): Promise<boolean>
-  /** Prende la pagina da un'altra finestra (che chiude la sua scheda dopo aver salvato). */
+  /** Takes the page from another window (which closes its tab after saving). */
   takePage(pageId: string): Promise<void>
   pageReleased(requestId: string): void
 }

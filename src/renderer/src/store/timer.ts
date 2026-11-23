@@ -6,18 +6,18 @@ import { useStats } from './stats'
 import { useWorkspace } from './workspace'
 
 /**
- * Timer di studio.
+ * Study timer.
  *
- * - Pomodoro: 25 minuti di studio e 5 di pausa (15 ogni quattro pomodori).
- * - Simulazione d'esame: conto alla rovescia con la durata dell'esame vero.
- * - Cronometro: tempo libero.
+ * - Pomodoro: 25 minutes of study and 5 of break (15 every four pomodoros).
+ * - Mock exam: countdown with the length of the real exam.
+ * - Stopwatch: free time.
  *
- * Il tempo di studio si registra sulla pagina aperta quando si è partiti e
- * sulla sua materia, così si vedono le ore per materia e per giorno.
+ * Study time is recorded on the page open when the timer started and on its
+ * subject, so hours per subject and per day can be seen.
  *
- * Il timer è uno solo per tutte le finestre: lo si vede e lo si comanda da
- * ognuna. Una sola finestra però (la "guida", quella che l'ha toccato per
- * ultima) fa scattare le fasi e registra il tempo, così niente viene contato due volte.
+ * There is a single timer for all windows: it can be seen and controlled
+ * from each of them. Only one window (the "leader", the last one that touched
+ * it) fires the phases and records the time, so nothing is counted twice.
  */
 
 export type TimerMode = 'pomodoro' | 'exam' | 'stopwatch'
@@ -29,7 +29,7 @@ const POMODORO_LONG_BREAK = 15 * 60_000
 export interface TimerReview {
   pageId: string
   minutes: number
-  /** Il tempo è finito (true) o si è fermata la simulazione prima (false). */
+  /** Time ran out (true) or the mock exam was stopped earlier (false). */
   timeUp: boolean
 }
 
@@ -37,20 +37,20 @@ interface TimerState {
   mode: TimerMode | null
   phase: 'work' | 'break'
   running: boolean
-  /** Inizio della fase corrente, per le sessioni registrate. */
+  /** Start of the current phase, for the recorded sessions. */
   phaseStartedAt: number
-  /** Quando è ripartito l'ultima volta (null se in pausa). */
+  /** When it last started again (null if paused). */
   segmentStart: number | null
-  /** Tempo della fase corrente accumulato prima di `segmentStart`. */
+  /** Time of the current phase accumulated before `segmentStart`. */
   elapsedMs: number
-  /** Durata della fase (conto alla rovescia) o null (cronometro). */
+  /** Length of the phase (countdown) or null (stopwatch). */
   durationMs: number | null
   pageId: string | null
   subjectId: string | null
   pomodoros: number
-  /** Dopo una simulazione d'esame: si chiede com'è andata. */
+  /** After a mock exam: ask how it went. */
   review: TimerReview | null
-  /** Finestra che guida il timer (null = questa, nella versione web). */
+  /** Window that leads the timer (null = this one, in the web version). */
   leader: number | null
 
   start(mode: TimerMode, opts?: { minutes?: number; pageId?: string | null }): void
@@ -59,16 +59,16 @@ interface TimerState {
   stop(): void
   tick(): void
   closeReview(): void
-  /** Stato arrivato da un'altra finestra. */
+  /** State arrived from another window. */
   receive(state: Record<string, unknown>): void
   /**
-   * Chiudendo la finestra: se è l'ultima il tempo si registra, altrimenti la
-   * guida passa a un'altra finestra e il timer continua lì.
+   * When the window closes: if it is the last one the time is recorded,
+   * otherwise the lead passes to another window and the timer continues there.
    */
   windowClosing(last: boolean): void
 }
 
-/** Campi del timer condivisi fra le finestre. */
+/** Timer fields shared between windows. */
 const SHARED_KEYS = [
   'mode',
   'phase',
@@ -86,7 +86,7 @@ const SHARED_KEYS = [
 
 const myWindow = (): number => useWorkspace.getState().windowId
 
-/** Questa finestra guida il timer. */
+/** This window leads the timer. */
 function leading(s: Pick<TimerState, 'leader'>): boolean {
   return s.leader === null || s.leader === myWindow()
 }
@@ -102,11 +102,11 @@ export function phaseElapsed(s: Pick<TimerState, 'elapsedMs' | 'segmentStart'>, 
   return s.elapsedMs + (s.segmentStart ? now - s.segmentStart : 0)
 }
 
-// --- Avvisi ------------------------------------------------------------------------
+// --- Notices ------------------------------------------------------------------------
 
 let audio: AudioContext | null = null
 
-/** Tre note brevi: si sentono senza essere fastidiose. */
+/** Three short notes: audible without being annoying. */
 export function chime(): void {
   try {
     audio ??= new AudioContext()
@@ -126,7 +126,7 @@ export function chime(): void {
       osc.stop(t + 0.4)
     })
   } catch {
-    // Audio non disponibile: resta l'avviso a schermo.
+    // Audio not available: the on-screen notice remains.
   }
 }
 
@@ -136,11 +136,11 @@ function notify(title: string, body: string): void {
     if (typeof Notification === 'undefined') return
     if (Notification.permission === 'granted') new Notification(title, { body, silent: true })
   } catch {
-    // Le notifiche di sistema sono un di più.
+    // System notifications are a bonus.
   }
 }
 
-/** Registra del tempo di studio sulla pagina e fra le statistiche. */
+/** Records study time on the page and in the statistics. */
 function logWork(ms: number, startedAt: number, mode: TimerMode, pageId: string | null, subjectId: string | null): number {
   const minutes = Math.round(ms / 60_000)
   if (minutes < 1) return 0
@@ -175,7 +175,7 @@ export const useTimer = create<TimerState>((set, get) => ({
     let durationMs: number | null = null
     if (mode === 'pomodoro') durationMs = POMODORO_WORK
     if (mode === 'exam') durationMs = Math.max(1, opts.minutes ?? subject?.examMinutes ?? 120) * 60_000
-    // Iniziando la simulazione, l'esame passa a "Da finire".
+    // Starting the mock exam moves the exam to "In progress".
     if (mode === 'exam' && page?.status === 'todo') ws.setStatus(page.id, 'doing')
     if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
       void Notification.requestPermission().catch(() => undefined)
@@ -230,7 +230,7 @@ export const useTimer = create<TimerState>((set, get) => ({
     const now = Date.now()
     if (s.mode === 'exam') {
       const minutes = logWork(s.durationMs, s.phaseStartedAt, 'exam', s.pageId, s.subjectId)
-      notify('Tempo scaduto', 'La simulazione d’esame è finita: posa la penna!')
+      notify('Time is up', 'The mock exam is over: put down your pen!')
       set({
         mode: null,
         running: false,
@@ -242,12 +242,12 @@ export const useTimer = create<TimerState>((set, get) => ({
       publish()
       return
     }
-    // Pomodoro: si alternano studio e pausa.
+    // Pomodoro: study and break alternate.
     if (s.phase === 'work') {
       logWork(s.durationMs, s.phaseStartedAt, 'pomodoro', s.pageId, s.subjectId)
       const pomodoros = s.pomodoros + 1
       const long = pomodoros % 4 === 0
-      notify('Pomodoro completato', long ? 'Ottimo lavoro: pausa lunga di 15 minuti.' : 'Fai una pausa di 5 minuti.')
+      notify('Pomodoro complete', long ? 'Great work: long 15-minute break.' : 'Take a 5-minute break.')
       set({
         phase: 'break',
         pomodoros,
@@ -257,7 +257,7 @@ export const useTimer = create<TimerState>((set, get) => ({
         durationMs: long ? POMODORO_LONG_BREAK : POMODORO_BREAK
       })
     } else {
-      notify('Fine della pausa', 'Si riparte: altri 25 minuti di studio.')
+      notify('Break is over', 'Back to it: another 25 minutes of study.')
       set({ phase: 'work', phaseStartedAt: now, segmentStart: now, elapsedMs: 0, durationMs: POMODORO_WORK })
     }
     publish()

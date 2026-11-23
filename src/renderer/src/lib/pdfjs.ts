@@ -4,11 +4,11 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { storage } from './storage'
 
 /**
- * Caricamento dei PDF con pdf.js.
+ * Loading PDFs with pdf.js.
  *
- * Lo stesso PDF può essere aperto contemporaneamente nel lettore, incorporato
- * in una nota e su una lavagna: il documento si carica una volta sola e si
- * libera quando nessuno lo usa più.
+ * The same PDF can be open at the same time in the reader, embedded in a note
+ * and on a canvas: the document is loaded only once and released when nobody
+ * uses it anymore.
  */
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl
@@ -19,7 +19,7 @@ const base = (dir: string): string => new URL(`pdfjs/${dir}/`, document.baseURI)
 
 interface Entry {
   promise: Promise<PDFDocumentProxy>
-  /** Serve per liberare il documento: in pdf.js 6 si distrugge il caricamento, non il documento. */
+  /** Needed to release the document: in pdf.js 6 the loading task is destroyed, not the document. */
   task: Promise<{ destroy(): Promise<void> }>
   refs: number
   timer?: ReturnType<typeof setTimeout>
@@ -57,8 +57,8 @@ export function releasePdf(assetId: string): void {
   if (!entry) return
   entry.refs--
   if (entry.refs > 0) return
-  // Si aspetta un attimo: passando dal lettore alla nota con lo stesso PDF
-  // non si vuole ricaricarlo da capo.
+  // Wait a moment: going from the reader to the note with the same PDF
+  // should not reload it from scratch.
   entry.timer = setTimeout(() => {
     if (entry.refs > 0) return
     docs.delete(assetId)
@@ -66,7 +66,7 @@ export function releasePdf(assetId: string): void {
   }, 30000)
 }
 
-/** Ritaglia un'area di una pagina come immagine PNG ad alta risoluzione. */
+/** Snips an area of a page as a high resolution PNG image. */
 export async function renderRegion(
   doc: PDFDocumentProxy,
   pageNumber: number,
@@ -75,7 +75,7 @@ export async function renderRegion(
 ): Promise<Blob> {
   const page = await doc.getPage(pageNumber)
   const base1 = page.getViewport({ scale: 1, rotation })
-  // ~2400 px sul lato lungo della pagina: nitido anche ingrandito, senza file enormi.
+  // ~2400 px on the long side of the page: sharp even zoomed in, without huge files.
   const scale = Math.min(4, 2400 / Math.max(base1.width, base1.height))
   const viewport = page.getViewport({ scale, rotation })
   const canvas = document.createElement('canvas')
@@ -91,6 +91,6 @@ export async function renderRegion(
   out.height = sh
   out.getContext('2d')!.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh)
   return new Promise((resolve, reject) =>
-    out.toBlob((b) => (b ? resolve(b) : reject(new Error('Ritaglio non riuscito'))), 'image/png')
+    out.toBlob((b) => (b ? resolve(b) : reject(new Error('Snip failed'))), 'image/png')
   )
 }

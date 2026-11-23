@@ -8,7 +8,7 @@ interface Props {
   title?: string
   children: ReactNode
   className?: string
-  /** Senza intestazione (per la ricerca rapida). */
+  /** Without a header (for quick search). */
   bare?: boolean
 }
 
@@ -32,7 +32,7 @@ export function Modal({ open, onClose, title, children, className, bare }: Props
         {!bare && (
           <div className="modal-head">
             <h2>{title}</h2>
-            <button className="icon-btn" onClick={onClose} title="Chiudi">
+            <button className="icon-btn" onClick={onClose} title="Close">
               <X size={17} />
             </button>
           </div>

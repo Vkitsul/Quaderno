@@ -11,8 +11,8 @@ import { loadPdfTexts, pdfPageAt } from '@/lib/pdfIndex'
 import { PageIcon, KIND_LABEL } from './PageIcon'
 
 /**
- * Ricerca rapida (Ctrl+K): cerca nei titoli e nel testo di note, lavagne e
- * appunti dei PDF. Senza testo mostra le pagine aperte di recente.
+ * Quick search (Ctrl+K): searches titles and the text of notes, canvases and
+ * PDF notes. Without text it shows the recently opened pages.
  */
 
 function norm(s: string): string {
@@ -26,12 +26,12 @@ interface Result {
   page: PageMeta
   score: number
   snippet?: { before: string; match: string; after: string }
-  /** Pagina del PDF in cui si trova la parola (risultato nel testo di un PDF). */
+  /** Page of the PDF where the word is (result in the text of a PDF). */
   pdfPage?: number
 }
 
 function makeSnippet(body: string, at: number, len: number): Result['snippet'] {
-  // La normalizzazione non cambia la lunghezza delle lettere comuni: l'indice vale anche sul testo originale.
+  // Normalization does not change the length of common letters: the index also works on the original text.
   const start = Math.max(0, at - 40)
   return {
     before: (start > 0 ? '…' : '') + body.slice(start, at).replace(/\s+/g, ' '),
@@ -67,7 +67,7 @@ function search(
       score += 10 + Math.min(10, words.length * 3)
       snippet = makeSnippet(body, at, words[0].length)
     } else if (page.kind === 'pdf' && pdfTexts[page.id]) {
-      // Nel testo del PDF si cerca la frase intera, poi le singole parole.
+      // In the PDF text the whole phrase is searched first, then the single words.
       const text = pdfTexts[page.id]
       const ntext = norm(text)
       let pos = ntext.indexOf(q)
@@ -135,7 +135,7 @@ function SearchBody({ onClose }: { onClose(): void }) {
     listRef.current?.querySelector(`[data-i="${index}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [index])
 
-  /** Invio apre qui; con Ctrl/⌘ in una nuova scheda, con Maiusc in una nuova finestra. */
+  /** Enter opens here; with Ctrl/⌘ in a new tab, with Shift in a new window. */
   const openResult = (r: Result | undefined, how: { tab?: boolean; window?: boolean } = {}): void => {
     if (!r) return
     const ws = useWorkspace.getState()
@@ -153,7 +153,7 @@ function SearchBody({ onClose }: { onClose(): void }) {
         <input
           autoFocus
           value={query}
-          placeholder="Cerca fra pagine, appunti e lavagne…"
+          placeholder="Search pages, notes and canvases…"
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') {
@@ -170,8 +170,8 @@ function SearchBody({ onClose }: { onClose(): void }) {
         />
       </div>
       <div className="qs-list" ref={listRef}>
-        {!query.trim() && results.length > 0 && <div className="qs-group">Recenti</div>}
-        {query.trim() && results.length === 0 && <div className="qs-empty">Nessun risultato per “{query}”</div>}
+        {!query.trim() && results.length > 0 && <div className="qs-group">Recent</div>}
+        {query.trim() && results.length === 0 && <div className="qs-empty">No results for “{query}”</div>}
         {results.map((r, i) => {
           const path = ancestorsOf(pages, r.page.id)
           return (
@@ -211,16 +211,16 @@ function SearchBody({ onClose }: { onClose(): void }) {
       </div>
       <div className="qs-foot">
         <span>
-          <kbd>↵</kbd> apri
+          <kbd>↵</kbd> open
         </span>
         <span>
           <kbd>{kbd('Ctrl')}</kbd>
-          <kbd>↵</kbd> nuova scheda
+          <kbd>↵</kbd> new tab
         </span>
         {canOpenWindows && (
           <span>
-            <kbd>{kbd('Maiusc')}</kbd>
-            <kbd>↵</kbd> nuova finestra
+            <kbd>{kbd('Shift')}</kbd>
+            <kbd>↵</kbd> new window
           </span>
         )}
       </div>

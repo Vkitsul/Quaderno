@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { useUi } from '@/store/ui'
 
-/** Immagine a schermo intero; rotellina per ingrandire, trascinamento per spostarla. */
+/** Full-screen image; wheel to zoom, drag to move it. */
 export function Lightbox() {
   const url = useUi((s) => s.lightbox)
   const [zoom, setZoom] = useState(1)
@@ -47,7 +47,7 @@ export function Lightbox() {
         draggable={false}
         style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
       />
-      <button className="lightbox-close" onClick={() => useUi.getState().set({ lightbox: null })} title="Chiudi (Esc)">
+      <button className="lightbox-close" onClick={() => useUi.getState().set({ lightbox: null })} title="Close (Esc)">
         <X size={20} />
       </button>
     </div>,

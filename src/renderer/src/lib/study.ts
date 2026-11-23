@@ -1,29 +1,29 @@
 import type { FolderRole, PageMeta, StudyStatus } from '@shared/types'
 
 /**
- * Strumenti per lo studio: bollini di avanzamento, conteggi per cartella e
- * materia, conto alla rovescia verso l'esame.
+ * Study tools: progress statuses, counts per folder and subject, countdown to
+ * the exam.
  */
 
 export const STATUSES: StudyStatus[] = ['todo', 'doing', 'done']
 
 export const STATUS_LABEL: Record<StudyStatus, string> = {
-  todo: 'Da fare',
-  doing: 'Da finire',
-  done: 'Fatto'
+  todo: 'To do',
+  doing: 'In progress',
+  done: 'Done'
 }
 
 export const ROLE_LABEL: Record<FolderRole, string> = {
-  theory: 'Teoria',
-  exams: 'Esami'
+  theory: 'Theory',
+  exams: 'Exams'
 }
 
 export const SUBJECT_COLORS = ['#3b82f6', '#8b5cf6', '#ec4899', '#ef4444', '#f59e0b', '#10b981', '#14b8a6', '#64748b']
 
-/** Ordine "naturale": "Esame 2" prima di "Esame 10", senza badare a maiuscole e accenti. */
-export const naturalCollator = new Intl.Collator('it', { numeric: true, sensitivity: 'base' })
+/** "Natural" order: "Exam 2" before "Exam 10", ignoring case and accents. */
+export const naturalCollator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
 
-/** Pagine che contano per l'avanzamento (non le cartelle né le materie). */
+/** Pages that count for progress (not folders or subjects). */
 export function isTrackable(p: PageMeta): boolean {
   return p.kind === 'note' || p.kind === 'pdf' || p.kind === 'canvas'
 }
@@ -37,7 +37,7 @@ export function isTrashedDeep(pages: Record<string, PageMeta>, id: string): bool
   return false
 }
 
-/** Materia a cui appartiene la pagina (lei stessa, se è una materia). */
+/** Subject the page belongs to (itself, if it is a subject). */
 export function subjectOf(pages: Record<string, PageMeta>, id: string | null | undefined): PageMeta | null {
   let cur = id ? pages[id] : undefined
   while (cur) {
@@ -47,7 +47,7 @@ export function subjectOf(pages: Record<string, PageMeta>, id: string | null | u
   return null
 }
 
-/** Cartella con ruolo (TEORIA/ESAMI) che contiene la pagina, se c'è. */
+/** Folder with a role (THEORY/EXAMS) that contains the page, if any. */
 export function roleFolderOf(pages: Record<string, PageMeta>, id: string | null | undefined): PageMeta | null {
   let cur = id ? pages[id] : undefined
   while (cur) {
@@ -72,7 +72,7 @@ export interface Progress {
 
 export const EMPTY_PROGRESS: Progress = { todo: 0, doing: 0, done: 0, total: 0 }
 
-/** Conteggio dei bollini di tutte le pagine contenute (a qualsiasi profondità). */
+/** Count of the statuses of all contained pages (at any depth). */
 export function progressOf(pages: Record<string, PageMeta>, rootId: string): Progress {
   const byParent = new Map<string, PageMeta[]>()
   for (const p of Object.values(pages)) {
@@ -99,7 +99,7 @@ export function percent(p: Progress): number {
   return p.total ? Math.round((p.done / p.total) * 100) : 0
 }
 
-/** Giorni che mancano a una data AAAA-MM-GG (negativo se è passata). */
+/** Days left until a YYYY-MM-DD date (negative if it has passed). */
 export function daysUntil(date: string | null | undefined): number | null {
   if (!date) return null
   const [y, m, d] = date.split('-').map(Number)
@@ -113,13 +113,13 @@ export function daysUntil(date: string | null | undefined): number | null {
 export function countdownText(date: string | null | undefined): string | null {
   const days = daysUntil(date)
   if (days === null) return null
-  if (days > 1) return `Mancano ${days} giorni`
-  if (days === 1) return 'Domani!'
-  if (days === 0) return 'Oggi! In bocca al lupo'
-  return `Esame passato da ${-days} ${days === -1 ? 'giorno' : 'giorni'}`
+  if (days > 1) return `${days} days to go`
+  if (days === 1) return 'Tomorrow!'
+  if (days === 0) return 'Today! Good luck'
+  return `Exam was ${-days} ${days === -1 ? 'day' : 'days'} ago`
 }
 
-/** Urgenza per il colore del conto alla rovescia. */
+/** Urgency, for the color of the countdown. */
 export function countdownLevel(date: string | null | undefined): 'far' | 'near' | 'close' | 'past' | null {
   const days = daysUntil(date)
   if (days === null) return null
@@ -132,7 +132,7 @@ export function countdownLevel(date: string | null | undefined): 'far' | 'near' 
 export function formatDate(date: string | null | undefined): string {
   if (!date) return ''
   const [y, m, d] = date.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 export function formatMinutes(min: number | undefined | null): string {
@@ -145,9 +145,9 @@ export function formatMinutes(min: number | undefined | null): string {
 }
 
 /**
- * Numeri presenti in un nome di file, in ordine crescente, per abbinare le
- * soluzioni agli esami: "Esame 2019-01-15" e "Soluzione 15_01_2019" danno
- * entrambi "1 15 2019", qualunque sia il formato della data.
+ * Numbers in a file name, in ascending order, to match solutions to exams:
+ * "Exam 2019-01-15" and "Solution 15_01_2019" both give "1 15 2019",
+ * whatever the date format.
  */
 export function digitSignature(name: string): string {
   return (name.replace(/\.[^.]+$/, '').match(/\d+/g) ?? [])

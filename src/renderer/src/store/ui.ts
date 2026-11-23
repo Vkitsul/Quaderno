@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 /**
- * Stato dell'interfaccia che non va salvato: finestre aperte, avvisi, ecc.
+ * Interface state that is not saved: open dialogs, notices, etc.
  */
 
 export interface Toast {

@@ -14,21 +14,21 @@ export function ImportDialog() {
   }
 
   const run = async (job: () => Promise<string | null>): Promise<void> => {
-    setBusy('Importazione in corso…')
+    setBusy('Importing…')
     try {
       const msg = await job()
       if (msg) toast(msg, 'success')
       useUi.getState().set({ importOpen: false })
     } catch (err) {
       console.error(err)
-      toast('Importazione non riuscita', 'error')
+      toast('Import failed', 'error')
     } finally {
       setBusy(null)
     }
   }
 
   return (
-    <Modal open={open} onClose={close} title="Importa nel quaderno" className="import-dialog">
+    <Modal open={open} onClose={close} title="Import into the notebook" className="import-dialog">
       <div className="modal-body">
         {busy ? (
           <div className="import-busy">
@@ -42,7 +42,7 @@ export function ImportDialog() {
                 void pickFiles('application/pdf,.pdf').then((files) =>
                   files.length
                     ? run(async () => {
-                        // importPdfs avvisa già da sé quanti PDF ha importato.
+                        // importPdfs already reports by itself how many PDFs it imported.
                         await importPdfs(files, null)
                         return null
                       })
@@ -52,7 +52,7 @@ export function ImportDialog() {
             >
               <FileText size={22} />
               <strong>PDF</strong>
-              <span>Dispense, slide, libri: si aprono nel lettore con modalità notte ed evidenziatori.</span>
+              <span>Lecture notes, slides, books: they open in the reader with night mode and highlighters.</span>
             </button>
             <button
               className="import-card"
@@ -61,15 +61,15 @@ export function ImportDialog() {
                   files.length
                     ? run(async () => {
                         const r = await importFiles(files, null, setBusy)
-                        return `${r.pages} pagine importate`
+                        return `${r.pages} pages imported`
                       })
                     : undefined
                 )
               }
             >
               <FileType size={22} />
-              <strong>File Markdown</strong>
-              <span>Note in .md (Obsidian, Typora, ChatGPT…): titoli, elenchi, tabelle e formule LaTeX.</span>
+              <strong>Markdown files</strong>
+              <span>Notes in .md (Obsidian, Typora, ChatGPT…): headings, lists, tables and LaTeX formulas.</span>
             </button>
             <button
               className="import-card"
@@ -78,18 +78,18 @@ export function ImportDialog() {
                   files.length
                     ? run(async () => {
                         const r = await importFiles(files, null, setBusy)
-                        const extra = [r.images && `${r.images} immagini`, r.pdfs && `${r.pdfs} PDF`].filter(Boolean).join(', ')
-                        return `${r.pages} pagine importate${extra ? ` (${extra})` : ''}`
+                        const extra = [r.images && `${r.images} images`, r.pdfs && `${r.pdfs} PDFs`].filter(Boolean).join(', ')
+                        return `${r.pages} pages imported${extra ? ` (${extra})` : ''}`
                       })
                     : undefined
                 )
               }
             >
               <FolderInput size={22} />
-              <strong>Cartella da Notion</strong>
+              <strong>Folder from Notion</strong>
               <span>
-                In Notion: Impostazioni → Esporta tutto il contenuto → “Markdown e CSV”. Estrai lo .zip e scegli la cartella:
-                pagine, sottopagine, immagini e database vengono ricreati qui.
+                In Notion: Settings → Export all workspace content → “Markdown & CSV”. Extract the .zip and choose the folder:
+                pages, subpages, images and databases are recreated here.
               </span>
             </button>
           </div>

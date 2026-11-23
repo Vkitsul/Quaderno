@@ -2,17 +2,17 @@ import { useMemo, useState } from 'react'
 import { Popover, type Anchor } from './Popover'
 import { isMac } from '@/lib/platform'
 
-/** Emoji scelte per gli appunti: materie, stati, simboli utili. */
+/** Emoji chosen for notes: subjects, states, useful symbols. */
 const GROUPS: [string, string][] = [
-  ['Studio', '📚 📖 📝 ✏️ 🖊️ 📒 📓 📔 📕 📗 📘 📙 🗂️ 📁 📂 📎 📌 📍 🗒️ 🗓️ 📅 ⏰ ⏳ 🎓 🏫 🏛️ 🧑‍🏫 🧑‍🎓'],
-  ['Materie', '🧮 📐 📏 ➗ ∑ 🔢 🧪 🔬 🧬 ⚗️ 🧫 🦠 🩺 💊 🫀 🧠 🦴 🌍 🌋 🗺️ 🔭 🪐 ⚛️ 💡 🔋 ⚡ 🧲 ⚙️ 🛠️ 💻 🖥️ ⌨️ 🖱️ 💾 🤖 📡 📊 📈 📉 💰 💶 🏦 ⚖️ 🏺 🎨 🎭 🎼 🎵 🗣️ 🌐 🇮🇹 🇬🇧 🇫🇷 🇩🇪 🇪🇸 🇯🇵'],
-  ['Stato', '✅ ☑️ ❌ ⚠️ ❗ ❓ 💬 🔥 ⭐ 🌟 🎯 🏆 🚀 🧩 🔑 🔒 🔖 🏷️ 💯 🆕 🔁 ⏸️ 🛑 🟢 🟡 🔴 🔵 🟣 🟠 ⚪ ⚫'],
-  ['Altro', '🙂 😎 🤓 🧐 😴 🤯 🥳 👋 👍 💪 🙏 ☕ 🍕 🍎 🌱 🌸 🌙 ☀️ 🌈 ❄️ 🐱 🐶 🦉 🦊 🐢 🏠 🚗 ✈️ 🎮 🎲 ⚽ 🏀 🎧 📷 🎁 💌']
+  ['Study', '📚 📖 📝 ✏️ 🖊️ 📒 📓 📔 📕 📗 📘 📙 🗂️ 📁 📂 📎 📌 📍 🗒️ 🗓️ 📅 ⏰ ⏳ 🎓 🏫 🏛️ 🧑‍🏫 🧑‍🎓'],
+  ['Subjects', '🧮 📐 📏 ➗ ∑ 🔢 🧪 🔬 🧬 ⚗️ 🧫 🦠 🩺 💊 🫀 🧠 🦴 🌍 🌋 🗺️ 🔭 🪐 ⚛️ 💡 🔋 ⚡ 🧲 ⚙️ 🛠️ 💻 🖥️ ⌨️ 🖱️ 💾 🤖 📡 📊 📈 📉 💰 💶 🏦 ⚖️ 🏺 🎨 🎭 🎼 🎵 🗣️ 🌐 🇮🇹 🇬🇧 🇫🇷 🇩🇪 🇪🇸 🇯🇵'],
+  ['Status', '✅ ☑️ ❌ ⚠️ ❗ ❓ 💬 🔥 ⭐ 🌟 🎯 🏆 🚀 🧩 🔑 🔒 🔖 🏷️ 💯 🆕 🔁 ⏸️ 🛑 🟢 🟡 🔴 🔵 🟣 🟠 ⚪ ⚫'],
+  ['Other', '🙂 😎 🤓 🧐 😴 🤯 🥳 👋 👍 💪 🙏 ☕ 🍕 🍎 🌱 🌸 🌙 ☀️ 🌈 ❄️ 🐱 🐶 🦉 🦊 🐢 🏠 🚗 ✈️ 🎮 🎲 ⚽ 🏀 🎧 📷 🎁 💌']
 ]
 
-/** Primo carattere "visibile": le emoji composte (bandiere, famiglie) restano intere. */
+/** First "visible" character: composite emoji (flags, families) stay whole. */
 function firstGrapheme(s: string): string | null {
-  const seg = new Intl.Segmenter('it', { granularity: 'grapheme' })
+  const seg = new Intl.Segmenter('en', { granularity: 'grapheme' })
   for (const part of seg.segment(s)) return part.segment
   return null
 }
@@ -31,7 +31,7 @@ export function EmojiPicker({ anchor, onPick, onClose }: Props) {
       <div className="emoji-picker-top">
         <input
           value={custom}
-          placeholder={isMac ? "Incolla un'emoji (Ctrl ⌘ Spazio)" : "Incolla un'emoji (Win + .)"}
+          placeholder={isMac ? 'Paste an emoji (Ctrl ⌘ Space)' : 'Paste an emoji (Win + .)'}
           onChange={(e) => setCustom(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && custom.trim()) {
@@ -46,7 +46,7 @@ export function EmojiPicker({ anchor, onPick, onClose }: Props) {
             onClose()
           }}
         >
-          Rimuovi
+          Remove
         </button>
       </div>
       <div className="emoji-picker-body">

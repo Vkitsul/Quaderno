@@ -1,9 +1,9 @@
 import { createContext, useContext, useRef, type MutableRefObject } from 'react'
 
 /**
- * Le schede aperte restano montate anche quando non si vedono (così un PDF
- * resta esattamente dove lo si era lasciato). Chi ascolta la tastiera o gli
- * appunti su tutta la finestra deve però reagire solo nella scheda visibile.
+ * Open tabs stay mounted even when hidden (so a PDF stays exactly where it was
+ * left). Whoever listens to the keyboard or the clipboard on the whole window
+ * must however react only in the visible tab.
  */
 export const TabActiveContext = createContext(true)
 
@@ -11,7 +11,7 @@ export function useTabActive(): boolean {
   return useContext(TabActiveContext)
 }
 
-/** Come `useTabActive`, ma leggibile dentro i gestori di eventi registrati una volta sola. */
+/** Like `useTabActive`, but readable inside event handlers registered only once. */
 export function useTabActiveRef(): MutableRefObject<boolean> {
   const active = useTabActive()
   const ref = useRef(active)

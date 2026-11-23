@@ -31,7 +31,7 @@ function useTheme(): 'light' | 'dark' {
   const theme = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    // I pulsanti della finestra su Windows stanno sulla fila delle schede: stessi colori.
+    // On Windows the window buttons sit on the tab strip: same colors.
     void storage.setTitleBar?.(
       theme === 'dark'
         ? { background: '#202020', symbol: '#d4d4d4' }
@@ -46,8 +46,8 @@ export async function flushEverything(): Promise<void> {
 }
 
 /**
- * Chiudendo la finestra si salva tutto. Il timer in corso si ferma (e il tempo
- * si registra) solo se si chiude l'app: altrimenti continua nelle altre finestre.
+ * Closing the window saves everything. A running timer stops (and the time
+ * is recorded) only when quitting the app: otherwise it continues in the other windows.
  */
 async function shutdown(info: { last: boolean } = { last: true }): Promise<void> {
   useTimer.getState().windowClosing(info.last)
@@ -64,7 +64,7 @@ function runCommand(command: AppCommand): void {
   else if (command === 'newWindow' && canOpenWindows) void openWindow({ tabs: [null], active: 0 })
 }
 
-/** Messaggi dalle altre finestre: ognuno va allo stato che lo riguarda. */
+/** Messages from the other windows: each goes to the state it concerns. */
 function handleSync(msg: SyncMessage): void {
   switch (msg.type) {
     case 'content':
@@ -98,7 +98,7 @@ function useGlobalShortcuts(): void {
       const mod = e.ctrlKey || e.metaKey
       const ws = useWorkspace.getState()
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
-      // --- Schede e finestre ---
+      // --- Tabs and windows ---
       if (mod && !e.altKey && key === 't') {
         e.preventDefault()
         if (e.shiftKey) ws.reopenClosedTab()
@@ -144,19 +144,19 @@ function useGlobalShortcuts(): void {
         const s = useSettings.getState()
         s.set({ sidebarOpen: !s.sidebarOpen })
       } else if (isMac ? e.metaKey && e.key === '[' : e.altKey && e.key === 'ArrowLeft') {
-        // Su Mac ⌥← sposta il cursore di una parola: indietro/avanti sono ⌘[ e ⌘].
+        // On Mac ⌥← moves the cursor by one word: back/forward are ⌘[ and ⌘].
         e.preventDefault()
         ws.goBack()
       } else if (isMac ? e.metaKey && e.key === ']' : e.altKey && e.key === 'ArrowRight') {
         e.preventDefault()
         ws.goForward()
       } else if (mod && e.key === 's') {
-        // Il salvataggio è automatico: Ctrl+S lo forza e basta.
+        // Saving is automatic: Ctrl+S just forces it.
         e.preventDefault()
         void flushEverything()
       }
     }
-    // Tasti laterali del mouse: indietro e avanti.
+    // Side buttons of the mouse: back and forward.
     const onMouse = (e: MouseEvent): void => {
       if (e.button === 3) useWorkspace.getState().goBack()
       if (e.button === 4) useWorkspace.getState().goForward()
@@ -170,7 +170,7 @@ function useGlobalShortcuts(): void {
   }, [])
 }
 
-/** Trascinando dei PDF nella finestra (fuori da una nota) li si importa come pagine. */
+/** Dragging PDFs into the window (outside a note) imports them as pages. */
 function useFileDrop(): boolean {
   const [over, setOver] = useState(false)
   useEffect(() => {
@@ -193,8 +193,8 @@ function useFileDrop(): boolean {
       depth = 0
       setOver(false)
       if (!hasFiles(e)) return
-      // Note, lavagne e albero delle pagine gestiscono da sé i file che ricevono
-      // (e lo segnalano annullando il comportamento predefinito).
+      // Notes, canvases and the page tree handle the files they receive by
+      // themselves (and say so by preventing the default behavior).
       const handled = e.defaultPrevented
       e.preventDefault()
       if (handled) return
@@ -215,7 +215,7 @@ function useFileDrop(): boolean {
   return over
 }
 
-/** Il titolo della finestra (barra delle applicazioni, ⌘` su Mac) è quello della scheda attiva. */
+/** The window title (taskbar, ⌘` on Mac) is the one of the active tab. */
 function useWindowTitle(): void {
   const title = useWorkspace((s) => (s.activeId ? pageTitle(s.pages[s.activeId]) : 'Home'))
   useEffect(() => {
@@ -237,14 +237,14 @@ export function App() {
   useEffect(() => {
     void useSettings.getState().load()
     void useStats.getState().load()
-    // I messaggi delle altre finestre arrivati durante l'avvio si applicano dopo.
+    // Messages from the other windows arriving during startup are applied afterwards.
     let early: SyncMessage[] | null = []
     const offSync = onSync((msg) => {
       if (early) early.push(msg)
       else handleSync(msg)
     })
     const offTabDrop = installTabDropTarget()
-    // PDF aperti da Esplora risorse ("Apri con → Quaderno").
+    // PDFs opened from File Explorer ("Open with → Quaderno").
     const takeFiles = (): void => {
       void window.quaderno?.takeOpenFiles().then((files) => files.length && openExternalPdfs(files))
     }
@@ -255,7 +255,7 @@ export function App() {
       if (info.timer) useTimer.getState().receive(info.timer)
       for (const msg of queued) handleSync(msg)
       takeFiles()
-      // Con calma, dopo l'avvio: testo dei PDF non ancora indicizzati (lo fa una finestra sola).
+      // Calmly, after startup: text of PDFs not yet indexed (done by one window only).
       if (info.id === Math.min(info.id, ...info.windows)) {
         setTimeout(() => void import('./lib/pdfIndex').then((m) => m.indexMissingPdfs()), 4000)
       }
@@ -312,7 +312,7 @@ export function App() {
       <Toasts />
       <Lightbox />
       <MathPopover />
-      {dropping && <div className="drop-hint">Rilascia i PDF per importarli nel quaderno</div>}
+      {dropping && <div className="drop-hint">Drop the PDFs to import them into the notebook</div>}
     </div>
   )
 }

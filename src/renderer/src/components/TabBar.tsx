@@ -7,16 +7,16 @@ import { Menu, type Anchor } from './Popover'
 import { PageIcon } from './PageIcon'
 
 /**
- * Fila delle schede, in cima alla finestra (è anche la barra del titolo: la si
- * trascina per spostare la finestra).
+ * Row of tabs, at the top of the window (it is also the title bar: drag it
+ * to move the window).
  *
- * Le schede si riordinano trascinandole; trascinate fuori dalla finestra ne
- * aprono una nuova, lasciate su un'altra finestra di Quaderno passano lì.
+ * Tabs are reordered by dragging them; dragged out of the window they open a
+ * new one, dropped on another Quaderno window they move there.
  */
 
-/** Tipo dei dati di una scheda trascinata (anche fra finestre diverse). */
+/** Data type of a dragged tab (also between different windows). */
 export const TAB_MIME = 'application/x-quaderno-tab'
-/** Pagina trascinata dalla barra laterale (vedi Sidebar). */
+/** Page dragged from the sidebar (see Sidebar). */
 export const PAGE_MIME = 'application/x-quaderno-page'
 
 export interface TabDragData {
@@ -25,7 +25,7 @@ export interface TabDragData {
   key: string
 }
 
-/** Trascinamento di una scheda partito da questa finestra. */
+/** Drag of a tab started from this window. */
 export const tabDrag: {
   current: { key: string; pageId: string | null; handledHere: boolean; last: { x: number; y: number } | null } | null
 } = { current: null }
@@ -46,7 +46,7 @@ export function TabBar() {
   const [dropAt, setDropAt] = useState<number | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
-  /** Posizione d'inserimento sotto il puntatore (fra due schede). */
+  /** Insertion position under the pointer (between two tabs). */
   const indexAt = (clientX: number): number => {
     const els = listRef.current?.querySelectorAll<HTMLElement>('.tab') ?? []
     for (let i = 0; i < els.length; i++) {
@@ -88,7 +88,7 @@ export function TabBar() {
       }
       return
     }
-    // Una pagina trascinata dalla barra laterale si apre in una nuova scheda in quel punto.
+    // A page dragged from the sidebar opens in a new tab at that point.
     const pageId = e.dataTransfer.getData(PAGE_MIME)
     if (pageId && ws.pages[pageId]) {
       const local = ws.tabs.findIndex((t) => tabPage(t) === pageId)
@@ -101,22 +101,22 @@ export function TabBar() {
     const ws = useWorkspace.getState()
     const count = ws.tabs.length
     return [
-      { label: 'Nuova scheda', icon: Plus, hint: kbd('Ctrl+T'), onClick: () => ws.newTab() },
+      { label: 'New Tab', icon: Plus, hint: kbd('Ctrl+T'), onClick: () => ws.newTab() },
       ...(canOpenWindows
         ? [
             {
-              label: 'Sposta in una nuova finestra',
+              label: 'Move to New Window',
               icon: AppWindow,
               onClick: () => void ws.detachTab(index)
             }
           ]
         : []),
       { separator: true },
-      { label: 'Chiudi scheda', icon: X, hint: kbd('Ctrl+W'), onClick: () => ws.closeTab(index) },
-      { label: 'Chiudi le altre schede', disabled: count < 2, onClick: () => ws.closeOtherTabs(index) },
-      { label: 'Chiudi le schede a destra', disabled: index >= count - 1, onClick: () => ws.closeTabsToRight(index) },
+      { label: 'Close Tab', icon: X, hint: kbd('Ctrl+W'), onClick: () => ws.closeTab(index) },
+      { label: 'Close Other Tabs', disabled: count < 2, onClick: () => ws.closeOtherTabs(index) },
+      { label: 'Close Tabs to the Right', disabled: index >= count - 1, onClick: () => ws.closeTabsToRight(index) },
       { separator: true },
-      { label: 'Riapri la scheda chiusa', icon: RotateCcw, hint: kbd('Ctrl+Maiusc+T'), onClick: () => ws.reopenClosedTab() }
+      { label: 'Reopen Closed Tab', icon: RotateCcw, hint: kbd('Ctrl+Shift+T'), onClick: () => ws.reopenClosedTab() }
     ]
   }
 
@@ -145,7 +145,7 @@ export function TabBar() {
         ))}
         <button
           className="tab-new"
-          title={kbd('Nuova scheda (Ctrl+T)')}
+          title={kbd('New tab (Ctrl+T)')}
           onClick={() => useWorkspace.getState().newTab()}
         >
           <Plus size={16} />
@@ -180,7 +180,7 @@ function TabItem({ tab, index, active, dropBefore, dropAfter, onMenu }: TabItemP
       title={title}
       draggable
       onMouseDown={(e) => {
-        // Come nel browser la scheda si attiva alla pressione; la rotellina non fa scorrere.
+        // As in the browser the tab activates on press; the wheel does not scroll.
         if (e.button === 0) useWorkspace.getState().activateTab(index)
         if (e.button === 1) e.preventDefault()
       }}
@@ -211,8 +211,8 @@ function TabItem({ tab, index, active, dropBefore, dropAfter, onMenu }: TabItemP
         const index = ws.tabs.findIndex((t) => t.key === drag.key)
         if (index < 0) return
         if (e.dataTransfer.dropEffect !== 'none') {
-          // Presa da un'altra finestra: le pagine passano con una consegna (vedi receiveTab),
-          // una scheda Home invece si chiude qui e basta.
+          // Taken by another window: pages move with a handover (see receiveTab),
+          // a Home tab instead is just closed here.
           if (!drag.handledHere && drag.pageId === null) ws.closeTab(index)
           return
         }
@@ -223,7 +223,7 @@ function TabItem({ tab, index, active, dropBefore, dropAfter, onMenu }: TabItemP
           pt.x > window.screenX + window.outerWidth ||
           pt.y < window.screenY ||
           pt.y > window.screenY + window.outerHeight
-        // Lasciata fuori dalla finestra: diventa una finestra nuova, proprio lì.
+        // Dropped outside the window: it becomes a new window, right there.
         if (outside) void ws.detachTab(index, pt)
       }}
     >
@@ -231,7 +231,7 @@ function TabItem({ tab, index, active, dropBefore, dropAfter, onMenu }: TabItemP
       <span className="tab-title">{title}</span>
       <button
         className="tab-close"
-        title={kbd('Chiudi scheda (Ctrl+W)')}
+        title={kbd('Close tab (Ctrl+W)')}
         draggable={false}
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => {
@@ -246,8 +246,8 @@ function TabItem({ tab, index, active, dropBefore, dropAfter, onMenu }: TabItemP
 }
 
 /**
- * Schede lasciate sul contenuto della finestra (non sulla fila delle schede)
- * arrivando da un'altra finestra: si aprono qui, in fondo.
+ * Tabs dropped on the content of the window (not on the tab strip) coming
+ * from another window: they open here, at the end.
  */
 export function installTabDropTarget(): () => void {
   const fromOtherWindow = (e: DragEvent): boolean => {

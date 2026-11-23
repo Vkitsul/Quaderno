@@ -7,12 +7,12 @@ import { EmojiPicker } from './EmojiPicker'
 
 const SUGGESTED = ['📐', '🧮', '🧪', '🧬', '⚛️', '💻', '📊', '⚖️', '🏛️', '🌍', '🩺', '📚']
 
-/** Nuova materia: nome, emoji, colore, data e durata dell'esame. */
+/** New subject: name, emoji, color, exam date and length. */
 export function NewSubjectDialog() {
   const open = useUi((s) => s.newSubjectOpen)
   const close = (): void => useUi.getState().set({ newSubjectOpen: false })
   return (
-    <Modal open={open} onClose={close} title="Nuova materia" className="subject-dialog">
+    <Modal open={open} onClose={close} title="New subject" className="subject-dialog">
       {open && <Body onClose={close} />}
     </Modal>
   )
@@ -46,20 +46,20 @@ function Body({ onClose }: { onClose(): void }) {
           className="subject-form-icon"
           style={{ background: `color-mix(in srgb, ${color} 18%, transparent)` }}
           onClick={(e) => setPicker(e.currentTarget.getBoundingClientRect())}
-          title="Scegli l'icona"
+          title="Choose the icon"
         >
           {icon}
         </button>
         <input
           autoFocus
           value={name}
-          placeholder="Nome della materia (es. Analisi 1)"
+          placeholder="Name of the subject (e.g. Calculus 1)"
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && create()}
         />
       </div>
       <label className="subject-form-row">
-        <span>Colore</span>
+        <span>Color</span>
         <span className="subject-form-colors">
           {SUBJECT_COLORS.map((c) => (
             <button
@@ -73,12 +73,12 @@ function Body({ onClose }: { onClose(): void }) {
         </span>
       </label>
       <label className="subject-form-row">
-        <span>Data dell'esame</span>
+        <span>Exam date</span>
         <input type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} />
-        <span className="muted small">facoltativa, per il conto alla rovescia</span>
+        <span className="muted small">optional, for the countdown</span>
       </label>
       <label className="subject-form-row">
-        <span>Durata dell'esame</span>
+        <span>Exam length</span>
         <input
           type="number"
           min={10}
@@ -87,18 +87,18 @@ function Body({ onClose }: { onClose(): void }) {
           value={minutes}
           onChange={(e) => setMinutes(Math.max(1, Number(e.target.value) || 120))}
         />
-        <span className="muted small">minuti, per le simulazioni a tempo</span>
+        <span className="muted small">minutes, for timed mock exams</span>
       </label>
       <p className="muted small subject-form-note">
-        La materia nasce con due cartelle: <strong>📘 Teoria</strong> (dispense, appunti, lezioni) ed{' '}
-        <strong>📝 Esami</strong> (i testi degli anni passati, ognuno con il suo bollino).
+        The subject comes with two folders: <strong>📘 Theory</strong> (lecture notes, slides, lessons) and{' '}
+        <strong>📝 Exams</strong> (past exam papers, each with its own status).
       </p>
       <div className="subject-form-actions">
         <button className="btn" onClick={onClose}>
-          Annulla
+          Cancel
         </button>
         <button className="btn primary" disabled={!name.trim()} onClick={create}>
-          Crea la materia
+          Create subject
         </button>
       </div>
       {picker && <EmojiPicker anchor={picker} onClose={() => setPicker(null)} onPick={(e) => e && setIcon(e)} />}

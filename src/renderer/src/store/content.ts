@@ -2,11 +2,11 @@ import type { PageContent } from '@shared/types'
 import { storage } from '@/lib/storage'
 
 /**
- * Cache dei contenuti delle pagine con salvataggio ritardato.
+ * Cache of page contents with delayed saving.
  *
- * L'editor produce una modifica a ogni tasto: si aggiorna subito la copia in
- * memoria e si scrive su disco solo dopo una breve pausa. Cambiando pagina o
- * chiudendo la finestra si forza la scrittura di quanto è in sospeso.
+ * The editor produces a change at every keystroke: the in-memory copy is
+ * updated right away and written to disk only after a short pause. Changing
+ * page or closing the window forces the pending writes.
  */
 
 const cache = new Map<string, PageContent>()
@@ -58,23 +58,23 @@ async function write(id: string): Promise<void> {
     await storage.saveContent(id, content)
     if (pending.size === 0) emit('saved')
   } catch (err) {
-    console.error('Salvataggio non riuscito', err)
+    console.error('Save failed', err)
     emit('error')
   }
 }
 
 const updateListeners = new Set<(id: string) => void>()
 
-/** Ogni modifica fatta in questa finestra (serve a chi mostra la stessa pagina in un'altra scheda). */
+/** Every change made in this window (needed by whoever shows the same page in another tab). */
 export function onContentUpdated(fn: (id: string) => void): () => void {
   updateListeners.add(fn)
   return () => updateListeners.delete(fn)
 }
 
-/** Sostituisce (in parte) il contenuto e pianifica il salvataggio. */
+/** Replaces (part of) the content and schedules the save. */
 export function updateContent(id: string, patch: Partial<PageContent>, immediate = false): PageContent {
   const next: PageContent = { ...(cache.get(id) ?? { id }), ...patch, id }
-  // `undefined` significa "togli il campo" (per esempio l'HTML iniziale già convertito).
+  // `undefined` means "remove the field" (for example the initial HTML, already converted).
   for (const key of Object.keys(next) as (keyof PageContent)[]) {
     if (next[key] === undefined) delete next[key]
   }
@@ -92,8 +92,8 @@ export function updateContent(id: string, patch: Partial<PageContent>, immediate
 }
 
 /**
- * Chi tiene modifiche non ancora consegnate (per esempio un editor che aspetta
- * una pausa nella scrittura) si registra qui: prima di salvare tutto, gliele si chiede.
+ * Whoever holds changes not yet delivered (for example an editor waiting for
+ * a pause in typing) registers here: before saving everything, they are asked for them.
  */
 const flushers = new Set<() => void>()
 
@@ -102,7 +102,7 @@ export function registerFlusher(fn: () => void): () => void {
   return () => flushers.delete(fn)
 }
 
-/** Scrive subito tutto ciò che è in attesa. */
+/** Writes everything pending right away. */
 export async function flushAll(): Promise<void> {
   for (const fn of flushers) {
     try {
@@ -118,20 +118,20 @@ export async function flushAll(): Promise<void> {
   await Promise.all(ids.map((id) => write(id)))
 }
 
-// --- Modifiche fatte da un'altra finestra -------------------------------------
+// --- Changes made by another window ----------------------------------------------
 
 const changeListeners = new Set<(id: string) => void>()
 
-/** Avvisa chi mostra la pagina che il suo contenuto è cambiato altrove (va riletto). */
+/** Tells whoever shows the page that its content changed elsewhere (it must be read again). */
 export function onContentChanged(fn: (id: string) => void): () => void {
   changeListeners.add(fn)
   return () => changeListeners.delete(fn)
 }
 
 /**
- * Un'altra finestra ha salvato la pagina (per esempio gli appunti accanto a un
- * PDF, aperti anche come pagina): la copia in memoria non vale più. Se qui ci
- * sono modifiche non ancora scritte vincono quelle, che sono le più recenti.
+ * Another window saved the page (for example the notes next to a PDF, also
+ * open as a page): the in-memory copy is no longer valid. If there are
+ * unwritten changes here, they win, being the most recent.
  */
 export function contentChangedElsewhere(id: string): void {
   if (pending.has(id) || !cache.has(id)) return

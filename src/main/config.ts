@@ -4,10 +4,10 @@ import os from 'node:os'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 
-/** Configurazione dell'app su questo computer (fuori dalla cartella dei dati). */
+/** Configuration of the app on this computer (outside the data folder). */
 interface AppConfig {
   vaultPath?: string
-  /** Nome di questo computer nella cartella dei dati (vedi Vault). */
+  /** Name of this computer in the data folder (see Vault). */
   deviceId?: string
 }
 
@@ -29,9 +29,9 @@ export function writeConfig(cfg: AppConfig): void {
 export const defaultVaultPath = (): string => path.join(app.getPath('documents'), 'Quaderno')
 
 /**
- * Di norma "Documenti\Quaderno"; si può spostare dalle impostazioni (per
- * esempio dentro Google Drive). QUADERNO_VAULT la sostituisce, utile per le prove.
- * `missing`: la cartella scelta non c'è (per esempio Google Drive non è ancora partito).
+ * Normally "Documents\Quaderno"; it can be moved from the settings (for
+ * example into Google Drive). QUADERNO_VAULT replaces it, useful for tests.
+ * `missing`: the chosen folder is not there (for example Google Drive has not started yet).
  */
 export function resolveVaultPath(): { path: string; missing: boolean } {
   if (process.env.QUADERNO_VAULT) return { path: path.resolve(process.env.QUADERNO_VAULT), missing: false }
@@ -40,7 +40,7 @@ export function resolveVaultPath(): { path: string; missing: boolean } {
   return { path: defaultVaultPath(), missing: false }
 }
 
-/** Identificatore di questo computer, creato la prima volta (nome del computer più qualche lettera a caso). */
+/** Identifier of this computer, created the first time (computer name plus a few random letters). */
 export function deviceId(): string {
   const cfg = readConfig()
   if (cfg.deviceId) return cfg.deviceId

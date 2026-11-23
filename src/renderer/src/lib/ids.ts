@@ -1,4 +1,4 @@
 import { customAlphabet } from 'nanoid'
 
-/** Identificatori brevi e sicuri come nomi di file. */
+/** Short identifiers, safe as file names. */
 export const newId = customAlphabet('0123456789abcdefghijklmnopqrstuvwxyz', 16)

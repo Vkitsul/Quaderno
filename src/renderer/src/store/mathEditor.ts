@@ -1,18 +1,18 @@
 import { create } from 'zustand'
 
 /**
- * Finestrella di modifica delle formule.
+ * Small formula editing window.
  *
- * Ne esiste una sola nell'app: formule nel testo, formule su riga a sé e
- * formule sulla lavagna la aprono passando l'elemento a cui agganciarla e le
- * funzioni da chiamare quando il sorgente cambia.
+ * There is only one in the app: inline formulas, formulas on their own line
+ * and formulas on the canvas open it passing the element to attach it to and
+ * the functions to call when the source changes.
  */
 export interface MathEditTarget {
   anchor: HTMLElement
   latex: string
   display: boolean
   onChange(latex: string): void
-  /** Chiusura normale; `latex` è il valore finale. */
+  /** Normal close; `latex` is the final value. */
   onClose(latex: string): void
   onDelete(): void
 }
@@ -20,9 +20,9 @@ export interface MathEditTarget {
 interface MathEditorState {
   target: MathEditTarget | null
   open(target: MathEditTarget): void
-  /** Aggiorna il sorgente mentre si scrive e lo applica subito alla formula. */
+  /** Updates the source while typing and applies it to the formula right away. */
   update(latex: string): void
-  /** Chiude salvando; con `deleted` la formula è già stata rimossa. */
+  /** Closes saving; with `deleted` the formula has already been removed. */
   close(deleted?: boolean): void
 }
 

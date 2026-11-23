@@ -3,9 +3,9 @@ import { createPortal } from 'react-dom'
 import { ChevronRight, type LucideIcon } from 'lucide-react'
 
 /**
- * Finestrella flottante agganciata a un punto o a un rettangolo dello schermo.
- * Si sposta da sola per restare dentro la finestra e si chiude con Esc o
- * cliccando fuori.
+ * Small floating window anchored to a point or a rectangle of the screen.
+ * It moves by itself to stay inside the window and closes with Esc or by
+ * clicking outside.
  */
 
 export type Anchor = DOMRect | { x: number; y: number }
@@ -16,7 +16,7 @@ interface PopoverProps {
   children: ReactNode
   className?: string
   placement?: 'below' | 'right' | 'above'
-  /** Non chiudere cliccando su questi elementi (per esempio il pulsante che ha aperto il menu). */
+  /** Do not close when clicking these elements (for example the button that opened the menu). */
   ignore?: (HTMLElement | null)[]
 }
 
@@ -63,7 +63,7 @@ export function Popover({ anchor, onClose, children, className, placement = 'bel
       const t = e.target as Node
       if (ref.current?.contains(t)) return
       if (ignore?.some((el) => el?.contains(t))) return
-      // I sottomenu vivono in portali separati: cliccarci non chiude il menu padre.
+      // Submenus live in separate portals: clicking them does not close the parent menu.
       if ((t as HTMLElement).closest?.('.popover')) return
       closeRef.current()
     }
@@ -121,7 +121,7 @@ export function Menu({ items, anchor, onClose, placement, ignore }: MenuProps) {
   const [sub, setSub] = useState<{ index: number; rect: DOMRect } | null>(null)
   return (
     <Popover anchor={anchor} onClose={onClose} className="menu" placement={placement} ignore={ignore}>
-      {/* Il mousedown non deve togliere il fuoco all'editor da cui il menu è stato aperto. */}
+      {/* The mousedown must not take the focus away from the editor the menu was opened from. */}
       <div onMouseDown={(e) => e.preventDefault()}>
       {items.map((it, i) => {
         if (it.separator) return <div key={i} className="menu-sep" />

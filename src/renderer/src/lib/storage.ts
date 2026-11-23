@@ -4,33 +4,33 @@ import type { AssetMeta, IndexPatch, PageContent, PageMeta, StudySession, VaultI
 import { newId } from './ids'
 
 /**
- * Accesso ai dati del quaderno.
+ * Access to the notebook's data.
  *
- * Nell'app desktop tutto passa dal processo main e finisce in una cartella su
- * disco; nel browser (versione web e banco di prova) si usa IndexedDB. Il resto
- * dell'interfaccia conosce solo questa interfaccia comune.
+ * In the desktop app everything goes through the main process and ends up in
+ * a folder on disk; in the browser (web version and test bench) IndexedDB is
+ * used. The rest of the interface only knows this common interface.
  */
 export interface Storage {
   info(): Promise<VaultInfo>
   loadIndex(): Promise<PageMeta[] | null>
-  /** Salva solo le pagine cambiate (o tolte): le altre finestre ricevono la stessa modifica. */
+  /** Saves only the changed (or removed) pages: the other windows receive the same change. */
   patchIndex(patch: IndexPatch): Promise<void>
   loadContent(id: string): Promise<PageContent | null>
   saveContent(id: string, content: PageContent): Promise<void>
   deleteContent(id: string): Promise<void>
   loadSearch(): Promise<Record<string, string>>
-  /** Testo per la ricerca delle pagine indicate (null lo toglie). */
+  /** Search text of the given pages (null removes it). */
   patchSearch(patch: Record<string, string | null>): Promise<void>
-  /** Dati JSON di contorno nella cartella del quaderno (sessioni di studio). */
+  /** Side JSON data in the notebook folder (study sessions). */
   loadData(name: 'stats'): Promise<unknown>
   appendSession(session: StudySession): Promise<void>
-  /** Testo estratto da un PDF (le pagine separate dal carattere di avanzamento pagina, \f). */
+  /** Text extracted from a PDF (pages separated by the form feed character, \f). */
   savePdfText(id: string, text: string): Promise<void>
   loadPdfTexts(): Promise<Record<string, string>>
   deletePdfText(id: string): Promise<void>
   putAsset(file: Blob, name: string): Promise<AssetMeta>
   assetMeta(id: string): Promise<AssetMeta | null>
-  /** URL utilizzabile in `<img src>` e da pdf.js. */
+  /** URL usable in `<img src>` and by pdf.js. */
   assetUrl(id: string): Promise<string>
   deleteAsset(id: string): Promise<void>
   revealAsset?(id: string): Promise<void>
@@ -60,7 +60,7 @@ function guessMime(file: Blob, name: string): string {
   return map[ext] ?? 'application/octet-stream'
 }
 
-// --- App desktop ---------------------------------------------------------------
+// --- Desktop app -----------------------------------------------------------------
 
 function electronStorage(api: NonNullable<Window['quaderno']>): Storage {
   return {
@@ -101,7 +101,7 @@ function browserStorage(): Storage {
   const kv: UseStore = createStore('quaderno-data', 'kv')
   const blobs: UseStore = createStore('quaderno-assets', 'assets')
   const urls = new Map<string, string>()
-  // Copie in memoria di indice e testo per la ricerca: le modifiche arrivano a pezzi.
+  // In-memory copies of index and search text: changes arrive piece by piece.
   let index: Map<string, PageMeta> | null = null
   let search: Record<string, string> | null = null
   const loadIndexMap = async (): Promise<Map<string, PageMeta> | null> => {
@@ -173,7 +173,7 @@ function browserStorage(): Storage {
       const cached = urls.get(id)
       if (cached) return cached
       const rec = await get<{ meta: AssetMeta; blob: Blob }>(id, blobs)
-      if (!rec) throw new Error('File non trovato')
+      if (!rec) throw new Error('File not found')
       const blob = rec.blob.type ? rec.blob : new Blob([rec.blob], { type: rec.meta.mime })
       const url = URL.createObjectURL(blob)
       urls.set(id, url)
@@ -197,7 +197,7 @@ function browserStorage(): Storage {
       try {
         localStorage.setItem('quaderno:settings', JSON.stringify(s))
       } catch {
-        // Archiviazione del browser non disponibile: le preferenze valgono solo per questa sessione.
+        // Browser storage not available: preferences last only for this session.
       }
     },
     openExternal: async (url) => {

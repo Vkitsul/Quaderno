@@ -9,9 +9,9 @@ import { SubjectPage } from '@/pages/SubjectPage'
 import { HomePage } from '@/pages/HomePage'
 
 /**
- * Quante schede restano montate (la visibile più le ultime usate). Tornando su
- * una di queste la si ritrova all'istante, con il PDF allo stesso punto; le
- * altre si ricaricano quando le si riapre.
+ * How many tabs stay mounted (the visible one plus the last used). Going back
+ * to one of them finds it instantly, with the PDF at the same point; the
+ * others reload when reopened.
  */
 const KEEP_ALIVE = 5
 
@@ -19,15 +19,15 @@ export function PageHost() {
   const tabs = useWorkspace((s) => s.tabs)
   const activeKey = useWorkspace((s) => s.tabs[s.activeTab]?.key)
 
-  // Schede usate di recente (la prima è quella visibile).
+  // Recently used tabs (the first is the visible one).
   const recent = useRef<string[]>([])
   if (activeKey && recent.current[0] !== activeKey) {
     recent.current = [activeKey, ...recent.current.filter((k) => k !== activeKey)]
   }
   recent.current = recent.current.filter((k) => tabs.some((t) => t.key === k)).slice(0, KEEP_ALIVE)
 
-  // Ordine di montaggio stabile: cambiare scheda non sposta i nodi già presenti
-  // (spostarli farebbe perdere la posizione di lettura).
+  // Stable mount order: switching tab does not move the nodes already present
+  // (moving them would lose the reading position).
   const mounted = useRef<string[]>([])
   const keep = new Set(recent.current)
   mounted.current = [
@@ -51,7 +51,7 @@ function TabPane({ pageId, active }: { pageId: string | null; active: boolean })
   const page = useWorkspace((s) => (pageId ? s.pages[pageId] : undefined))
   const ref = useRef<HTMLDivElement>(null)
 
-  // Una scheda che si nasconde non deve tenere il cursore: si scriverebbe alla cieca.
+  // A tab that hides must not keep the cursor: one would type blindly.
   useEffect(() => {
     if (active) return
     const focused = document.activeElement

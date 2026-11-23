@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-/** Rami aperti nell'albero delle pagine, ricordati fra un avvio e l'altro. */
+/** Open branches in the page tree, remembered between starts. */
 
 const KEY = 'quaderno:expanded'
 
@@ -16,7 +16,7 @@ function save(s: Set<string>): void {
   try {
     localStorage.setItem(KEY, JSON.stringify([...s]))
   } catch {
-    // Solo una comodità: se l'archiviazione non va, l'albero riparte chiuso.
+    // Just a convenience: if storage does not work, the tree starts collapsed.
   }
 }
 

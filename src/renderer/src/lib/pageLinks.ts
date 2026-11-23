@@ -4,11 +4,11 @@ import { useWorkspace } from '@/store/workspace'
 import { canOpenWindows } from './windows'
 
 /**
- * Clic su un collegamento a una pagina, come nel browser:
- * - clic: apre qui;
- * - Ctrl/⌘+clic o clic con la rotellina: nuova scheda dietro a quella attiva
- *   (con anche Maiusc ci si va subito);
- * - Maiusc+clic: nuova finestra.
+ * Click on a link to a page, as in the browser:
+ * - click: opens here;
+ * - Ctrl/⌘+click or middle click: new tab behind the active one
+ *   (adding Shift switches to it right away);
+ * - Shift+click: new window.
  */
 export function openFromClick(e: ReactMouseEvent | MouseEvent, id: string, opts?: OpenOptions): void {
   const ws = useWorkspace.getState()
@@ -17,11 +17,11 @@ export function openFromClick(e: ReactMouseEvent | MouseEvent, id: string, opts?
   else ws.openPage(id, opts)
 }
 
-/** Gestori da mettere su un elemento che apre una pagina. */
+/** Handlers to put on an element that opens a page. */
 export function pageLinkProps(id: string, opts?: OpenOptions) {
   return {
     onClick: (e: ReactMouseEvent) => openFromClick(e, id, opts),
-    // La rotellina apre in una nuova scheda (e niente scorrimento automatico).
+    // The wheel opens in a new tab (and no autoscroll).
     onMouseDown: (e: ReactMouseEvent) => {
       if (e.button === 1) e.preventDefault()
     },

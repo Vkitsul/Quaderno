@@ -7,9 +7,9 @@ import { formatMinutes, subjectOf } from '@/lib/study'
 import { Popover } from './Popover'
 
 /**
- * Timer nella barra in alto: da fermo è un'icona; in funzione mostra il tempo
- * (che scende per Pomodoro e simulazione, sale per il cronometro). Finita una
- * simulazione d'esame chiede com'è andata e aggiorna il bollino.
+ * Timer in the top bar: when stopped it is an icon; when running it shows the
+ * time (counting down for Pomodoro and mock exam, up for the stopwatch). After
+ * a mock exam it asks how it went and updates the status.
  */
 
 function clock(ms: number): string {
@@ -24,8 +24,8 @@ function clock(ms: number): string {
 
 const MODE_LABEL: Record<TimerMode, string> = {
   pomodoro: 'Pomodoro',
-  exam: 'Simulazione d’esame',
-  stopwatch: 'Cronometro'
+  exam: 'Mock exam',
+  stopwatch: 'Stopwatch'
 }
 
 export function StudyTimer() {
@@ -34,7 +34,7 @@ export function StudyTimer() {
   const [, force] = useState(0)
   const btnRef = useRef<HTMLButtonElement>(null)
 
-  // Un battito al secondo mentre il timer è attivo.
+  // One beat per second while the timer is active.
   useEffect(() => {
     if (!t.mode) return
     const id = setInterval(() => {
@@ -44,7 +44,7 @@ export function StudyTimer() {
     return () => clearInterval(id)
   }, [t.mode])
 
-  // A fine simulazione si apre da sola la domanda "com'è andata?".
+  // At the end of a mock exam the "how did it go?" question opens by itself.
   useEffect(() => {
     if (t.review) setOpen(true)
   }, [t.review])
@@ -70,7 +70,7 @@ export function StudyTimer() {
         <button
           ref={btnRef}
           className={`icon-btn ${open ? 'on' : ''}`}
-          title="Timer di studio (Pomodoro, simulazione d’esame)"
+          title="Study timer (Pomodoro, mock exam)"
           onClick={() => setOpen(!open)}
         >
           <Timer size={16} />
@@ -81,7 +81,7 @@ export function StudyTimer() {
           anchor={btnRef.current.getBoundingClientRect()}
           onClose={() => {
             setOpen(false)
-            // Passando a un'altra finestra la domanda resta lì, pronta per una risposta.
+            // Switching to another window the question stays there, ready for an answer.
             if (useTimer.getState().review && document.hasFocus()) useTimer.getState().closeReview()
           }}
           ignore={[btnRef.current]}
@@ -118,26 +118,26 @@ function Start({ onStarted }: { onStarted(): void }) {
       <div className="timer-target">
         {page ? (
           <>
-            Il tempo si registra su <strong>{pageTitle(page)}</strong>
+            Time is recorded on <strong>{pageTitle(page)}</strong>
             {subject && subject.id !== page.id ? <> ({pageTitle(subject)})</> : null}
           </>
         ) : (
-          'Apri una pagina per registrare il tempo su di essa e sulla sua materia.'
+          'Open a page to record the time on it and on its subject.'
         )}
       </div>
       <button className="timer-option" onClick={() => go('pomodoro')}>
         <Timer size={18} />
         <span>
           <strong>Pomodoro</strong>
-          <small>25 minuti di studio, poi 5 di pausa</small>
+          <small>25 minutes of study, then a 5-minute break</small>
         </span>
       </button>
       <div className="timer-option is-exam">
         <GraduationCap size={18} />
         <span>
-          <strong>Simulazione d’esame</strong>
+          <strong>Mock exam</strong>
           <small>
-            conto alla rovescia di{' '}
+            countdown of{' '}
             <input
               type="number"
               min={5}
@@ -146,21 +146,21 @@ function Start({ onStarted }: { onStarted(): void }) {
               value={minutes}
               onChange={(e) => setMinutes(Math.max(1, Number(e.target.value) || 120))}
             />{' '}
-            minuti
+            minutes
           </small>
         </span>
         <button className="btn small primary" onClick={() => go('exam')}>
-          <Play size={13} /> Via
+          <Play size={13} /> Start
         </button>
       </div>
       <button className="timer-option" onClick={() => go('stopwatch')}>
         <Watch size={18} />
         <span>
-          <strong>Cronometro</strong>
-          <small>tempo libero, lo fermi tu</small>
+          <strong>Stopwatch</strong>
+          <small>free time, you stop it</small>
         </span>
       </button>
-      <div className="timer-week">Questa settimana hai studiato {formatMinutes(week) || '0 min'}</div>
+      <div className="timer-week">This week you studied {formatMinutes(week) || '0 min'}</div>
     </div>
   )
 }
@@ -173,17 +173,17 @@ function Running({ onStopped }: { onStopped(): void }) {
     <div className="timer-running">
       <div className="timer-running-mode">
         {MODE_LABEL[t.mode!]}
-        {t.mode === 'pomodoro' && <span className="muted"> · {t.phase === 'work' ? 'studio' : 'pausa'} · {t.pomodoros} completati</span>}
+        {t.mode === 'pomodoro' && <span className="muted"> · {t.phase === 'work' ? 'study' : 'break'} · {t.pomodoros} completed</span>}
       </div>
-      {page && <div className="timer-target">su {pageTitle(page)}</div>}
+      {page && <div className="timer-target">on {pageTitle(page)}</div>}
       <div className="timer-controls">
         {t.running ? (
           <button className="btn" onClick={() => useTimer.getState().pause()}>
-            <Pause size={14} /> Pausa
+            <Pause size={14} /> Pause
           </button>
         ) : (
           <button className="btn" onClick={() => useTimer.getState().resume()}>
-            <Play size={14} /> Riprendi
+            <Play size={14} /> Resume
           </button>
         )}
         <button
@@ -193,7 +193,7 @@ function Running({ onStopped }: { onStopped(): void }) {
             onStopped()
           }}
         >
-          <Square size={14} /> {t.mode === 'exam' ? 'Consegna' : 'Termina'}
+          <Square size={14} /> {t.mode === 'exam' ? 'Hand in' : 'Finish'}
         </button>
       </div>
     </div>
@@ -215,24 +215,24 @@ function Review({ onDone }: { onDone(): void }) {
   return (
     <div className="timer-review">
       <div className="timer-review-title">
-        <CheckCircle2 size={18} /> {review.timeUp ? 'Tempo scaduto!' : 'Simulazione consegnata'}
+        <CheckCircle2 size={18} /> {review.timeUp ? 'Time is up!' : 'Mock exam handed in'}
       </div>
       <p className="muted small">
-        {pageTitle(page)} · {formatMinutes(review.minutes) || 'meno di un minuto'}
+        {pageTitle(page)} · {formatMinutes(review.minutes) || 'less than a minute'}
       </p>
       <label className="timer-score">
-        Punteggio
-        <input value={score} placeholder="es. 24/30" onChange={(e) => setScore(e.target.value)} autoFocus />
+        Score
+        <input value={score} placeholder="e.g. 24/30" onChange={(e) => setScore(e.target.value)} autoFocus />
       </label>
       <div className="timer-controls">
         <button className="btn primary" onClick={() => finish('done')}>
-          Fatto
+          Done
         </button>
         <button className="btn" onClick={() => finish('doing')}>
-          Da finire
+          In progress
         </button>
         <button className="btn" onClick={() => finish(null)}>
-          Lascia com’è
+          Leave as is
         </button>
       </div>
     </div>

@@ -6,18 +6,18 @@ import { CHANNELS } from '@shared/ipc'
 import type { AppCommand, NewWindowOptions, OpenOptions, SyncMessage, TabsState, WindowInit } from '@shared/types'
 
 /**
- * Finestre di Quaderno.
+ * Quaderno's windows.
  *
- * Ogni finestra ha le sue schede. Il processo principale sa quali pagine sono
- * aperte in quale finestra: una pagina sta in una sola scheda alla volta, così
- * due finestre non scrivono mai sulla stessa pagina sovrascrivendosi.
+ * Each window has its own tabs. The main process knows which pages are open
+ * in which window: a page lives in one tab at a time, so two windows never
+ * write to the same page and overwrite each other.
  *
- * Alla chiusura si ricorda la sessione (finestre, posizioni e schede) per
- * ritrovarla uguale al prossimo avvio.
+ * On close the session (windows, positions and tabs) is remembered, to find
+ * it again unchanged at the next start.
  */
 
 const IS_MAC = process.platform === 'darwin'
-/** Altezza della fila delle schede: i pulsanti di sistema di Windows ci stanno dentro. */
+/** Height of the tab strip: the Windows system buttons fit inside it. */
 export const TITLEBAR_HEIGHT = 40
 
 interface SessionWindow extends TabsState {
@@ -29,7 +29,7 @@ interface Entry {
   win: BrowserWindow
   tabs: (string | null)[]
   active: number
-  /** Schede con cui la finestra parte (le chiede il renderer appena pronto). */
+  /** Tabs the window starts with (the renderer asks for them as soon as it is ready). */
   initial: TabsState | null
 }
 
@@ -45,7 +45,7 @@ export class WindowManager {
   private releases = new Map<string, () => void>()
   private sessionTimer: ReturnType<typeof setTimeout> | null = null
   private lastFocused: number | null = null
-  /** Ultimo stato del timer di studio, per le finestre che si aprono dopo. */
+  /** Last state of the study timer, for windows opened later. */
   private timer: Record<string, unknown> | null = null
   quitting = false
 
@@ -55,7 +55,7 @@ export class WindowManager {
     return path.join(app.getPath('userData'), 'session.json')
   }
 
-  // --- Creazione -------------------------------------------------------------
+  // --- Creation ---------------------------------------------------------------
 
   create(opts: CreateOptions = {}): BrowserWindow {
     const b = opts.bounds ?? { width: 1440, height: 920 }
@@ -69,8 +69,8 @@ export class WindowManager {
       show: false,
       title: 'Quaderno',
       backgroundColor: '#191919',
-      // Barra del titolo integrata: restano solo i pulsanti di sistema, sopra la
-      // fila delle schede (a destra su Windows, i tre "semafori" a sinistra su Mac).
+      // Integrated title bar: only the system buttons remain, above the tab
+      // strip (on the right on Windows, the three "traffic lights" on the left on Mac).
       ...(IS_MAC
         ? { titleBarStyle: 'hidden' as const, trafficLightPosition: { x: 16, y: 13 } }
         : {
@@ -84,7 +84,7 @@ export class WindowManager {
         nodeIntegration: false,
         sandbox: true,
         spellcheck: false,
-        // Il timer di studio deve scattare puntuale anche a finestra ridotta a icona.
+        // The study timer must fire on time even when the window is minimized.
         backgroundThrottling: false
       }
     })
@@ -110,11 +110,11 @@ export class WindowManager {
     }
     win.on('resize', remember)
     win.on('move', remember)
-    // Spegnendo o riavviando Windows tutte le finestre restano nella sessione, come uscendo dall'app.
+    // Shutting down or restarting Windows keeps every window in the session, like quitting the app.
     win.on('session-end', () => (this.quitting = true))
 
-    // Prima di chiudere si lascia al renderer il tempo di scrivere le ultime
-    // modifiche (il salvataggio normale aspetta mezzo secondo di pausa).
+    // Before closing, the renderer gets time to write its last changes
+    // (normal saving waits for half a second of pause).
     let closing = false
     win.on('close', (event) => {
       remember()
@@ -125,7 +125,7 @@ export class WindowManager {
         clearTimeout(timeout)
         ipcMain.removeListener(CHANNELS.readyToClose, onReady)
         if (!win.isDestroyed()) win.destroy()
-        // Con ⌘Q la chiusura della finestra aveva interrotto l'uscita: si riprende.
+        // With ⌘Q closing the window had interrupted the quit: resume it.
         if (this.quitting) app.quit()
       }
       const onReady = (e: Electron.IpcMainEvent): void => {
@@ -133,21 +133,21 @@ export class WindowManager {
       }
       const timeout = setTimeout(done, 3000)
       ipcMain.on(CHANNELS.readyToClose, onReady)
-      // Chiudendo una sola finestra fra tante il timer prosegue nelle altre.
+      // Closing one window out of many keeps the timer running in the others.
       win.webContents.send(CHANNELS.beforeClose, { last: this.quitting || this.entries.size <= 1 })
     })
 
     win.on('closed', () => {
       this.entries.delete(id)
       if (this.lastFocused === id) this.lastFocused = null
-      // Una finestra chiusa mentre ne restano altre esce dalla sessione; l'ultima
-      // (o tutte, uscendo dall'app) resta, per ritrovarla al prossimo avvio.
+      // A window closed while others remain leaves the session; the last one
+      // (or all of them, when quitting the app) stays, to be found at the next start.
       if (!this.quitting && this.entries.size > 0) this.session.delete(id)
       this.saveSessionSoon()
       this.broadcastOwners()
     })
 
-    // I link esterni si aprono nel browser di sistema.
+    // External links open in the system browser.
     win.webContents.setWindowOpenHandler(({ url }) => {
       if (/^https?:|^mailto:/i.test(url)) void shell.openExternal(url)
       return { action: 'deny' }
@@ -159,7 +159,7 @@ export class WindowManager {
         if (/^https?:/i.test(url)) void shell.openExternal(url)
       }
     })
-    // F12 apre gli strumenti per sviluppatori: utile se qualcosa va storto.
+    // F12 opens the developer tools: useful if something goes wrong.
     win.webContents.on('before-input-event', (event, input) => {
       if (input.type === 'keyDown' && input.key === 'F12') {
         win.webContents.toggleDevTools()
@@ -172,14 +172,14 @@ export class WindowManager {
     return win
   }
 
-  /** Riapre le finestre dell'ultima sessione (o una sola, la prima volta). */
+  /** Reopens the windows of the last session (or a single one, the first time). */
   restore(): void {
     const saved = this.readSession()
     if (!saved.length) {
       this.create({ bounds: this.legacyBounds() })
       return
     }
-    // Una pagina sta in una sola scheda: se il file della sessione dice altro, vince la prima.
+    // A page lives in one tab only: if the session file says otherwise, the first one wins.
     const seen = new Set<string>()
     for (const w of saved) {
       const tabs = w.tabs.filter((t) => t === null || (typeof t === 'string' && !seen.has(t)))
@@ -194,7 +194,7 @@ export class WindowManager {
     return this.entries.size
   }
 
-  /** Finestra usata per i PDF aperti dal Finder o da Esplora risorse. */
+  /** Window used for PDFs opened from Finder or File Explorer. */
   focused(): BrowserWindow | null {
     const id = this.lastFocused
     const entry = id !== null ? this.entries.get(id) : undefined
@@ -205,7 +205,7 @@ export class WindowManager {
     return this.entries.get(sender.id)?.win ?? BrowserWindow.fromWebContents(sender)
   }
 
-  // --- Sessione ---------------------------------------------------------------
+  // --- Session ----------------------------------------------------------------
 
   private readSession(): SessionWindow[] {
     try {
@@ -216,7 +216,7 @@ export class WindowManager {
     }
   }
 
-  /** Misure della finestra salvate dalle versioni precedenti (una sola finestra). */
+  /** Window size saved by previous versions (a single window). */
   private legacyBounds(): SessionWindow['bounds'] {
     try {
       const s = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'window-state.json'), 'utf8'))
@@ -237,13 +237,13 @@ export class WindowManager {
     try {
       fs.writeFileSync(this.sessionFile, JSON.stringify({ version: 1, windows: [...this.session.values()] }))
     } catch {
-      // Non è un dato prezioso: al prossimo avvio si riparte con una finestra.
+      // Not precious data: at the next start the app begins with one window.
     }
   }
 
-  // --- Pagine aperte nelle finestre -------------------------------------------
+  // --- Pages open in the windows ----------------------------------------------
 
-  /** Pagina → finestra che la tiene aperta. */
+  /** Page → window that keeps it open. */
   private owners(): Record<string, number> {
     const out: Record<string, number> = {}
     for (const [id, e] of this.entries) {
@@ -256,13 +256,13 @@ export class WindowManager {
     this.broadcast({ type: 'owners', owners: this.owners(), windows: [...this.entries.keys()] })
   }
 
-  /** Comando dal menu: va alla finestra in primo piano. */
+  /** Command from the menu: goes to the window in front. */
   command(command: AppCommand): void {
     const win = this.focused()
     if (win && !win.isDestroyed()) win.webContents.send(CHANNELS.sync, { type: 'command', command } satisfies SyncMessage)
   }
 
-  /** Manda un messaggio a tutte le finestre (tranne, se indicata, quella che l'ha causato). */
+  /** Sends a message to every window (except, if given, the one that caused it). */
   broadcast(msg: SyncMessage, except?: Electron.WebContents): void {
     for (const e of this.entries.values()) {
       if (e.win.isDestroyed() || e.win.webContents === except) continue
@@ -286,10 +286,10 @@ export class WindowManager {
   registerIpc(): void {
     ipcMain.handle(CHANNELS.windowInit, (e): WindowInit => {
       const entry = this.entries.get(e.sender.id)
-      // Ricaricando la finestra (sviluppo) si ritrovano le schede di adesso.
+      // Reloading the window (development) brings back the current tabs.
       const tabs = entry ? (entry.initial ?? (entry.tabs.length ? { tabs: entry.tabs, active: entry.active } : null)) : null
       const owners = this.owners()
-      // Le pagine di questa finestra non sono "aperte altrove".
+      // This window's pages are not "open elsewhere".
       for (const [page, win] of Object.entries(owners)) if (win === e.sender.id) delete owners[page]
       return { id: e.sender.id, tabs, owners, windows: [...this.entries.keys()], timer: this.timer }
     })
@@ -320,7 +320,7 @@ export class WindowManager {
       const size = from ? from.getNormalBounds() : { width: 1200, height: 820, x: 0, y: 0 }
       const width = Math.max(760, Math.round(size.width * 0.9))
       const height = Math.max(520, Math.round(size.height * 0.9))
-      // La nuova finestra compare dove si è lasciata la scheda, o un po' spostata.
+      // The new window appears where the tab was dropped, or slightly offset.
       const x = opts.x !== undefined ? Math.round(opts.x - 120) : size.x + 40
       const y = opts.y !== undefined ? Math.round(opts.y - 18) : size.y + 40
       this.create({ tabs: { tabs: opts.tabs, active: opts.active }, bounds: visibleBounds({ x, y, width, height }) })
@@ -361,7 +361,7 @@ export class WindowManager {
   }
 }
 
-/** Se lo schermo su cui stava la finestra non c'è più, la si riporta su quello principale. */
+/** If the screen the window was on is gone, bring it back to the main one. */
 function visibleBounds(b: SessionWindow['bounds']): SessionWindow['bounds'] {
   if (b.x === undefined || b.y === undefined) return b
   const r: Rectangle = { x: b.x, y: b.y, width: b.width, height: b.height }
