@@ -19,7 +19,8 @@ import {
   X,
   ChevronUp,
   ChevronDown,
-  KeyRound
+  KeyRound,
+  Compass
 } from 'lucide-react'
 import type { DocJSON, Highlight, HighlightColor, NormRect, PageMeta, PdfState } from '@shared/types'
 import { usePdfDoc } from '@/lib/hooks'
@@ -35,6 +36,8 @@ import { ReadingControls } from '@/pdf/ReadingControls'
 import { PdfSidePanel, type SideTab } from '@/pdf/PdfSidePanel'
 import { PdfNotesPanel } from '@/pdf/PdfNotesPanel'
 import { SolutionPanel } from '@/pdf/SolutionPanel'
+import { CoursePanel, unitsOnPage, usePdfCourseInfo } from '@/pdf/CoursePanel'
+import { useSubjectCourse } from '@/course/links'
 import { pickFiles } from '@/lib/files'
 import { attachSolution } from '@/lib/actions'
 import { Popover } from '@/components/Popover'
@@ -105,9 +108,11 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
   const [popup, setPopup] = useState<Popup>(null)
   const [cropMode, setCropMode] = useState(false)
   // Right panel: notes or the exam's solution.
-  const [rightTab, setRightTab] = useState<'notes' | 'solution'>('notes')
+  const [rightTab, setRightTab] = useState<'notes' | 'solution' | 'course'>('notes')
   const hasSolution = Boolean(page.solutionAssetId)
-  const showRight = (tab: 'notes' | 'solution'): void => {
+  // The guided course of the subject, if this PDF is one of its materials.
+  const course = usePdfCourseInfo(useSubjectCourse(page.id), page)
+  const showRight = (tab: 'notes' | 'solution' | 'course'): void => {
     setRightTab(tab)
     if (!useSettings.getState().pdfNotesOpen) useSettings.getState().set({ pdfNotesOpen: true })
   }
@@ -429,6 +434,18 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
         <ReadingControls />
 
         <div className="pdf-tb-group pdf-tb-end">
+          {course && (
+            <button
+              className={`btn-toggle ${notesOpen && rightTab === 'course' ? 'on' : ''}`}
+              title="What the guided course says about this file and this page"
+              onClick={() => {
+                if (notesOpen && rightTab === 'course') useSettings.getState().set({ pdfNotesOpen: false })
+                else showRight('course')
+              }}
+            >
+              <Compass size={16} /> Course
+            </button>
+          )}
           <button
             className={`btn-toggle ${notesOpen && rightTab === 'solution' && hasSolution ? 'on' : ''}`}
             title={hasSolution ? 'Show the solution next to the text' : 'Link the PDF with the solution of this exam'}
@@ -449,10 +466,10 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
             <KeyRound size={16} /> Solution
           </button>
           <button
-            className={`btn-toggle ${notesOpen && (rightTab === 'notes' || !hasSolution) ? 'on' : ''}`}
+            className={`btn-toggle ${notesOpen && (rightTab === 'notes' || (rightTab === 'solution' && !hasSolution)) ? 'on' : ''}`}
             title="Show or hide the notes"
             onClick={() => {
-              if (notesOpen && (rightTab === 'notes' || !hasSolution)) useSettings.getState().set({ pdfNotesOpen: false })
+              if (notesOpen && (rightTab === 'notes' || (rightTab === 'solution' && !hasSolution))) useSettings.getState().set({ pdfNotesOpen: false })
               else showRight('notes')
             }}
           >
@@ -511,6 +528,7 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
             </div>
           )}
 
+          {course && !(notesOpen && rightTab === 'course') && <CourseHint units={unitsOnPage(course, pageNum).map((u) => u.title)} exam={course.exams.length > 0} onOpen={() => showRight('course')} />}
           {cropMode && (
             <div className="pdf-crop-hint">
               Drag on the PDF to choose the area to snip · Esc to cancel
@@ -544,17 +562,31 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
           <>
             <div className="pdf-split" onPointerDown={startSplit} />
             <div className="pdf-notes-wrap" style={{ width: notesWidth, maxWidth: '50%' }}>
-              {hasSolution && (
+              {(hasSolution || course) && (
                 <div className="right-tabs">
                   <button className={rightTab === 'notes' ? 'on' : ''} onClick={() => setRightTab('notes')}>
                     <NotebookPen size={14} /> Notes
                   </button>
-                  <button className={rightTab === 'solution' ? 'on' : ''} onClick={() => setRightTab('solution')}>
-                    <KeyRound size={14} /> Solution
-                  </button>
+                  {hasSolution && (
+                    <button className={rightTab === 'solution' ? 'on' : ''} onClick={() => setRightTab('solution')}>
+                      <KeyRound size={14} /> Solution
+                    </button>
+                  )}
+                  {course && (
+                    <button className={rightTab === 'course' ? 'on' : ''} onClick={() => setRightTab('course')}>
+                      <Compass size={14} /> Course
+                    </button>
+                  )}
                 </div>
               )}
-              {hasSolution && rightTab === 'solution' ? (
+              {course && rightTab === 'course' ? (
+                <CoursePanel
+                  info={course}
+                  current={pageNum}
+                  onPage={(p) => apiRef.current?.goToPage(p)}
+                  onClose={() => useSettings.getState().set({ pdfNotesOpen: false })}
+                />
+              ) : hasSolution && rightTab === 'solution' ? (
                 <SolutionPanel
                   key={page.solutionAssetId!}
                   assetId={page.solutionAssetId!}
@@ -700,5 +732,16 @@ function HighlightPopup({
         }}
       />
     </Popover>
+  )
+}
+
+/** Small reminder over the PDF: the units that explain this page, or that the file is a past exam of the course. */
+function CourseHint({ units, exam, onOpen }: { units: string[]; exam: boolean; onOpen(): void }) {
+  if (!units.length && !exam) return null
+  const text = exam ? 'Past exam: see the topics of each exercise' : units.join(' · ')
+  return (
+    <button className="pdf-course-hint" onClick={onOpen} title="Open the guided course panel">
+      <Compass size={13} /> <span>{text}</span>
+    </button>
   )
 }

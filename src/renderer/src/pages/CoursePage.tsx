@@ -49,6 +49,7 @@ import { importMaterials, importPackInto, resolveMaterials } from '@/lib/course/
 import { StudySession, type SessionMode } from '@/course/StudySession'
 import { ExamSession } from '@/course/ExamSession'
 import { Md } from '@/course/Md'
+import { CourseLinksProvider, type CourseLinks } from '@/course/links'
 import { PageHeader } from './PageHeader'
 import { usePageContent } from './usePageContent'
 
@@ -121,6 +122,30 @@ export function CoursePage({ page }: { page: PageMeta }) {
     () => Object.fromEntries((data?.pack.materials ?? []).map((m) => [m.key, m.label])),
     [data]
   )
+  const links = useMemo<CourseLinks | null>(
+    () =>
+      data
+        ? {
+            coursePageId: page.id,
+            data,
+            materials,
+            materialLabels,
+            currentUnit: activity?.kind === 'study' ? activity.unitId : undefined
+          }
+        : null,
+    [page.id, data, materials, materialLabels, activity]
+  )
+
+  // A unit asked from elsewhere (glossary card, book, exam PDF): its lesson, or a review if already studied.
+  const jump = useWorkspace((s) => (s.courseJump?.pageId === page.id ? s.courseJump : null))
+  useEffect(() => {
+    if (!jump || !data) return
+    if (data.pack.units.some((u) => u.id === jump.unitId)) {
+      const mode: SessionMode = unitState(data.state, jump.unitId).learned ? 'review' : 'lesson'
+      setActivity({ kind: 'study', unitId: jump.unitId, mode })
+    }
+    useWorkspace.setState({ courseJump: null })
+  }, [jump?.nonce, Boolean(data)])
 
   if (!last.current) return <div className="page-loading" />
   if (!data || !plan) {
@@ -188,6 +213,7 @@ export function CoursePage({ page }: { page: PageMeta }) {
       return (
         <div className="page-scroll">
           <div className="course-page">
+            <CourseLinksProvider value={links!}>
             <StudySession
               key={`${unit.id}:${activity.mode}`}
               unit={unit}
@@ -197,6 +223,7 @@ export function CoursePage({ page }: { page: PageMeta }) {
               onFinish={finish}
               onClose={() => setActivity(null)}
             />
+            </CourseLinksProvider>
           </div>
         </div>
       )
@@ -208,6 +235,7 @@ export function CoursePage({ page }: { page: PageMeta }) {
       return (
         <div className="page-scroll">
           <div className="course-page">
+            <CourseLinksProvider value={links!}>
             <ExamSession
               key={exam.id}
               pack={pack}
@@ -218,6 +246,7 @@ export function CoursePage({ page }: { page: PageMeta }) {
               onFinish={finish}
               onClose={() => setActivity(null)}
             />
+            </CourseLinksProvider>
           </div>
         </div>
       )

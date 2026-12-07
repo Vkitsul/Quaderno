@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, FileText, Play } from 'lucide-react'
+import { ArrowLeft, BookOpen, FileText, Play } from 'lucide-react'
 import type { CoursePack, ExerciseResult, PastExam } from '@shared/course'
 import type { PageMeta } from '@shared/types'
 import { useWorkspace } from '@/store/workspace'
@@ -9,6 +9,7 @@ import { examMinutes, unitTitle, type Feedback } from '@/lib/course/planner'
 import { formatDate } from '@/lib/study'
 import { FeedbackForm } from './StudySession'
 import { Md } from './Md'
+import { openRef, openUnit, refText, useCourseLinks } from './links'
 
 const RESULTS: { value: ExerciseResult; label: string }[] = [
   { value: 'solved', label: 'Solved' },
@@ -39,6 +40,7 @@ export function ExamSession({
   onClose(): void
 }) {
   const [results, setResults] = useState<Record<string, ExerciseResult>>({})
+  const links = useCourseLinks()
   const minutes = examMinutes(pack, exam)
   const complete = exam.exercises.every((ex) => results[ex.n])
 
@@ -81,6 +83,16 @@ export function ExamSession({
               <FileText size={14} /> Open the text{page.solutionAssetId ? ' and solution' : ''}
             </button>
           )}
+          {exam.solutionRef && links && (
+            <button
+              className="btn ref-btn"
+              disabled={!links.materials[exam.solutionRef.material]}
+              title="Worked solution of this exam"
+              onClick={() => openRef(links.materials, exam.solutionRef!)}
+            >
+              <BookOpen size={14} /> Worked solution: {refText(exam.solutionRef, links.materialLabels)}
+            </button>
+          )}
           {!page && <span className="muted small">The exam PDF is not in the subject: import the materials from Settings.</span>}
         </div>
       </div>
@@ -94,7 +106,19 @@ export function ExamSession({
               <Md inline className="exam-ex-title" text={ex.title} />
               <span className="muted small">{ex.points} pt</span>
             </div>
-            <div className="exam-ex-units muted small">{ex.units.map((u) => unitTitle(pack, u)).join(' · ')}</div>
+            <div className="exam-ex-units">
+              {ex.units.map((u) =>
+                links ? (
+                  <button key={u} className="unit-chip" title="Open the lesson" onClick={() => openUnit(links.coursePageId, u)}>
+                    {unitTitle(pack, u)}
+                  </button>
+                ) : (
+                  <span key={u} className="unit-chip">
+                    {unitTitle(pack, u)}
+                  </span>
+                )
+              )}
+            </div>
             <div className="exam-ex-results">
               {RESULTS.map((r) => (
                 <button

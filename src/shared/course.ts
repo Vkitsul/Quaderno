@@ -87,6 +87,24 @@ export interface PastExam {
   material: string
   minutes?: number
   exercises: PastExamExercise[]
+  /** Where a worked solution is, when there is no official one (or in addition to it). */
+  solutionRef?: CourseRef
+}
+
+/**
+ * A concept of the course. Wherever it is named in a lesson, a key point or a
+ * solution, hovering it shows the definition, the unit that teaches it and
+ * the pages of the materials where it is explained.
+ */
+export interface GlossaryEntry {
+  term: string
+  /** Other ways the text names it (plurals, abbreviations). */
+  aliases?: string[]
+  /** One or two sentences (Markdown with formulas). */
+  definition: string
+  /** Unit that teaches it. */
+  unit?: string
+  refs?: CourseRef[]
 }
 
 export interface CoursePack {
@@ -106,6 +124,7 @@ export interface CoursePack {
   materials: CourseMaterial[]
   units: CourseUnit[]
   exams: PastExam[]
+  glossary?: GlossaryEntry[]
 }
 
 // --- State -----------------------------------------------------------------------

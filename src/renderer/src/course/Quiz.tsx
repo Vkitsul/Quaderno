@@ -110,7 +110,7 @@ function QuestionCard({
               )}
             </span>
           )}
-          <Md text={q.solution} />
+          <Md text={q.solution} link />
           {q.type === 'open' && !answered && (
             <div className="quiz-self">
               <span className="muted small">How did your answer compare?</span>

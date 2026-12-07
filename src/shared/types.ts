@@ -74,6 +74,8 @@ export interface TabsState {
 export interface OpenOptions {
   pdfPage?: number
   query?: string
+  /** Guided course pages: unit whose lesson opens. */
+  courseUnit?: string
 }
 
 export interface NewWindowOptions extends TabsState {

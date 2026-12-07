@@ -1,13 +1,14 @@
-import { memo, useMemo } from 'react'
+import { memo, useMemo, useRef } from 'react'
 import { markdownToHtml } from '@/lib/markdown'
 import { renderMathToString } from '@/lib/katex'
+import { linkTerms, termIndex, useCourseLinks, useGlossaryHover, type TermIndex } from './links'
 
 /**
  * Read-only Markdown with formulas, for lessons and questions of a guided
  * course. Packs are plain data files: anything active (scripts, event
  * handlers, frames) is dropped before showing them.
  */
-function toHtml(md: string): string {
+function toHtml(md: string, terms: TermIndex | null): string {
   const doc = new DOMParser().parseFromString(`<body>${markdownToHtml(md)}</body>`, 'text/html')
   for (const el of Array.from(doc.querySelectorAll('script, style, iframe, object, embed, form, link, meta'))) el.remove()
   for (const el of Array.from(doc.body.querySelectorAll('*'))) {
@@ -27,15 +28,41 @@ function toHtml(md: string): string {
     a.setAttribute('target', '_blank')
     a.setAttribute('rel', 'noopener noreferrer')
   }
+  if (terms) linkTerms(doc.body, terms)
   return doc.body.innerHTML
 }
 
-export const Md = memo(function Md({ text, className, inline }: { text: string; className?: string; inline?: boolean }) {
+/**
+ * `link`: inside a guided course, the glossary terms of the text get a hover
+ * card (definition, unit, pages of the book). Off for questions and options,
+ * where a definition could give the answer away.
+ */
+export const Md = memo(function Md({
+  text,
+  className,
+  inline,
+  link
+}: {
+  text: string
+  className?: string
+  inline?: boolean
+  link?: boolean
+}) {
+  const links = useCourseLinks()
+  const pack = link ? links?.data.pack : undefined
+  const terms = useMemo(() => (pack ? termIndex(pack) : null), [pack])
   const html = useMemo(() => {
-    const out = toHtml(text)
+    const out = toHtml(text, terms)
     // A single paragraph shown inline (options, short prompts) loses its <p>.
     return inline ? out.replace(/^<p>([\s\S]*)<\/p>\s*$/, '$1') : out
-  }, [text, inline])
+  }, [text, inline, terms])
+  const ref = useRef<HTMLElement>(null)
+  const card = useGlossaryHover(ref, terms ? links : null)
   const Tag = inline ? 'span' : 'div'
-  return <Tag className={`md ${className ?? ''}`} dangerouslySetInnerHTML={{ __html: html }} />
+  return (
+    <>
+      <Tag ref={ref as React.RefObject<HTMLDivElement>} className={`md ${className ?? ''}`} dangerouslySetInnerHTML={{ __html: html }} />
+      {card}
+    </>
+  )
 })

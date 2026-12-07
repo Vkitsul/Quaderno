@@ -70,7 +70,7 @@ export function StudySession({
         </>
       )}
 
-      {showLesson && <Md text={unit.lesson} className="lesson-body" />}
+      {showLesson && <Md text={unit.lesson} className="lesson-body" link />}
       {mode === 'lesson' && <KeyPoints unit={unit} />}
 
       {unit.refs.length > 0 && (
@@ -127,7 +127,7 @@ function KeyPoints({ unit }: { unit: CourseUnit }) {
           <ul>
             {unit.keyPoints.map((k, i) => (
               <li key={i}>
-                <Md text={k} inline />
+                <Md text={k} inline link />
               </li>
             ))}
           </ul>
@@ -141,7 +141,7 @@ function KeyPoints({ unit }: { unit: CourseUnit }) {
           <ul>
             {unit.traps.map((k, i) => (
               <li key={i}>
-                <Md text={k} inline />
+                <Md text={k} inline link />
               </li>
             ))}
           </ul>

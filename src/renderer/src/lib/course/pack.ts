@@ -47,6 +47,14 @@ export function validatePack(raw: unknown): CoursePack {
     check(typeof e.id === 'string' && Array.isArray(e.exercises), `Exam ${String(e.id)} is incomplete.`)
     for (const ex of e.exercises) ex.units = (ex.units ?? []).filter((id) => ids.has(id))
   }
+  p.glossary = (Array.isArray(p.glossary) ? p.glossary : []).filter(
+    (g) => g && typeof g.term === 'string' && g.term.trim() && typeof g.definition === 'string'
+  )
+  for (const g of p.glossary) {
+    g.aliases = (g.aliases ?? []).filter((a) => typeof a === 'string' && a.trim())
+    g.refs ??= []
+    if (g.unit && !ids.has(g.unit)) delete g.unit
+  }
   return p as CoursePack
 }
 

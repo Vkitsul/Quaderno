@@ -23,6 +23,8 @@ export function usePageContent(id: string): PageContent | null {
   const [stale, setStale] = useState(false)
 
   useEffect(() => {
+    // No page (an optional lookup that found nothing): nothing to load.
+    if (!id) return
     let alive = true
     const load = (): void => {
       void loadContent(id).then(() => alive && setLoads((n) => n + 1))
@@ -57,5 +59,5 @@ export function usePageContent(id: string): PageContent | null {
     if (hold) setHold(false)
   }, [hold])
 
-  return hold ? null : (peekContent(id) ?? null)
+  return hold || !id ? null : (peekContent(id) ?? null)
 }

@@ -33,6 +33,13 @@ export interface PdfJump {
   nonce: number
 }
 
+/** Unit to open in a guided course page (from a glossary card, a book or an exam PDF). */
+export interface CourseJump {
+  pageId: string
+  unitId: string
+  nonce: number
+}
+
 export interface Tab {
   /** Stable identifier of the tab (does not change while navigating). */
   key: string
@@ -63,6 +70,7 @@ interface WorkspaceState {
   recent: string[]
   searchIndex: Record<string, string>
   pdfJump: PdfJump | null
+  courseJump: CourseJump | null
   /** Page just created: the sidebar shows it already expanded and the title gets focus. */
   justCreated: string | null
 
@@ -333,6 +341,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
 
   function jump(id: string | null, opts?: OpenOptions): void {
     if (id && opts?.pdfPage) set({ pdfJump: { pageId: id, page: opts.pdfPage, query: opts.query, nonce: Date.now() } })
+    if (id && opts?.courseUnit) set({ courseJump: { pageId: id, unitId: opts.courseUnit, nonce: Date.now() } })
   }
 
   /** Tabs on deleted or trashed pages: climb up to the first valid folder, or Home. */
@@ -364,6 +373,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     recent: [],
     searchIndex: {},
     pdfJump: null,
+    courseJump: null,
     justCreated: null,
 
     async init() {
