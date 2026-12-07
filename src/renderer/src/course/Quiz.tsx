@@ -1,7 +1,8 @@
-import { useState } from 'react'
-import { Check, Eye, X } from 'lucide-react'
-import type { CourseQuestion } from '@shared/course'
+import { useMemo, useState } from 'react'
+import { BookOpen, Check, Eye, GraduationCap, X } from 'lucide-react'
+import type { CourseQuestion, CourseRef } from '@shared/course'
 import { Md } from './Md'
+import { openRef, openUnit, refText, termIndex, useCourseLinks, type CourseLinks } from './links'
 
 /** Score of an answered question: 1 right, 0.5 partly (open questions), 0 wrong. */
 export type Answers = Record<string, number>
@@ -14,17 +15,20 @@ export type Answers = Record<string, number>
 export function Quiz({
   questions,
   answers,
-  onAnswer
+  onAnswer,
+  refs = []
 }: {
   questions: CourseQuestion[]
   answers: Answers
   onAnswer(id: string, value: number): void
+  /** Pages of the unit, suggested after a wrong answer when the question names no glossary term. */
+  refs?: CourseRef[]
 }) {
   if (!questions.length) return <p className="muted small">This unit has no questions.</p>
   return (
     <ol className="quiz">
       {questions.map((q, i) => (
-        <QuestionCard key={q.id} q={q} index={i} value={answers[q.id]} onAnswer={(v) => onAnswer(q.id, v)} />
+        <QuestionCard key={q.id} q={q} index={i} value={answers[q.id]} onAnswer={(v) => onAnswer(q.id, v)} refs={refs} />
       ))}
     </ol>
   )
@@ -34,12 +38,14 @@ function QuestionCard({
   q,
   index,
   value,
-  onAnswer
+  onAnswer,
+  refs
 }: {
   q: CourseQuestion
   index: number
   value: number | undefined
   onAnswer(v: number): void
+  refs: CourseRef[]
 }) {
   const [picked, setPicked] = useState<number | boolean | null>(null)
   const [shown, setShown] = useState(false)
@@ -128,9 +134,86 @@ function QuestionCard({
           {q.type === 'open' && answered && (
             <span className={`quiz-verdict ${state}`}>{value >= 1 ? 'Got it' : value > 0 ? 'Partly' : 'Missed it'}</span>
           )}
+          {answered && value < 1 && <ReviewWhere q={q} refs={refs} />}
         </div>
       )}
     </li>
+  )
+}
+
+interface Suggestion {
+  refs: CourseRef[]
+  /** Units, other than the one being studied, that explain the concepts of the question. */
+  units: { id: string; title: string }[]
+}
+
+/** Text of a question without formulas, where the glossary terms are looked for. */
+function questionText(q: CourseQuestion): string {
+  return [q.prompt, ...(q.options ?? []), q.solution].join('\n').replace(/\$\$[\s\S]*?\$\$|\$[^$\n]*\$/g, ' ')
+}
+
+/**
+ * Where to go back after a wrong answer: the pages that explain the concepts
+ * named by the question (from the glossary), otherwise the pages of the unit.
+ */
+export function reviewSuggestion(q: CourseQuestion, links: CourseLinks | null, unitRefs: CourseRef[]): Suggestion {
+  const out: Suggestion = { refs: [], units: [] }
+  const seen = new Set<string>()
+  const add = (r: CourseRef): void => {
+    const key = `${r.material}#${r.page ?? ''}`
+    if (seen.has(key) || out.refs.length >= 3) return
+    seen.add(key)
+    out.refs.push(r)
+  }
+  if (links) {
+    const { pack } = links.data
+    const index = termIndex(pack)
+    if (index) {
+      const text = questionText(q)
+      const found: number[] = []
+      index.regex.lastIndex = 0
+      for (let m = index.regex.exec(text); m; m = index.regex.exec(text)) {
+        const i = index.byName.get(m[0].replace(/\s+/g, ' ').toLowerCase())
+        if (i !== undefined && !found.includes(i)) found.push(i)
+      }
+      for (const i of found) {
+        const g = pack.glossary![i]
+        for (const r of g.refs ?? []) add(r)
+        if (g.unit && g.unit !== links.currentUnit && !out.units.some((u) => u.id === g.unit)) {
+          const unit = pack.units.find((u) => u.id === g.unit)
+          if (unit && out.units.length < 2) out.units.push({ id: unit.id, title: unit.title })
+        }
+      }
+    }
+  }
+  if (!out.refs.length) unitRefs.forEach(add)
+  return out
+}
+
+function ReviewWhere({ q, refs }: { q: CourseQuestion; refs: CourseRef[] }) {
+  const links = useCourseLinks()
+  const s = useMemo(() => reviewSuggestion(q, links, refs), [q, links, refs])
+  if (!links || (!s.refs.length && !s.units.length)) return null
+  return (
+    <div className="quiz-review">
+      <span className="muted small">Go over it again:</span>
+      {s.refs.map((r, i) => (
+        <button
+          key={i}
+          className="btn small ref-btn"
+          disabled={!links.materials[r.material]}
+          title={links.materials[r.material] ? 'Open in a new tab' : 'This file is not in the subject yet'}
+          onClick={() => openRef(links.materials, r)}
+        >
+          <BookOpen size={13} /> {refText(r, links.materialLabels)}
+        </button>
+      ))}
+      {s.units.map((u) => (
+        <button key={u.id} className="btn small" onClick={() => openUnit(links.coursePageId, u.id)} title="Open the unit that explains it">
+          <GraduationCap size={13} /> {u.title}
+        </button>
+      ))}
+    </div>
   )
 }
 

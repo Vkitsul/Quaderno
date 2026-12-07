@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { canOpenWindows } from '@/lib/windows'
 import { kbd } from '@/lib/platform'
-import { Search, CornerDownLeft } from 'lucide-react'
+import { Search, CornerDownLeft, GraduationCap, BookA } from 'lucide-react'
 import type { PageMeta } from '@shared/types'
 import { ancestorsOf, isInTrash, pageTitle, useWorkspace } from '@/store/workspace'
 import { useUi } from '@/store/ui'
@@ -9,10 +9,11 @@ import { Modal } from './Modal'
 import { StatusDot } from './Status'
 import { loadPdfTexts, pdfPageAt } from '@/lib/pdfIndex'
 import { PageIcon, KIND_LABEL } from './PageIcon'
+import { loadCourseDocs, searchCourses, type CourseDoc, type CourseHit } from '@/lib/course/search'
 
 /**
  * Quick search (Ctrl+K): searches titles and the text of notes, canvases and
- * PDF notes. Without text it shows the recently opened pages.
+ * PDF notes, and the units and glossary terms of the guided courses. Without text it shows the recently opened pages.
  */
 
 function norm(s: string): string {
@@ -110,6 +111,12 @@ function SearchBody({ onClose }: { onClose(): void }) {
     void loadPdfTexts().then((t) => setPdfTexts({ ...t }))
   }, [])
 
+  const [courseDocs, setCourseDocs] = useState<CourseDoc[]>([])
+  useEffect(() => {
+    void loadCourseDocs(useWorkspace.getState().pages).then(setCourseDocs)
+  }, [])
+  const courseHits = useMemo<CourseHit[]>(() => searchCourses(courseDocs, query).slice(0, 5), [courseDocs, query])
+
   const results = useMemo<Result[]>(() => {
     if (query.trim()) return search(pages, searchIndex, pdfTexts, query)
     const seen = new Set<string>()
@@ -130,6 +137,8 @@ function SearchBody({ onClose }: { onClose(): void }) {
     return recent
   }, [query, pages, searchIndex, pdfTexts, recentIds])
 
+  const total = courseHits.length + results.length
+
   useEffect(() => setIndex(0), [query])
   useEffect(() => {
     listRef.current?.querySelector(`[data-i="${index}"]`)?.scrollIntoView({ block: 'nearest' })
@@ -146,6 +155,12 @@ function SearchBody({ onClose }: { onClose(): void }) {
     onClose()
   }
 
+  /** Opens the unit in its guided course page. */
+  const openHit = (h: CourseHit): void => {
+    useWorkspace.getState().openPage(h.coursePageId, { courseUnit: h.unitId })
+    onClose()
+  }
+
   return (
     <>
       <div className="qs-input">
@@ -153,26 +168,56 @@ function SearchBody({ onClose }: { onClose(): void }) {
         <input
           autoFocus
           value={query}
-          placeholder="Search pages, notes and canvases…"
+          placeholder="Search pages, notes, PDFs and courses…"
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') {
               e.preventDefault()
-              setIndex((i) => Math.min(results.length - 1, i + 1))
+              setIndex((i) => Math.min(total - 1, i + 1))
             } else if (e.key === 'ArrowUp') {
               e.preventDefault()
               setIndex((i) => Math.max(0, i - 1))
             } else if (e.key === 'Enter') {
               e.preventDefault()
-              openResult(results[index], { tab: e.ctrlKey || e.metaKey, window: e.shiftKey })
+              if (index < courseHits.length) openHit(courseHits[index])
+              else openResult(results[index - courseHits.length], { tab: e.ctrlKey || e.metaKey, window: e.shiftKey })
             }
           }}
         />
       </div>
       <div className="qs-list" ref={listRef}>
         {!query.trim() && results.length > 0 && <div className="qs-group">Recent</div>}
-        {query.trim() && results.length === 0 && <div className="qs-empty">No results for “{query}”</div>}
-        {results.map((r, i) => {
+        {query.trim() && total === 0 && <div className="qs-empty">No results for “{query}”</div>}
+        {courseHits.length > 0 && <div className="qs-group">In your courses</div>}
+        {courseHits.map((h, i) => (
+          <button
+            key={`${h.coursePageId}:${h.kind}:${h.title}`}
+            data-i={i}
+            className={`qs-item ${i === index ? 'is-active' : ''}`}
+            onMouseMove={() => setIndex(i)}
+            onClick={() => openHit(h)}
+          >
+            {h.kind === 'term' ? <BookA size={18} /> : <GraduationCap size={18} />}
+            <span className="qs-text">
+              <span className="qs-title">
+                {h.title}
+                <span className="qs-path"> — {h.courseTitle}</span>
+              </span>
+              {h.snippet && (
+                <span className="qs-snippet">
+                  {h.snippet.before}
+                  {h.snippet.match && <mark>{h.snippet.match}</mark>}
+                  {h.snippet.after}
+                </span>
+              )}
+            </span>
+            <span className="qs-kind">{h.kind === 'term' ? 'Glossary' : 'Unit'}</span>
+            {i === index && <CornerDownLeft size={14} className="qs-enter" />}
+          </button>
+        ))}
+        {courseHits.length > 0 && results.length > 0 && <div className="qs-group">Pages</div>}
+        {results.map((r, ri) => {
+          const i = ri + courseHits.length
           const path = ancestorsOf(pages, r.page.id)
           return (
             <button

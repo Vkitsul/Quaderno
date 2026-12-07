@@ -1,6 +1,6 @@
 {
   "name": "quaderno",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "University notes with LaTeX, images, PDFs and a PDF reader with night mode",
   "main": "./out/main/index.js",
   "author": "Vadym",

@@ -28,6 +28,8 @@ From the [Releases](https://github.com/Vkitsul/quaderno/releases/latest) page:
 - Set the **exam date** and the **daily study time** (and rest days): the plan spreads new units, spaced reviews and timed **mock exams** (real past exams, newest first) up to the day before the exam.
 - After every lesson, review or mock exam you say **how it went** (Easy / Fine / Hard / Very hard, and for exams which exercises you solved): the plan is recomputed, so what went badly comes back sooner and the weakest units get extra reviews.
 - **Today**, **Plan**, **Units** (status and mastery of each one), **Mock exams** and **Settings** (with the history) in one page; the readiness score weighs each unit by how often it comes up in the exams.
+- **Everything is linked**: the concepts of the pack's glossary are underlined in lessons, key points and solutions; hover one for its definition, the unit that teaches it and the book pages. A wrong quiz answer suggests the pages to go over again. In the textbook and in past exam PDFs the **Course** panel shows which units cover the page you are reading, or which units each exercise needs.
+- `Ctrl+K` also finds glossary terms and units of your courses, and opens the lesson.
 - Everything works offline: packs are plain data files, nothing is sent anywhere.
 
 ### Notes (like Notion)

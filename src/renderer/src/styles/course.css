@@ -1134,3 +1134,12 @@ button.unit-chip:hover {
   opacity: 1;
   border-color: var(--accent);
 }
+.quiz-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}

@@ -40,6 +40,12 @@ export function StudySession({
   const [finishing, setFinishing] = useState(false)
   const started = useRef(Date.now())
   const bottom = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+
+  // A new unit starts from the top, even when it replaces another one in the same page.
+  useEffect(() => {
+    root.current?.closest('.page-scroll')?.scrollTo({ top: 0 })
+  }, [])
 
   useEffect(() => {
     if (finishing) bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -49,7 +55,7 @@ export function StudySession({
   const score = quizScore(unit.quiz, answers)
 
   return (
-    <div className="course-session">
+    <div className="course-session" ref={root}>
       <div className="session-bar">
         <button className="btn small" onClick={onClose} title="Back without recording anything">
           <ArrowLeft size={14} /> Back
@@ -83,7 +89,7 @@ export function StudySession({
       )}
 
       <h3 className="session-h">Check yourself</h3>
-      <Quiz questions={unit.quiz} answers={answers} onAnswer={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} />
+      <Quiz questions={unit.quiz} refs={unit.refs} answers={answers} onAnswer={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} />
 
       <div ref={bottom}>
         {!finishing ? (
