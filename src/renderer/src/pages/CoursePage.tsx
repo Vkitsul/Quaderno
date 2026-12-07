@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
+  BarChart3,
   BookOpenText,
   CalendarDays,
   CheckCircle2,
@@ -16,7 +17,8 @@ import {
   Settings2,
   Target,
   TriangleAlert,
-  Upload
+  Upload,
+  XCircle
 } from 'lucide-react'
 import type { CourseData, CourseSettings, CourseUnit, PastExam } from '@shared/course'
 import type { PageMeta } from '@shared/types'
@@ -29,6 +31,7 @@ import { newId } from '@/lib/ids'
 import { countdownLevel, countdownText, formatDate, formatMinutes, subjectOf } from '@/lib/study'
 import {
   DIFFICULTY_LABEL,
+  RESULT_VALUE,
   UNIT_STATUS_LABEL,
   applyFeedback,
   buildPlan,
@@ -38,6 +41,7 @@ import {
   examsDone,
   gradeCard,
   initialState,
+  logPractice,
   lastExamResult,
   readiness,
   recordAnswer,
@@ -54,10 +58,11 @@ import { ExamSession } from '@/course/ExamSession'
 import { Md } from '@/course/Md'
 import { CourseLinksProvider, type CourseLinks } from '@/course/links'
 import { FlashcardsSession, MistakesSession, PracticeCards } from '@/course/Practice'
+import { StatsView } from '@/course/StatsView'
 import { PageHeader } from './PageHeader'
 import { useContentChanges, usePageContent } from './usePageContent'
 
-type View = 'today' | 'plan' | 'units' | 'practice' | 'exams' | 'settings'
+type View = 'today' | 'plan' | 'units' | 'practice' | 'stats' | 'exams' | 'settings'
 
 type Activity =
   | { kind: 'study'; unitId: string; mode: SessionMode }
@@ -70,9 +75,21 @@ const VIEWS: { id: View; label: string; icon: typeof Target }[] = [
   { id: 'plan', label: 'Plan', icon: CalendarDays },
   { id: 'units', label: 'Units', icon: Layers },
   { id: 'practice', label: 'Practice', icon: Layers3 },
+  { id: 'stats', label: 'Stats', icon: BarChart3 },
   { id: 'exams', label: 'Mock exams', icon: ClipboardCheck },
   { id: 'settings', label: 'Settings', icon: Settings2 }
 ]
+
+/** What an entry of the history was: "Review Bode diagrams", "Mock exam …", "Flashcards". */
+function logTitle(pack: CourseData['pack'], l: CourseData['state']['log'][number]): string {
+  if (l.kind === 'practice') return l.target === 'cards' ? 'Flashcards' : 'Fixed mistakes'
+  if (l.exercise) {
+    const exam = pack.exams.find((e) => e.id === l.exercise!.exam)
+    return `Exercise ${l.exercise.n} of ${exam?.title ?? l.exercise.exam} · ${unitTitle(pack, l.target)}`
+  }
+  if (l.kind === 'exam') return `Mock exam ${pack.exams.find((e) => e.id === l.target)?.title ?? l.target}`
+  return `${l.kind === 'lesson' ? 'Study' : 'Review'} ${unitTitle(pack, l.target)}`
+}
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -218,8 +235,27 @@ export function CoursePage({ page }: { page: PageMeta }) {
     setActivity(null)
   }
 
+  /** End of a session of mistakes or flashcards: it goes in the history and in the study time. */
+  const endPractice = (target: 'mistakes' | 'cards', r?: { minutes: number; score?: number }): void => {
+    if (r) {
+      change((s) => logPractice(s, target, r.minutes, r.score))
+      if (!useTimer.getState().mode) {
+        useStats.getState().add({
+          id: newId(),
+          pageId: page.id,
+          subjectId: subject?.id ?? null,
+          mode: 'stopwatch',
+          start: Date.now() - r.minutes * 60_000,
+          minutes: r.minutes
+        })
+      }
+    }
+    setActivity(null)
+  }
+
   const startTask = (t: PlanTask): void => {
     if (t.kind === 'exam') setActivity({ kind: 'exam', examId: t.target })
+    else if (t.kind === 'mistakes' || t.kind === 'cards') setActivity({ kind: t.kind })
     else setActivity({ kind: 'study', unitId: t.target, mode: t.kind })
   }
 
@@ -239,6 +275,20 @@ export function CoursePage({ page }: { page: PageMeta }) {
               notes={state.notes?.[unit.id]}
               onNotes={(n) => change((s) => ({ ...s, notes: { ...(s.notes ?? {}), [unit.id]: { ...s.notes?.[unit.id], ...n } } }))}
               onAnswer={(q, v) => onAnswer(unit.id, q, v)}
+              onExercise={(exam, n, result) => {
+                const cur = peekContent(page.id)?.course ?? data
+                const difficulty = result === 'solved' ? 2 : result === 'partial' ? 3 : 4
+                save(applyFeedback(cur, { kind: 'quiz', target: unit.id, difficulty, score: RESULT_VALUE[result], exercise: { exam: exam.id, n, result } }))
+                const learned = !!cur.state.units[unit.id]?.learned
+                toast(
+                  !learned
+                    ? 'Recorded. Finish the lesson to put the unit in the plan'
+                    : result === 'solved'
+                      ? 'Well done: the unit gets stronger'
+                      : 'Recorded: the unit comes back sooner in the plan',
+                  'success'
+                )
+              }}
               onFinish={finish}
               onClose={() => setActivity(null)}
             />
@@ -254,12 +304,12 @@ export function CoursePage({ page }: { page: PageMeta }) {
         <div className="course-page">
           <CourseLinksProvider value={links!}>
             {activity.kind === 'mistakes' ? (
-              <MistakesSession data={data} onAnswer={onAnswer} onClose={() => setActivity(null)} />
+              <MistakesSession data={data} onAnswer={onAnswer} onClose={(r) => endPractice('mistakes', r)} />
             ) : (
               <FlashcardsSession
                 data={data}
                 onGrade={(term, known) => change((s) => gradeCard(s, term, known))}
-                onClose={() => setActivity(null)}
+                onClose={(r) => endPractice('cards', r)}
               />
             )}
           </CourseLinksProvider>
@@ -379,6 +429,14 @@ export function CoursePage({ page }: { page: PageMeta }) {
         ))}
 
         {view === 'today' && <TodayView data={data} plan={plan} today={today} onStart={startTask} onUnit={setActivity} />}
+        {view === 'stats' && (
+          <StatsView
+            data={data}
+            onOpen={(id) =>
+              setActivity({ kind: 'study', unitId: id, mode: unitState(state, id).learned ? 'review' : 'lesson' })
+            }
+          />
+        )}
         {view === 'practice' && (
           <div className="course-view">
             <PracticeCards data={data} onMistakes={() => setActivity({ kind: 'mistakes' })} onCards={() => setActivity({ kind: 'cards' })} />
@@ -405,11 +463,19 @@ export function CoursePage({ page }: { page: PageMeta }) {
 
 function TaskIcon({ kind }: { kind: PlanTask['kind'] }) {
   if (kind === 'exam') return <ClipboardCheck size={17} className="task-icon is-exam" />
+  if (kind === 'mistakes') return <XCircle size={17} className="task-icon is-mistakes" />
+  if (kind === 'cards') return <Layers3 size={17} className="task-icon is-cards" />
   if (kind === 'review') return <RefreshCw size={17} className="task-icon is-review" />
   return <BookOpenText size={17} className="task-icon is-lesson" />
 }
 
-const TASK_LABEL: Record<PlanTask['kind'], string> = { lesson: 'Study', review: 'Review', exam: 'Mock exam' }
+const TASK_LABEL: Record<PlanTask['kind'], string> = {
+  lesson: 'Study',
+  review: 'Review',
+  exam: 'Mock exam',
+  mistakes: 'Fix',
+  cards: 'Practice'
+}
 
 function TaskRow({ task, onStart, compact }: { task: PlanTask; onStart?(t: PlanTask): void; compact?: boolean }) {
   return (
@@ -458,6 +524,21 @@ function TodayView({
 
   return (
     <div className="course-view">
+      {first?.examWeek && plan.examDay !== null && (
+        <div className="exam-week">
+          <strong>
+            Exam week ·{' '}
+            {(() => {
+              const left = Math.round((plan.examDay - today) / 86_400_000)
+              return left <= 0 ? 'the exam is today' : left === 1 ? 'the exam is tomorrow' : `${left} days left`
+            })()}
+          </strong>
+          <span>
+            Only the topics that come up often are still worth starting. Every day: your mistakes, the flashcards and
+            the weakest units; a mock exam every other day. Keep the cheat sheet at hand with F2.
+          </span>
+        </div>
+      )}
       <section className="course-section">
         <h3>{dayLabel(today, today)}</h3>
         {first?.rest ? (
@@ -488,8 +569,7 @@ function TodayView({
             <div key={l.id} className="log-row">
               <CheckCircle2 size={15} className="log-ok" />
               <span className="log-title">
-                {TASK_LABEL[l.kind === 'quiz' ? 'review' : l.kind]}{' '}
-                {l.kind === 'exam' ? (pack.exams.find((e) => e.id === l.target)?.title ?? l.target) : unitTitle(pack, l.target)}
+                {logTitle(pack, l)}
               </span>
               <span className="muted small">
                 {DIFFICULTY_LABEL[l.difficulty]}
@@ -865,8 +945,7 @@ function SettingsView({
                     : new Date(l.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                 </span>
                 <span className="log-title">
-                  {TASK_LABEL[l.kind === 'quiz' ? 'review' : l.kind]}{' '}
-                  {l.kind === 'exam' ? (pack.exams.find((e) => e.id === l.target)?.title ?? l.target) : unitTitle(pack, l.target)}
+                  {logTitle(pack, l)}
                 </span>
                 <span className="muted small">
                   {DIFFICULTY_LABEL[l.difficulty]}

@@ -131,7 +131,8 @@ export interface CoursePack {
 
 // --- State -----------------------------------------------------------------------
 
-export type ActivityKind = 'lesson' | 'review' | 'quiz' | 'exam'
+/** `practice`: a session of mistakes or flashcards (target `mistakes` or `cards`). */
+export type ActivityKind = 'lesson' | 'review' | 'quiz' | 'exam' | 'practice'
 
 /** How hard it felt: 1 easy, 2 fine, 3 hard, 4 very hard. */
 export type Difficulty = 1 | 2 | 3 | 4
@@ -153,6 +154,8 @@ export interface ActivityLog {
   exercises?: Record<string, ExerciseResult>
   /** Mock exams: minutes spent on each exercise, when they were timed one by one. */
   exerciseMinutes?: Record<string, number>
+  /** A single exercise of a past exam done as practice on a unit (kind `quiz`). */
+  exercise?: { exam: string; n: string; result: ExerciseResult }
   note?: string
 }
 

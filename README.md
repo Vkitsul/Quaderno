@@ -33,6 +33,9 @@ From the [Releases](https://github.com/Vkitsul/quaderno/releases/latest) page:
 - **Practice** tab: **My mistakes** collects every question you got wrong, until you answer it right twice in a row on different days; **Flashcards** of the glossary come back after 1, 3, 7 and 16 days (new terms arrive once their unit is studied).
 - In a lesson, select a sentence and **Highlight** it, and write **your notes** on the unit: both come back at every review.
 - During a mock exam each exercise shows its share of the time (by points): start the clock of the exercise you are working on, in the course or in the Course panel of the exam PDF. An exercise solved far beyond its time counts as a topic to speed up in the plan.
+- **Exam week**: in the last seven days the plan opens every day with your mistakes and the flashcards, puts a mock exam every other day and starts only the topics that come up often.
+- **Stats** tab: for each unit the estimated mastery, the quiz average, the results and the pace on exam exercises, the open mistakes and the time studied, sorted by the points at stake; the three units where you lose the most points come first.
+- Every lesson ends with the **past exam exercises** that need the unit: open the exam at the right page with *Try it*, check the worked solution, and record how it went (Solved / Partly / Not solved). The result feeds the plan and the stats.
 - **F2** shows the subject's **cheat sheet** over any page of it, and F2 again hides it (it reopens where you left it). The cheat sheet is the one named by the course pack, or a PDF of the subject called like one; pick another from its title bar.
 - Everything works offline: packs are plain data files, nothing is sent anywhere.
 

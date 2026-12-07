@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, Eraser, Highlighter, Lightbulb, NotebookPen, TriangleAlert } from 'lucide-react'
-import type { CourseRef, CourseUnit, Difficulty, UnitNotes } from '@shared/course'
+import type { CourseRef, CourseUnit, Difficulty, ExerciseResult, PastExam, UnitNotes } from '@shared/course'
+import { UnitExercises } from './UnitExercises'
 import { selectedText } from './highlights'
 import { Popover } from '@/components/Popover'
 import type { PageMeta } from '@shared/types'
@@ -30,6 +31,7 @@ export function StudySession({
   notes,
   onNotes,
   onAnswer,
+  onExercise,
   onFinish,
   onClose
 }: {
@@ -41,6 +43,8 @@ export function StudySession({
   onNotes(n: UnitNotes): void
   /** Every answer, as soon as it is given (mistakes to fix). */
   onAnswer(question: string, value: number): void
+  /** Result of an exercise of a past exam done on its own. */
+  onExercise(exam: PastExam, n: string, result: ExerciseResult): void
   onFinish(fb: Feedback): void
   onClose(): void
 }) {
@@ -117,6 +121,8 @@ export function StudySession({
           ))}
         </div>
       )}
+
+      <UnitExercises unit={unit} onRecord={onExercise} />
 
       <h3 className="session-h">Check yourself</h3>
       <Quiz questions={unit.quiz} refs={unit.refs} answers={answers} onAnswer={(id, v) => {

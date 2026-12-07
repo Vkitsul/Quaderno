@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, BookOpen, Check, GraduationCap, Layers3, RotateCcw, X, XCircle } from 'lucide-react'
 import type { CourseData, CourseQuestion, CourseRef, GlossaryEntry } from '@shared/course'
 import { MISTAKE_FIXED, cardsKnown, dueCards, mistakeKey, openMistakes } from '@/lib/course/planner'
@@ -10,6 +10,10 @@ import { openRef, openUnit, refText, useCourseLinks } from './links'
  * Short practice outside the plan: the questions answered wrong, until they
  * are answered right twice in a row, and flashcards of the glossary.
  */
+
+function minutesSince(t: number): number {
+  return Math.max(1, Math.round((Date.now() - t) / 60_000))
+}
 
 // --- Entry points ------------------------------------------------------------------------
 
@@ -76,8 +80,10 @@ export function MistakesSession({
 }: {
   data: CourseData
   onAnswer(unit: string, question: string, value: number): void
-  onClose(): void
+  /** Back to the course, with the minutes spent and the share of right answers (when something was done). */
+  onClose(result?: { minutes: number; score?: number }): void
 }) {
+  const started = useRef(Date.now())
   const { pack } = data
   // The list is taken once: a question fixed now stays on the page until the end.
   const [items] = useState(() => openMistakes(pack, data.state))
@@ -96,7 +102,7 @@ export function MistakesSession({
   return (
     <div className="course-session">
       <div className="session-bar">
-        <button className="btn small" onClick={onClose}>
+        <button className="btn small" onClick={() => onClose(answered ? { minutes: minutesSince(started.current), score: right / answered } : undefined)}>
           <ArrowLeft size={14} /> Back
         </button>
         <span className="session-mode is-mistakes">Mistakes</span>
@@ -125,7 +131,7 @@ export function MistakesSession({
           {answered ? `${right} right of ${answered}` : ''}
           {answered ? ` · ${open.length} still open` : ''}
         </span>
-        <button className="btn primary" onClick={onClose}>
+        <button className="btn primary" onClick={() => onClose(answered ? { minutes: minutesSince(started.current), score: right / answered } : undefined)}>
           Done
         </button>
       </div>
@@ -142,8 +148,9 @@ export function FlashcardsSession({
 }: {
   data: CourseData
   onGrade(term: string, known: boolean): void
-  onClose(): void
+  onClose(result?: { minutes: number; score?: number }): void
 }) {
+  const started = useRef(Date.now())
   const { pack } = data
   const links = useCourseLinks()
   const [queue, setQueue] = useState<GlossaryEntry[]>(() => dueCards(pack, data.state))
@@ -180,7 +187,7 @@ export function FlashcardsSession({
   return (
     <div className="course-session">
       <div className="session-bar">
-        <button className="btn small" onClick={onClose}>
+        <button className="btn small" onClick={() => onClose(stats.known + stats.missed ? { minutes: minutesSince(started.current), score: stats.known / (stats.known + stats.missed) } : undefined)}>
           <ArrowLeft size={14} /> Back
         </button>
         <span className="session-mode is-cards">Flashcards</span>
@@ -240,7 +247,7 @@ export function FlashcardsSession({
             Done for today: {stats.known} known, {stats.missed} to see again. The cards you knew come back in a few
             days, later and later.
           </p>
-          <button className="btn primary" onClick={onClose}>
+          <button className="btn primary" onClick={() => onClose(stats.known + stats.missed ? { minutes: minutesSince(started.current), score: stats.known / (stats.known + stats.missed) } : undefined)}>
             Back to the course
           </button>
         </div>

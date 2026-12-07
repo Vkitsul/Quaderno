@@ -198,6 +198,8 @@ export interface Feedback {
   exercises?: Record<string, ExerciseResult>
   /** Mock exams: minutes spent on each exercise, when timed one by one. */
   exerciseMinutes?: Record<string, number>
+  /** A single exercise of a past exam done on its own (kind `quiz`, target its unit). */
+  exercise?: ActivityLog['exercise']
   minutes?: number
   note?: string
 }
@@ -279,7 +281,8 @@ export function applyFeedback(course: CourseData, fb: Feedback, now = Date.now()
   } else {
     const u = units[fb.target] ?? emptyUnitState()
     const perf = performance(fb.difficulty, fb.score)
-    units[fb.target] = reviewed(u, perf, now, fb.kind === 'lesson' && !u.learned)
+    // An exam exercise tried before the lesson is only logged: the lesson stays in the plan.
+    if (!(fb.exercise && !u.learned)) units[fb.target] = reviewed(u, perf, now, fb.kind === 'lesson' && !u.learned)
   }
 
   const entry: ActivityLog = {
@@ -292,6 +295,7 @@ export function applyFeedback(course: CourseData, fb: Feedback, now = Date.now()
     ...(score !== undefined ? { score } : {}),
     ...(fb.exercises ? { exercises: fb.exercises } : {}),
     ...(fb.exerciseMinutes && Object.keys(fb.exerciseMinutes).length ? { exerciseMinutes: fb.exerciseMinutes } : {}),
+    ...(fb.exercise ? { exercise: fb.exercise } : {}),
     ...(fb.note?.trim() ? { note: fb.note.trim() } : {})
   }
   const pendingExam =
@@ -345,7 +349,10 @@ export const UNIT_STATUS_LABEL: Record<UnitStatus, string> = {
 
 // --- Plan ------------------------------------------------------------------------------
 
-export type TaskKind = 'lesson' | 'review' | 'exam'
+export type TaskKind = 'lesson' | 'review' | 'exam' | 'mistakes' | 'cards'
+
+/** Days before the exam that make the exam week: reviews, mock exams and practice, few new topics. */
+export const EXAM_WEEK = 7
 
 export interface PlanTask {
   /** Stable key: kind and target. */
@@ -363,6 +370,8 @@ export interface PlanDay {
   minutes: number
   rest?: boolean
   final?: boolean
+  /** In the last week before the exam. */
+  examWeek?: boolean
 }
 
 export interface Plan {
@@ -438,9 +447,12 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
     const tasks: PlanTask[] = []
     const used = new Set<string>()
     const remainingDays = total - idx
+    const examWeek = examDay !== null && Math.round((examDay - day) / DAY) <= EXAM_WEEK
 
     const unlearned = pack.units.filter((u) => !sim.get(u.id)!.learned)
     const learnedShare = 1 - unlearned.length / Math.max(1, pack.units.length)
+    // On track in the exam week: at most one new topic a day, so the time goes to consolidating.
+    const onTrack = learnedShare >= 0.6
 
     const push = (task: PlanTask): void => {
       tasks.push(task)
@@ -462,8 +474,33 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
         if (budget < 15) break
         doReview(u, 'Last day: go over the weakest topics, the formulas and the traps.')
       }
-      days.push({ day, tasks, minutes: settings.dailyMinutes - budget, final: true })
+      days.push({ day, tasks, minutes: settings.dailyMinutes - budget, final: true, examWeek })
       return
+    }
+
+    // Exam week: every day starts from the mistakes and the flashcards, short and sure.
+    if (examWeek) {
+      const mistakes = isToday && !reviewedToday.has('mistakes') ? openMistakes(pack, state).length : 0
+      if (mistakes > 0) {
+        push({
+          key: 'mistakes',
+          kind: 'mistakes',
+          target: 'mistakes',
+          title: `${mistakes} ${mistakes === 1 ? 'question' : 'questions'} you got wrong`,
+          minutes: Math.min(25, 5 + mistakes * 2),
+          reason: 'Exam week: fix your mistakes first, they are the points most likely to be lost.'
+        })
+      }
+      if ((pack.glossary ?? []).length && !(isToday && reviewedToday.has('cards'))) {
+        push({
+          key: 'cards',
+          kind: 'cards',
+          target: 'cards',
+          title: 'Glossary flashcards',
+          minutes: 10,
+          reason: 'Exam week: ten minutes to keep the definitions fresh.'
+        })
+      }
     }
 
     // 1. A mock exam started and not recorded yet.
@@ -478,7 +515,7 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
     // most urgent review next to it.
     const lateEnough = learnedShare >= 0.7 || (examDay !== null && remainingDays <= Math.max(3, Math.round(total * 0.4)))
     // Spread over the days left, never two days in a row.
-    const examGap = Math.max(2, Math.floor(remainingDays / (examPool.length + 1)))
+    const examGap = examWeek ? 2 : Math.max(2, Math.floor(remainingDays / (examPool.length + 1)))
     const examToday = examPool.length > 0 && lateEnough && !(isToday && pending) && idx - lastExamIdx >= examGap
 
     // 2. Reviews that are due, weakest first.
@@ -520,8 +557,11 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
     const learningDaysLeft = Math.max(1, examDay === null ? remainingDays : Math.round(total * 0.65) - idx)
     const pace = Math.max(1, Math.ceil(unlearned.length / learningDaysLeft))
     let added = 0
-    for (const u of unlearned) {
+    // In the exam week the heaviest topics go first, and the rare ones are no longer worth starting.
+    const toLearn = examWeek ? [...unlearned].sort((a, b) => b.weight - a.weight) : unlearned
+    for (const u of toLearn) {
       if (used.has(u.id)) continue
+      if (examWeek && (u.weight < 2 || (onTrack && added >= 1))) continue
       const fits = budget >= u.minutes * 0.6 || (added < pace && budget > 15 && tasks.every((t) => t.kind !== 'exam'))
       if (!fits || added >= pace + 1) break
       push({
@@ -530,7 +570,11 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
         target: u.id,
         title: u.title,
         minutes: u.minutes,
-        reason: u.weight >= 3 ? 'New topic, in every exam.' : 'New topic.'
+        reason: examWeek
+          ? 'Exam week, but this topic comes up often: study the essentials and the key points.'
+          : u.weight >= 3
+            ? 'New topic, in every exam.'
+            : 'New topic.'
       })
       sim.set(u.id, { learned: true, mastery: 0.6, lastAt: day, interval: 2, struggles: 0 })
       added++
@@ -550,7 +594,7 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
       }
     }
 
-    days.push({ day, tasks, minutes: settings.dailyMinutes - budget - (isToday ? doneToday : 0) })
+    days.push({ day, tasks, minutes: settings.dailyMinutes - budget - (isToday ? doneToday : 0), examWeek })
   })
 
   // Rest days appear in the calendar as such.
@@ -568,6 +612,37 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
 
 export function unitTitle(pack: CoursePack, id: string): string {
   return pack.units.find((u) => u.id === id)?.title ?? id
+}
+
+/** Last result of an exercise of a past exam: done in a mock exam or on its own. */
+export function exerciseResult(state: CourseState, examId: string, n: string): { result: ExerciseResult; at: number } | null {
+  for (let i = state.log.length - 1; i >= 0; i--) {
+    const l = state.log[i]
+    if (l.exercise && l.exercise.exam === examId && l.exercise.n === n) return { result: l.exercise.result, at: l.at }
+    if (l.kind === 'exam' && l.target === examId && l.exercises?.[n]) return { result: l.exercises[n], at: l.at }
+  }
+  return null
+}
+
+/** The exercises of the past exams that need a unit, newest exam first. */
+export function exercisesOfUnit(pack: CoursePack, unitId: string): { exam: PastExam; ex: PastExam['exercises'][number] }[] {
+  return pack.exams
+    .flatMap((exam) => exam.exercises.filter((ex) => ex.units.includes(unitId)).map((ex) => ({ exam, ex })))
+    .sort((a, b) => (b.exam.date ?? '').localeCompare(a.exam.date ?? ''))
+}
+
+/** Records a session of mistakes or flashcards in the history (it counts as study time). */
+export function logPractice(state: CourseState, target: 'mistakes' | 'cards', minutes: number, score?: number, now = Date.now()): CourseState {
+  const entry: ActivityLog = {
+    id: `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    kind: 'practice',
+    target,
+    at: now,
+    difficulty: 2,
+    ...(minutes > 0 ? { minutes } : {}),
+    ...(score !== undefined ? { score } : {})
+  }
+  return { ...state, log: [...state.log, entry] }
 }
 
 // --- Time per exercise in a mock exam -------------------------------------------------------
@@ -595,4 +670,103 @@ export function exerciseMinutesOf(p: PendingExam | null | undefined, now = Date.
     if (min > 0) out[n] = min
   }
   return Object.keys(out).length ? out : undefined
+}
+
+// --- Statistics per unit ------------------------------------------------------------------
+
+export interface UnitStats {
+  unit: CourseUnit
+  mastery: number
+  learned: boolean
+  /** Average quiz score in lessons and reviews, 0..1. */
+  quiz: number | null
+  quizSessions: number
+  /** Exercises of past exams on the unit: done, and their average result 0..1. */
+  exercises: number
+  exerciseScore: number | null
+  /** Average time used against the time each exercise deserves (1 = on time). */
+  pace: number | null
+  /** Open mistakes and total wrong answers recorded. */
+  openMistakes: number
+  misses: number
+  minutes: number
+  /** Exam points at stake: how much the unit counts, times what is still missing. */
+  risk: number
+}
+
+export function unitStats(pack: CoursePack, state: CourseState): UnitStats[] {
+  const out = new Map<string, UnitStats>()
+  const quizSum = new Map<string, number>()
+  const exSum = new Map<string, number>()
+  const paceSum = new Map<string, { sum: number; n: number }>()
+  for (const u of pack.units) {
+    const s = unitState(state, u.id)
+    out.set(u.id, {
+      unit: u,
+      mastery: s.learned ? s.mastery : 0,
+      learned: s.learned,
+      quiz: null,
+      quizSessions: 0,
+      exercises: 0,
+      exerciseScore: null,
+      pace: null,
+      openMistakes: 0,
+      misses: 0,
+      minutes: 0,
+      risk: 0
+    })
+  }
+  const addExercise = (uids: string[], result: ExerciseResult): void => {
+    for (const uid of uids) {
+      const st = out.get(uid)
+      if (!st) continue
+      st.exercises++
+      exSum.set(uid, (exSum.get(uid) ?? 0) + RESULT_VALUE[result])
+    }
+  }
+  for (const l of state.log) {
+    if (l.exercise) {
+      const exam = pack.exams.find((e) => e.id === l.exercise!.exam)
+      const ex = exam?.exercises.find((e) => e.n === l.exercise!.n)
+      addExercise(ex?.units ?? [l.target], l.exercise.result)
+    } else if (l.kind === 'exam') {
+      const exam = pack.exams.find((e) => e.id === l.target)
+      for (const ex of exam?.exercises ?? []) {
+        const res = l.exercises?.[ex.n]
+        if (res && res !== 'skipped') addExercise(ex.units, res)
+        const spent = l.exerciseMinutes?.[ex.n]
+        const budget = exam ? exerciseBudget(pack, exam, ex.n) : 0
+        if (spent !== undefined && budget > 0) {
+          for (const uid of ex.units) {
+            const p = paceSum.get(uid) ?? { sum: 0, n: 0 }
+            paceSum.set(uid, { sum: p.sum + spent / budget, n: p.n + 1 })
+          }
+        }
+      }
+    }
+    const st = out.get(l.target)
+    if (st && l.kind !== 'exam' && l.kind !== 'practice') {
+      st.minutes += l.minutes ?? 0
+      if (l.score !== undefined && !l.exercise) {
+        st.quizSessions++
+        quizSum.set(l.target, (quizSum.get(l.target) ?? 0) + l.score)
+      }
+    }
+  }
+  for (const m of Object.values(state.mistakes ?? {})) {
+    const st = out.get(m.unit)
+    if (st) {
+      st.openMistakes++
+      st.misses += m.misses
+    }
+  }
+  for (const st of out.values()) {
+    const id = st.unit.id
+    if (st.quizSessions) st.quiz = quizSum.get(id)! / st.quizSessions
+    if (st.exercises) st.exerciseScore = exSum.get(id)! / st.exercises
+    const p = paceSum.get(id)
+    if (p?.n) st.pace = p.sum / p.n
+    st.risk = st.unit.weight * (1 - st.mastery) + st.openMistakes * 0.15
+  }
+  return [...out.values()]
 }
