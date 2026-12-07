@@ -16,19 +16,25 @@ export function Quiz({
   questions,
   answers,
   onAnswer,
-  refs = []
+  refs = [],
+  refsOf,
+  labelOf
 }: {
   questions: CourseQuestion[]
   answers: Answers
   onAnswer(id: string, value: number): void
   /** Pages of the unit, suggested after a wrong answer when the question names no glossary term. */
   refs?: CourseRef[]
+  /** Same, question by question (questions from several units). */
+  refsOf?(q: CourseQuestion): CourseRef[]
+  /** Small label over the question (its unit). */
+  labelOf?(q: CourseQuestion): string
 }) {
   if (!questions.length) return <p className="muted small">This unit has no questions.</p>
   return (
     <ol className="quiz">
       {questions.map((q, i) => (
-        <QuestionCard key={q.id} q={q} index={i} value={answers[q.id]} onAnswer={(v) => onAnswer(q.id, v)} refs={refs} />
+        <QuestionCard key={q.id} q={q} index={i} value={answers[q.id]} onAnswer={(v) => onAnswer(q.id, v)} refs={refsOf ? refsOf(q) : refs} label={labelOf?.(q)} />
       ))}
     </ol>
   )
@@ -39,13 +45,15 @@ function QuestionCard({
   index,
   value,
   onAnswer,
-  refs
+  refs,
+  label
 }: {
   q: CourseQuestion
   index: number
   value: number | undefined
   onAnswer(v: number): void
   refs: CourseRef[]
+  label?: string
 }) {
   const [picked, setPicked] = useState<number | boolean | null>(null)
   const [shown, setShown] = useState(false)
@@ -60,6 +68,7 @@ function QuestionCard({
 
   return (
     <li className={`quiz-q ${state}`}>
+      {label && <div className="quiz-label">{label}</div>}
       <div className="quiz-head">
         <span className="quiz-n">{index + 1}</span>
         <Md text={q.prompt} className="quiz-prompt" />

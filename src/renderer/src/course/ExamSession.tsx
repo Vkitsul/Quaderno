@@ -5,7 +5,8 @@ import type { PageMeta } from '@shared/types'
 import { useWorkspace } from '@/store/workspace'
 import { useTimer } from '@/store/timer'
 import { toast } from '@/store/ui'
-import { examMinutes, unitTitle, type Feedback } from '@/lib/course/planner'
+import { examMinutes, exerciseMinutesOf, unitTitle, type Feedback } from '@/lib/course/planner'
+import { ExerciseClock } from './ExerciseClock'
 import { formatDate } from '@/lib/study'
 import { FeedbackForm } from './StudySession'
 import { Md } from './Md'
@@ -74,6 +75,11 @@ export function ExamSession({
           up (or you hand in early), correct it with the official solution and record how each exercise went: the
           topics you missed come back in the plan from tomorrow.
         </p>
+        <p className="muted small">
+          Each exercise has its share of the time, by points. Once started, press the clock of the exercise you are working
+          on (here or in the Course panel of the exam PDF): an exercise solved far beyond its time counts as a topic to
+          speed up.
+        </p>
         <div className="exam-actions">
           <button className="btn primary" onClick={start} disabled={!page}>
             <Play size={14} /> {started ? 'Start again' : 'Start the timed exam'}
@@ -105,6 +111,7 @@ export function ExamSession({
               <span className="exam-ex-n">Ex. {ex.n}</span>
               <Md inline className="exam-ex-title" text={ex.title} />
               <span className="muted small">{ex.points} pt</span>
+              {links && <ExerciseClock coursePageId={links.coursePageId} data={links.data} exam={exam} n={ex.n} />}
             </div>
             <div className="exam-ex-units">
               {ex.units.map((u) =>
@@ -147,7 +154,16 @@ export function ExamSession({
               : undefined
           }
           onSave={(difficulty, note) =>
-            onFinish({ kind: 'exam', target: exam.id, difficulty, exercises: results, note, minutes })
+            onFinish({
+              kind: 'exam',
+              target: exam.id,
+              difficulty,
+              exercises: results,
+              exerciseMinutes:
+                links?.data.state.pendingExam?.examId === exam.id ? exerciseMinutesOf(links.data.state.pendingExam) : undefined,
+              note,
+              minutes
+            })
           }
         />
       ) : (

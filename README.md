@@ -30,6 +30,10 @@ From the [Releases](https://github.com/Vkitsul/quaderno/releases/latest) page:
 - **Today**, **Plan**, **Units** (status and mastery of each one), **Mock exams** and **Settings** (with the history) in one page; the readiness score weighs each unit by how often it comes up in the exams.
 - **Everything is linked**: the concepts of the pack's glossary are underlined in lessons, key points and solutions; hover one for its definition, the unit that teaches it and the book pages. A wrong quiz answer suggests the pages to go over again. In the textbook and in past exam PDFs the **Course** panel shows which units cover the page you are reading, or which units each exercise needs.
 - `Ctrl+K` also finds glossary terms and units of your courses, and opens the lesson.
+- **Practice** tab: **My mistakes** collects every question you got wrong, until you answer it right twice in a row on different days; **Flashcards** of the glossary come back after 1, 3, 7 and 16 days (new terms arrive once their unit is studied).
+- In a lesson, select a sentence and **Highlight** it, and write **your notes** on the unit: both come back at every review.
+- During a mock exam each exercise shows its share of the time (by points): start the clock of the exercise you are working on, in the course or in the Course panel of the exam PDF. An exercise solved far beyond its time counts as a topic to speed up in the plan.
+- **F2** shows the subject's **cheat sheet** over any page of it, and F2 again hides it (it reopens where you left it). The cheat sheet is the one named by the course pack, or a PDF of the subject called like one; pick another from its title bar.
 - Everything works offline: packs are plain data files, nothing is sent anywhere.
 
 ### Notes (like Notion)

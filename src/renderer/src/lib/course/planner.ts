@@ -4,9 +4,13 @@ import type {
   CoursePack,
   CourseSettings,
   CourseState,
+  CourseQuestion,
   CourseUnit,
   Difficulty,
   ExerciseResult,
+  GlossaryEntry,
+  Mistake,
+  PendingExam,
   PastExam,
   UnitState
 } from '@shared/course'
@@ -54,7 +58,12 @@ export function initialState(pack: CoursePack, prev?: CourseState): CourseState 
     units,
     log: prev?.log ?? [],
     settings: { ...DEFAULT_SETTINGS, ...prev?.settings },
-    pendingExam: prev?.pendingExam ?? null
+    pendingExam: prev?.pendingExam ?? null,
+    mistakes: Object.fromEntries(
+      Object.entries(prev?.mistakes ?? {}).filter(([, m]) => pack.units.some((u) => u.id === m.unit && u.quiz.some((q) => q.id === m.question)))
+    ),
+    cards: prev?.cards ?? {},
+    notes: prev?.notes ?? {}
   }
 }
 
@@ -92,6 +101,87 @@ function addDays(t: number, days: number): number {
 }
 
 /** Day (midnight) when the unit is due for review, or null if never studied. */
+/** Minutes an exercise deserves in the real exam: the exam time shared by points. */
+export function exerciseBudget(pack: CoursePack, exam: PastExam, n: string): number {
+  const total = exam.exercises.reduce((s, ex) => s + ex.points, 0)
+  const ex = exam.exercises.find((e) => e.n === n)
+  if (!ex || !total) return 0
+  return (examMinutes(pack, exam) * ex.points) / total
+}
+
+// --- Mistakes ----------------------------------------------------------------------------
+
+/** Right answers in a row, on different days, that clear a mistake. */
+export const MISTAKE_FIXED = 2
+
+export function mistakeKey(unit: string, question: string): string {
+  return `${unit}/${question}`
+}
+
+/**
+ * Records an answer to a question: a wrong one becomes (again) a mistake to
+ * fix, a right one moves an open mistake towards being fixed.
+ */
+export function recordAnswer(state: CourseState, unit: string, question: string, value: number, now = Date.now()): CourseState {
+  const key = mistakeKey(unit, question)
+  const mistakes = { ...(state.mistakes ?? {}) }
+  const m = mistakes[key]
+  if (value < 1) mistakes[key] = { unit, question, at: now, streak: 0, misses: (m?.misses ?? 0) + 1 }
+  else if (!m) return state
+  // Answering it right twice in the same sitting proves little: the second one must come another day.
+  else if (m.rightAt !== undefined && startOfDay(m.rightAt) === startOfDay(now)) return state
+  else if (m.streak + 1 >= MISTAKE_FIXED) delete mistakes[key]
+  else mistakes[key] = { ...m, streak: m.streak + 1, rightAt: now }
+  return { ...state, mistakes }
+}
+
+/** Open mistakes, the oldest first, with their question. */
+export function openMistakes(pack: CoursePack, state: CourseState): { m: Mistake; unit: CourseUnit; q: CourseQuestion }[] {
+  const out: { m: Mistake; unit: CourseUnit; q: CourseQuestion }[] = []
+  for (const m of Object.values(state.mistakes ?? {})) {
+    const unit = pack.units.find((u) => u.id === m.unit)
+    const q = unit?.quiz.find((x) => x.id === m.question)
+    if (unit && q) out.push({ m, unit, q })
+  }
+  return out.sort((a, b) => a.m.at - b.m.at)
+}
+
+// --- Flashcards --------------------------------------------------------------------------
+
+/** Days before a card comes back, by box. */
+const CARD_DAYS = [0, 1, 3, 7, 16]
+
+/** Glossary cards due today: missed ones and new ones first. At most `limit` new cards a day. */
+export function dueCards(pack: CoursePack, state: CourseState, today = startOfDay(), limit = 15): GlossaryEntry[] {
+  const cards = state.cards ?? {}
+  const due: GlossaryEntry[] = []
+  const fresh: GlossaryEntry[] = []
+  for (const g of pack.glossary ?? []) {
+    const c = cards[g.term]
+    if (!c) {
+      // New terms only once their unit has been studied (or when they belong to no unit).
+      if (!g.unit || unitState(state, g.unit).learned) fresh.push(g)
+    } else if (c.due <= today) due.push(g)
+  }
+  due.sort((a, b) => (cards[a.term].box - cards[b.term].box) || (cards[a.term].due - cards[b.term].due))
+  return [...due, ...fresh.slice(0, limit)]
+}
+
+/** Answer to a flashcard: known goes up one box, not known back to the first. */
+export function gradeCard(state: CourseState, term: string, known: boolean, today = startOfDay()): CourseState {
+  const prev = state.cards?.[term]
+  const box = known ? Math.min(CARD_DAYS.length - 1, (prev?.box ?? 0) + 1) : 0
+  const due = addDays(today, known ? CARD_DAYS[box] : 0)
+  return { ...state, cards: { ...(state.cards ?? {}), [term]: { box, due } } }
+}
+
+/** Cards in the highest boxes, over all the glossary: 0..1. */
+export function cardsKnown(pack: CoursePack, state: CourseState): number {
+  const g = pack.glossary ?? []
+  if (!g.length) return 0
+  return g.filter((x) => (state.cards?.[x.term]?.box ?? 0) >= 3).length / g.length
+}
+
 export function dueDay(u: UnitState): number | null {
   if (!u.learned || u.lastAt === null) return null
   return addDays(startOfDay(u.lastAt), Math.max(1, Math.round(u.interval)))
@@ -106,6 +196,8 @@ export interface Feedback {
   /** 0..1, quiz or mock exam. */
   score?: number
   exercises?: Record<string, ExerciseResult>
+  /** Mock exams: minutes spent on each exercise, when timed one by one. */
+  exerciseMinutes?: Record<string, number>
   minutes?: number
   note?: string
 }
@@ -167,8 +259,12 @@ export function applyFeedback(course: CourseData, fb: Feedback, now = Date.now()
         const res = fb.exercises?.[ex.n] ?? 'skipped'
         const value = RESULT_VALUE[res]
         got += value * ex.points
+        // Solved, but far beyond its share of the time: at the real exam it would not fit, so it counts a bit less.
+        const spent = fb.exerciseMinutes?.[ex.n]
+        const slow = spent !== undefined && res !== 'skipped' && spent > 1.4 * exerciseBudget(pack, exam, ex.n)
+        const unitValue = slow ? value * 0.7 : value
         total += ex.points
-        for (const uid of ex.units) perUnit.set(uid, [...(perUnit.get(uid) ?? []), value])
+        for (const uid of ex.units) perUnit.set(uid, [...(perUnit.get(uid) ?? []), unitValue])
       }
       score = total ? got / total : undefined
       const malus = fb.difficulty >= 3 ? 0.1 * (fb.difficulty - 2) : 0
@@ -195,6 +291,7 @@ export function applyFeedback(course: CourseData, fb: Feedback, now = Date.now()
     ...(fb.minutes ? { minutes: fb.minutes } : {}),
     ...(score !== undefined ? { score } : {}),
     ...(fb.exercises ? { exercises: fb.exercises } : {}),
+    ...(fb.exerciseMinutes && Object.keys(fb.exerciseMinutes).length ? { exerciseMinutes: fb.exerciseMinutes } : {}),
     ...(fb.note?.trim() ? { note: fb.note.trim() } : {})
   }
   const pendingExam =
@@ -471,4 +568,31 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
 
 export function unitTitle(pack: CoursePack, id: string): string {
   return pack.units.find((u) => u.id === id)?.title ?? id
+}
+
+// --- Time per exercise in a mock exam -------------------------------------------------------
+
+/** Milliseconds spent on an exercise so far, the running stretch included. */
+export function exerciseSpent(p: PendingExam | null | undefined, n: string, now = Date.now()): number {
+  if (!p) return 0
+  return (p.spent?.[n] ?? 0) + (p.current?.n === n ? Math.max(0, now - p.current.since) : 0)
+}
+
+/** Moves the clock to another exercise (or stops it with null). */
+export function switchExercise(p: PendingExam, n: string | null, now = Date.now()): PendingExam {
+  const spent = { ...(p.spent ?? {}) }
+  if (p.current) spent[p.current.n] = (spent[p.current.n] ?? 0) + Math.max(0, now - p.current.since)
+  return { ...p, spent, current: n === null || n === p.current?.n ? null : { n, since: now } }
+}
+
+/** Minutes per exercise, for the feedback (only the exercises that were timed). */
+export function exerciseMinutesOf(p: PendingExam | null | undefined, now = Date.now()): Record<string, number> | undefined {
+  if (!p) return undefined
+  const names = new Set([...Object.keys(p.spent ?? {}), ...(p.current ? [p.current.n] : [])])
+  const out: Record<string, number> = {}
+  for (const n of names) {
+    const min = Math.round(exerciseSpent(p, n, now) / 6_000) / 10
+    if (min > 0) out[n] = min
+  }
+  return Object.keys(out).length ? out : undefined
 }

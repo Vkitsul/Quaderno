@@ -17,6 +17,8 @@ interface UiState {
   trashOpen: boolean
   importOpen: boolean
   newSubjectOpen: boolean
+  /** Cheat sheet of the current subject over the page (F2). */
+  cheatOpen: boolean
   lightbox: string | null
   toasts: Toast[]
   set(patch: Partial<Omit<UiState, 'set' | 'toast' | 'dismiss'>>): void
@@ -32,6 +34,7 @@ export const useUi = create<UiState>((set, get) => ({
   trashOpen: false,
   importOpen: false,
   newSubjectOpen: false,
+  cheatOpen: false,
   lightbox: null,
   toasts: [],
   set(patch) {

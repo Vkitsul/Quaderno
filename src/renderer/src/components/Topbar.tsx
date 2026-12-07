@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { ArrowLeft, ArrowRight, Check, ChevronsRight, Loader2, MoreHorizontal, Star, AlertTriangle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronsRight, Loader2, MoreHorizontal, ScrollText, Star, AlertTriangle } from 'lucide-react'
 import { ancestorsOf, historyStep, pageTitle, useWorkspace } from '@/store/workspace'
 import { useSettings } from '@/store/settings'
 import { onSaveState } from '@/store/content'
@@ -10,9 +10,27 @@ import { EmojiPicker } from './EmojiPicker'
 import { PageIcon } from './PageIcon'
 import { StatusPill } from './Status'
 import { StudyTimer } from './StudyTimer'
+import { CHEAT_KEY, toggleCheatSheet, useCheatSheet } from './CheatSheet'
+import { useUi } from '@/store/ui'
 import { isTrackable } from '@/lib/study'
 import { BACK_KEY, FORWARD_KEY, kbd } from '@/lib/platform'
 import { openFromClick } from '@/lib/pageLinks'
+
+/** Shows the subject's cheat sheet, like F2. Only inside a subject. */
+function CheatButton({ pageId }: { pageId: string | null }) {
+  const { subject, sheet } = useCheatSheet(pageId)
+  const open = useUi((s) => s.cheatOpen)
+  if (!subject) return null
+  return (
+    <button
+      className={`icon-btn ${open ? 'is-on' : ''}`}
+      title={`${sheet ? 'Cheat sheet' : 'Choose the cheat sheet of this subject'} (${CHEAT_KEY})`}
+      onClick={toggleCheatSheet}
+    >
+      <ScrollText size={16} />
+    </button>
+  )
+}
 
 function SaveIndicator() {
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
@@ -98,6 +116,7 @@ export function Topbar() {
         <SaveIndicator />
         {page && page.status && isTrackable(page) && <StatusPill page={page} />}
         <StudyTimer />
+        <CheatButton pageId={page?.id ?? null} />
         {page && (
           <>
             <button

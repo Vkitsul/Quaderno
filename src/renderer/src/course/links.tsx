@@ -6,7 +6,7 @@ import { useWorkspace } from '@/store/workspace'
 import { subjectOf } from '@/lib/study'
 import { coursePagesOf, resolveMaterials } from '@/lib/course/pack'
 import { unitState } from '@/lib/course/planner'
-import { usePageContent } from '@/pages/usePageContent'
+import { useContentChanges, usePageContent } from '@/pages/usePageContent'
 import { Popover } from '@/components/Popover'
 import { Md } from './Md'
 
@@ -60,6 +60,7 @@ export function useSubjectCourse(pageId: string): CourseLinks | null {
   const subject = subjectOf(pages, pageId)
   const coursePage = subject ? coursePagesOf(pages, subject.id).sort((a, b) => a.order - b.order)[0] : undefined
   const content = usePageContent(coursePage?.id ?? '')
+  useContentChanges(coursePage?.id ?? '')
   const last = useRef<CourseData | undefined>(undefined)
   if (content?.course) last.current = content.course
   const data = coursePage ? last.current : undefined

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, Lightbulb, TriangleAlert } from 'lucide-react'
-import type { CourseRef, CourseUnit, Difficulty } from '@shared/course'
+import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, Eraser, Highlighter, Lightbulb, NotebookPen, TriangleAlert } from 'lucide-react'
+import type { CourseRef, CourseUnit, Difficulty, UnitNotes } from '@shared/course'
+import { selectedText } from './highlights'
+import { Popover } from '@/components/Popover'
 import type { PageMeta } from '@shared/types'
 import { useWorkspace } from '@/store/workspace'
 import { DIFFICULTY_LABEL, type Feedback } from '@/lib/course/planner'
@@ -25,6 +27,9 @@ export function StudySession({
   mode,
   materials,
   materialLabels,
+  notes,
+  onNotes,
+  onAnswer,
   onFinish,
   onClose
 }: {
@@ -32,6 +37,10 @@ export function StudySession({
   mode: SessionMode
   materials: Record<string, PageMeta>
   materialLabels: Record<string, string>
+  notes: UnitNotes | undefined
+  onNotes(n: UnitNotes): void
+  /** Every answer, as soon as it is given (mistakes to fix). */
+  onAnswer(question: string, value: number): void
   onFinish(fb: Feedback): void
   onClose(): void
 }) {
@@ -76,8 +85,29 @@ export function StudySession({
         </>
       )}
 
-      {showLesson && <Md text={unit.lesson} className="lesson-body" link />}
+      {mode !== 'lesson' && !showLesson && (notes?.highlights ?? []).length > 0 && (
+        <div className="kp-box is-mine">
+          <h4>
+            <Highlighter size={15} /> Your highlights
+          </h4>
+          <ul>
+            {notes!.highlights!.map((h, i) => (
+              <li key={i}>{h}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {showLesson && (
+        <HighlightableLesson
+          text={unit.lesson}
+          highlights={notes?.highlights ?? []}
+          onChange={(highlights) => onNotes({ highlights })}
+        />
+      )}
       {mode === 'lesson' && <KeyPoints unit={unit} />}
+
+      <MyNotes text={notes?.text ?? ''} onChange={(text) => onNotes({ text })} />
 
       {unit.refs.length > 0 && (
         <div className="session-refs">
@@ -89,7 +119,11 @@ export function StudySession({
       )}
 
       <h3 className="session-h">Check yourself</h3>
-      <Quiz questions={unit.quiz} refs={unit.refs} answers={answers} onAnswer={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} />
+      <Quiz questions={unit.quiz} refs={unit.refs} answers={answers} onAnswer={(id, v) => {
+          setAnswers((a) => ({ ...a, [id]: v }))
+          onAnswer(id, v)
+        }}
+      />
 
       <div ref={bottom}>
         {!finishing ? (
@@ -153,6 +187,123 @@ function KeyPoints({ unit }: { unit: CourseUnit }) {
           </ul>
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * The lesson, where the student can highlight sentences: select some text
+ * and press "Highlight"; click a highlight to remove it.
+ */
+function HighlightableLesson({
+  text,
+  highlights,
+  onChange
+}: {
+  text: string
+  highlights: string[]
+  onChange(h: string[]): void
+}) {
+  const box = useRef<HTMLDivElement>(null)
+  const [menu, setMenu] = useState<{ rect: DOMRect; add?: string; remove?: number } | null>(null)
+
+  const onMouseUp = (): void => {
+    // Wait for the selection to settle (a click inside it clears it only afterwards).
+    setTimeout(() => {
+      const sel = window.getSelection()
+      if (!sel || sel.isCollapsed || !sel.rangeCount || !box.current) return
+      const range = sel.getRangeAt(0)
+      const text = selectedText(box.current, range)
+      if (text && !highlights.includes(text)) setMenu({ rect: range.getBoundingClientRect(), add: text })
+    }, 0)
+  }
+
+  const onClick = (e: React.MouseEvent): void => {
+    const mark = (e.target as HTMLElement).closest?.('mark.my-hl') as HTMLElement | null
+    if (!mark || !window.getSelection()?.isCollapsed) return
+    setMenu({ rect: mark.getBoundingClientRect(), remove: Number(mark.dataset.h) })
+  }
+
+  return (
+    <div ref={box} onMouseUp={onMouseUp} onClick={onClick}>
+      <Md text={text} className="lesson-body" link highlights={highlights} />
+      {menu && (
+        <Popover anchor={menu.rect} placement="above" onClose={() => setMenu(null)} className="hl-menu">
+          {menu.add !== undefined ? (
+            <button
+              className="btn small"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                onChange([...highlights, menu.add!])
+                window.getSelection()?.removeAllRanges()
+                setMenu(null)
+              }}
+            >
+              <Highlighter size={13} /> Highlight
+            </button>
+          ) : (
+            <button
+              className="btn small"
+              onClick={() => {
+                onChange(highlights.filter((_, i) => i !== menu.remove))
+                setMenu(null)
+              }}
+            >
+              <Eraser size={13} /> Remove highlight
+            </button>
+          )}
+        </Popover>
+      )}
+    </div>
+  )
+}
+
+/** The student's own notes on the unit, saved as they type. */
+function MyNotes({ text, onChange }: { text: string; onChange(t: string): void }) {
+  const [open, setOpen] = useState(Boolean(text))
+  const [value, setValue] = useState(text)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const latest = useRef(value)
+  latest.current = value
+  const changed = useRef(onChange)
+  changed.current = onChange
+
+  // Whatever was typed is saved when leaving the unit too.
+  useEffect(
+    () => () => {
+      if (timer.current) {
+        clearTimeout(timer.current)
+        changed.current(latest.current)
+      }
+    },
+    []
+  )
+
+  if (!open) {
+    return (
+      <button className="session-toggle" onClick={() => setOpen(true)}>
+        <NotebookPen size={15} /> Add your notes to this unit
+      </button>
+    )
+  }
+  return (
+    <div className="kp-box is-mine my-notes">
+      <h4>
+        <NotebookPen size={15} /> Your notes
+      </h4>
+      <textarea
+        value={value}
+        placeholder="What you want to remember: a trick, a doubt to ask, where you went wrong… They come back at every review."
+        rows={Math.min(12, Math.max(3, value.split('\n').length + 1))}
+        onChange={(e) => {
+          setValue(e.target.value)
+          clearTimeout(timer.current)
+          timer.current = setTimeout(() => {
+            timer.current = undefined
+            onChange(e.target.value)
+          }, 600)
+        }}
+      />
     </div>
   )
 }

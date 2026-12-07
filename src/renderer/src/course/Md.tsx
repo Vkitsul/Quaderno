@@ -1,6 +1,7 @@
 import { memo, useMemo, useRef } from 'react'
 import { markdownToHtml } from '@/lib/markdown'
 import { renderMathToString } from '@/lib/katex'
+import { applyHighlights } from './highlights'
 import { linkTerms, termIndex, useCourseLinks, useGlossaryHover, type TermIndex } from './links'
 
 /**
@@ -8,7 +9,7 @@ import { linkTerms, termIndex, useCourseLinks, useGlossaryHover, type TermIndex 
  * course. Packs are plain data files: anything active (scripts, event
  * handlers, frames) is dropped before showing them.
  */
-function toHtml(md: string, terms: TermIndex | null): string {
+function toHtml(md: string, terms: TermIndex | null, highlights: string[]): string {
   const doc = new DOMParser().parseFromString(`<body>${markdownToHtml(md)}</body>`, 'text/html')
   for (const el of Array.from(doc.querySelectorAll('script, style, iframe, object, embed, form, link, meta'))) el.remove()
   for (const el of Array.from(doc.body.querySelectorAll('*'))) {
@@ -29,6 +30,7 @@ function toHtml(md: string, terms: TermIndex | null): string {
     a.setAttribute('rel', 'noopener noreferrer')
   }
   if (terms) linkTerms(doc.body, terms)
+  if (highlights.length) applyHighlights(doc.body, highlights)
   return doc.body.innerHTML
 }
 
@@ -41,21 +43,25 @@ export const Md = memo(function Md({
   text,
   className,
   inline,
-  link
+  link,
+  highlights
 }: {
   text: string
   className?: string
   inline?: boolean
   link?: boolean
+  /** The student's highlights, marked in the text. */
+  highlights?: string[]
 }) {
   const links = useCourseLinks()
   const pack = link ? links?.data.pack : undefined
   const terms = useMemo(() => (pack ? termIndex(pack) : null), [pack])
+  const hlKey = JSON.stringify(highlights ?? [])
   const html = useMemo(() => {
-    const out = toHtml(text, terms)
+    const out = toHtml(text, terms, JSON.parse(hlKey) as string[])
     // A single paragraph shown inline (options, short prompts) loses its <p>.
     return inline ? out.replace(/^<p>([\s\S]*)<\/p>\s*$/, '$1') : out
-  }, [text, inline, terms])
+  }, [text, inline, terms, hlKey])
   const ref = useRef<HTMLElement>(null)
   const card = useGlossaryHover(ref, terms ? links : null)
   const Tag = inline ? 'span' : 'div'

@@ -61,3 +61,18 @@ export function usePageContent(id: string): PageContent | null {
 
   return hold || !id ? null : (peekContent(id) ?? null)
 }
+
+/**
+ * Re-renders at every change of the page's content made in this window. For
+ * views computed from the content (a guided course), not for editors, which
+ * hold their own copy.
+ */
+export function useContentChanges(id: string): void {
+  const [, setN] = useState(0)
+  useEffect(() => {
+    if (!id) return
+    return onContentUpdated((changed) => {
+      if (changed === id) setN((n) => n + 1)
+    })
+  }, [id])
+}

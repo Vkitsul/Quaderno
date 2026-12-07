@@ -55,6 +55,7 @@ export function validatePack(raw: unknown): CoursePack {
     g.refs ??= []
     if (g.unit && !ids.has(g.unit)) delete g.unit
   }
+  if (typeof p.cheatSheet !== 'string' || !p.materials.some((m) => m.key === p.cheatSheet)) delete p.cheatSheet
   return p as CoursePack
 }
 

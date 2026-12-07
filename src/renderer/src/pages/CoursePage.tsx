@@ -8,6 +8,7 @@ import {
   FolderInput,
   Gauge,
   Layers,
+  Layers3,
   ListChecks,
   Play,
   RefreshCw,
@@ -20,7 +21,7 @@ import {
 import type { CourseData, CourseSettings, CourseUnit, PastExam } from '@shared/course'
 import type { PageMeta } from '@shared/types'
 import { useWorkspace } from '@/store/workspace'
-import { updateContent } from '@/store/content'
+import { peekContent, updateContent } from '@/store/content'
 import { useStats } from '@/store/stats'
 import { useTimer } from '@/store/timer'
 import { toast } from '@/store/ui'
@@ -35,9 +36,11 @@ import {
   dueDay,
   examMinutes,
   examsDone,
+  gradeCard,
   initialState,
   lastExamResult,
   readiness,
+  recordAnswer,
   startOfDay,
   unitState,
   unitStatus,
@@ -50,17 +53,23 @@ import { StudySession, type SessionMode } from '@/course/StudySession'
 import { ExamSession } from '@/course/ExamSession'
 import { Md } from '@/course/Md'
 import { CourseLinksProvider, type CourseLinks } from '@/course/links'
+import { FlashcardsSession, MistakesSession, PracticeCards } from '@/course/Practice'
 import { PageHeader } from './PageHeader'
-import { usePageContent } from './usePageContent'
+import { useContentChanges, usePageContent } from './usePageContent'
 
-type View = 'today' | 'plan' | 'units' | 'exams' | 'settings'
+type View = 'today' | 'plan' | 'units' | 'practice' | 'exams' | 'settings'
 
-type Activity = { kind: 'study'; unitId: string; mode: SessionMode } | { kind: 'exam'; examId: string }
+type Activity =
+  | { kind: 'study'; unitId: string; mode: SessionMode }
+  | { kind: 'exam'; examId: string }
+  | { kind: 'mistakes' }
+  | { kind: 'cards' }
 
 const VIEWS: { id: View; label: string; icon: typeof Target }[] = [
   { id: 'today', label: 'Today', icon: Target },
   { id: 'plan', label: 'Plan', icon: CalendarDays },
   { id: 'units', label: 'Units', icon: Layers },
+  { id: 'practice', label: 'Practice', icon: Layers3 },
   { id: 'exams', label: 'Mock exams', icon: ClipboardCheck },
   { id: 'settings', label: 'Settings', icon: Settings2 }
 ]
@@ -104,6 +113,7 @@ function useToday(): number {
  */
 export function CoursePage({ page }: { page: PageMeta }) {
   const content = usePageContent(page.id)
+  useContentChanges(page.id)
   const last = useRef(content)
   if (content) last.current = content
   const data = last.current?.course
@@ -170,6 +180,12 @@ export function CoursePage({ page }: { page: PageMeta }) {
   const save = (next: CourseData): void => {
     updateContent(page.id, { course: next })
   }
+  /** Changes the state starting from the latest saved copy (several quick changes in a row). */
+  const change = (fn: (s: CourseData['state']) => CourseData['state']): void => {
+    const cur = peekContent(page.id)?.course ?? data
+    save({ ...cur, state: fn(cur.state) })
+  }
+  const onAnswer = (unit: string, question: string, value: number): void => change((s) => recordAnswer(s, unit, question, value))
 
   const finish = (fb: Feedback): void => {
     const next = applyFeedback(data, fb)
@@ -220,6 +236,9 @@ export function CoursePage({ page }: { page: PageMeta }) {
               mode={activity.mode}
               materials={materials}
               materialLabels={materialLabels}
+              notes={state.notes?.[unit.id]}
+              onNotes={(n) => change((s) => ({ ...s, notes: { ...(s.notes ?? {}), [unit.id]: { ...s.notes?.[unit.id], ...n } } }))}
+              onAnswer={(q, v) => onAnswer(unit.id, q, v)}
               onFinish={finish}
               onClose={() => setActivity(null)}
             />
@@ -228,6 +247,25 @@ export function CoursePage({ page }: { page: PageMeta }) {
         </div>
       )
     }
+  }
+  if (activity?.kind === 'mistakes' || activity?.kind === 'cards') {
+    return (
+      <div className="page-scroll">
+        <div className="course-page">
+          <CourseLinksProvider value={links!}>
+            {activity.kind === 'mistakes' ? (
+              <MistakesSession data={data} onAnswer={onAnswer} onClose={() => setActivity(null)} />
+            ) : (
+              <FlashcardsSession
+                data={data}
+                onGrade={(term, known) => change((s) => gradeCard(s, term, known))}
+                onClose={() => setActivity(null)}
+              />
+            )}
+          </CourseLinksProvider>
+        </div>
+      </div>
+    )
   }
   if (activity?.kind === 'exam') {
     const exam = pack.exams.find((e) => e.id === activity.examId)
@@ -341,6 +379,11 @@ export function CoursePage({ page }: { page: PageMeta }) {
         ))}
 
         {view === 'today' && <TodayView data={data} plan={plan} today={today} onStart={startTask} onUnit={setActivity} />}
+        {view === 'practice' && (
+          <div className="course-view">
+            <PracticeCards data={data} onMistakes={() => setActivity({ kind: 'mistakes' })} onCards={() => setActivity({ kind: 'cards' })} />
+          </div>
+        )}
         {view === 'plan' && <PlanView plan={plan} today={today} onStart={startTask} examDay={plan.examDay} />}
         {view === 'units' && <UnitsView data={data} today={today} onStart={setActivity} />}
         {view === 'exams' && <ExamsView data={data} materials={materials} onOpen={(id) => setActivity({ kind: 'exam', examId: id })} />}
@@ -435,6 +478,8 @@ function TodayView({
           </p>
         )}
       </section>
+
+      <PracticeCards compact data={data} onMistakes={() => onUnit({ kind: 'mistakes' })} onCards={() => onUnit({ kind: 'cards' })} />
 
       {doneToday.length > 0 && (
         <section className="course-section">

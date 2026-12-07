@@ -15,6 +15,7 @@ import { Topbar } from './components/Topbar'
 import { TabBar, installTabDropTarget } from './components/TabBar'
 import { PageHost } from './components/PageHost'
 import { QuickSearch } from './components/QuickSearch'
+import { CHEAT_KEY, CheatSheetOverlay, toggleCheatSheet } from './components/CheatSheet'
 import { TrashDialog } from './components/TrashDialog'
 import { SettingsDialog } from './components/SettingsDialog'
 import { ImportDialog } from './components/ImportDialog'
@@ -98,6 +99,11 @@ function useGlobalShortcuts(): void {
       const mod = e.ctrlKey || e.metaKey
       const ws = useWorkspace.getState()
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
+      if (e.key === CHEAT_KEY && !mod && !e.altKey && !e.shiftKey) {
+        e.preventDefault()
+        if (!e.repeat) toggleCheatSheet()
+        return
+      }
       // --- Tabs and windows ---
       if (mod && !e.altKey && key === 't') {
         e.preventDefault()
@@ -303,6 +309,7 @@ export function App() {
         <TabBar />
         <Topbar />
         <PageHost />
+        <CheatSheetOverlay />
       </main>
       <QuickSearch />
       <TrashDialog />

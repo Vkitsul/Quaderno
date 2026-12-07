@@ -52,6 +52,8 @@ export interface PageMeta {
   color?: string | null
   /** Subjects only: length of the mock exam, in minutes. */
   examMinutes?: number
+  /** Subjects only: PDF shown as the cheat sheet with F2 (else the one of the guided course). */
+  cheatSheetId?: string | null
   /** PDFs only: file with the solution, shown next to the text. */
   solutionAssetId?: string | null
   solutionName?: string | null

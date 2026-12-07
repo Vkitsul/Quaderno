@@ -1,11 +1,12 @@
 import { useMemo } from 'react'
-import { BookOpen, ClipboardCheck, Compass, GraduationCap, X } from 'lucide-react'
+import { BookOpen, ClipboardCheck, Compass, GraduationCap, Timer, X } from 'lucide-react'
 import type { CourseUnit, GlossaryEntry, PastExam } from '@shared/course'
 import type { PageMeta } from '@shared/types'
 import { useWorkspace } from '@/store/workspace'
-import { UNIT_STATUS_LABEL, startOfDay, unitState, unitStatus, unitTitle } from '@/lib/course/planner'
+import { UNIT_STATUS_LABEL, exerciseBudget, exerciseSpent, startOfDay, unitState, unitStatus, unitTitle } from '@/lib/course/planner'
 import { Md } from '@/course/Md'
 import { openRef, openUnit, refText, type CourseLinks } from '@/course/links'
+import { ExerciseClock, clock, toggleExercise, useTick } from '@/course/ExerciseClock'
 
 /**
  * What the guided course knows about the PDF being read. For a book: the
@@ -126,6 +127,7 @@ export function CoursePanel({
                   <span className="exam-ex-n">Ex. {ex.n}</span>
                   <Md inline text={ex.title} />
                   <span className="muted small">{ex.points} pt</span>
+                  <ExerciseClock coursePageId={links.coursePageId} data={links.data} exam={exam} n={ex.n} />
                 </div>
                 <div className="exam-ex-units">
                   {ex.units.map((u) => (
@@ -207,5 +209,28 @@ export function CoursePanel({
         )}
       </div>
     </div>
+  )
+}
+
+/** Over an exam PDF while its mock exam is timed: the exercise being worked on, with its clock. */
+export function RunningExercise({ info }: { info: PdfCourseInfo }) {
+  const p = info.links.data.state.pendingExam
+  const exam = p ? info.exams.find((e) => e.id === p.examId) : undefined
+  const n = p?.current?.n
+  const now = useTick(Boolean(n))
+  if (!p || !exam || !n) return null
+  const budget = exerciseBudget(info.links.data.pack, exam, n)
+  const spent = exerciseSpent(p, n, now)
+  return (
+    <button
+      className={`pdf-course-hint is-clock ${spent > budget * 60_000 ? 'is-over' : ''}`}
+      title="Pause this exercise"
+      onClick={() => toggleExercise(info.links.coursePageId, n)}
+    >
+      <Timer size={13} />
+      <span>
+        Ex. {n} · {clock(spent)} / ~{Math.round(budget)} min
+      </span>
+    </button>
   )
 }

@@ -125,6 +125,8 @@ export interface CoursePack {
   units: CourseUnit[]
   exams: PastExam[]
   glossary?: GlossaryEntry[]
+  /** Key of the material shown as the cheat sheet (F2), when the subject has not chosen another PDF. */
+  cheatSheet?: string
 }
 
 // --- State -----------------------------------------------------------------------
@@ -149,6 +151,8 @@ export interface ActivityLog {
   score?: number
   /** Mock exams: result of each exercise, by label. */
   exercises?: Record<string, ExerciseResult>
+  /** Mock exams: minutes spent on each exercise, when they were timed one by one. */
+  exerciseMinutes?: Record<string, number>
   note?: string
 }
 
@@ -177,7 +181,49 @@ export interface CourseState {
   log: ActivityLog[]
   settings: CourseSettings
   /** Mock exam started from the course and not yet recorded. */
-  pendingExam?: { examId: string; startedAt: number } | null
+  pendingExam?: PendingExam | null
+  /** Questions answered wrong, until they are answered right twice in a row. Key: `unit/question`. */
+  mistakes?: Record<string, Mistake>
+  /** Glossary flashcards, by term. */
+  cards?: Record<string, CardState>
+  /** The student's own highlights and notes, by unit. */
+  notes?: Record<string, UnitNotes>
+}
+
+export interface PendingExam {
+  examId: string
+  startedAt: number
+  /** Milliseconds spent on each exercise (closed stretches only). */
+  spent?: Record<string, number>
+  /** Exercise being worked on now, and since when. */
+  current?: { n: string; since: number } | null
+}
+
+export interface Mistake {
+  unit: string
+  question: string
+  /** Last time it was answered wrong. */
+  at: number
+  /** Right answers in a row since then, at most one a day: at 2 it is fixed. */
+  streak: number
+  /** Last right answer (a second one on the same day does not count). */
+  rightAt?: number
+  /** Times it was answered wrong. */
+  misses: number
+}
+
+/** Leitner box of a flashcard: 0 new or missed, up to 4 known well. */
+export interface CardState {
+  box: number
+  /** Day (start of day, ms) from which it is due again. */
+  due: number
+}
+
+export interface UnitNotes {
+  /** Sentences of the lesson the student highlighted (matched again by text). */
+  highlights?: string[]
+  /** Free notes (Markdown). */
+  text?: string
 }
 
 export interface CourseData {

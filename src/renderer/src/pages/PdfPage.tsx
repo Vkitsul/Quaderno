@@ -36,7 +36,7 @@ import { ReadingControls } from '@/pdf/ReadingControls'
 import { PdfSidePanel, type SideTab } from '@/pdf/PdfSidePanel'
 import { PdfNotesPanel } from '@/pdf/PdfNotesPanel'
 import { SolutionPanel } from '@/pdf/SolutionPanel'
-import { CoursePanel, unitsOnPage, usePdfCourseInfo } from '@/pdf/CoursePanel'
+import { CoursePanel, RunningExercise, unitsOnPage, usePdfCourseInfo } from '@/pdf/CoursePanel'
 import { useSubjectCourse } from '@/course/links'
 import { pickFiles } from '@/lib/files'
 import { attachSolution } from '@/lib/actions'
@@ -528,7 +528,8 @@ function Reader({ page, doc, initial }: { page: PageMeta; doc: import('pdfjs-dis
             </div>
           )}
 
-          {course && !(notesOpen && rightTab === 'course') && <CourseHint units={unitsOnPage(course, pageNum).map((u) => u.title)} exam={course.exams.length > 0} onOpen={() => showRight('course')} />}
+          {course && <RunningExercise info={course} />}
+          {course && !course.links.data.state.pendingExam?.current && !(notesOpen && rightTab === 'course') && <CourseHint units={unitsOnPage(course, pageNum).map((u) => u.title)} exam={course.exams.length > 0} onOpen={() => showRight('course')} />}
           {cropMode && (
             <div className="pdf-crop-hint">
               Drag on the PDF to choose the area to snip · Esc to cancel
