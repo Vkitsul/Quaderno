@@ -17,7 +17,8 @@ import {
   StarOff,
   Trash2,
   FileText,
-  Unlink
+  Unlink,
+  Compass
 } from 'lucide-react'
 import type { PageMeta } from '@shared/types'
 import type { MenuItem } from '@/components/Popover'
@@ -31,6 +32,7 @@ import { exportMarkdown, printPage } from './export'
 import { STATUS_LABEL, STATUSES, isTrackable } from './study'
 import { canOpenWindows } from './windows'
 import { kbd } from './platform'
+import { importPackInto } from './course/pack'
 
 /** Copies a page (without subpages) right after the original. */
 export async function duplicatePage(page: PageMeta): Promise<void> {
@@ -139,7 +141,10 @@ export function pageMenuItems(page: PageMeta, cb: Callbacks = {}): MenuItem[] {
     onClick: () => ws.updatePage(page.id, { favorite: !page.favorite })
   })
   items.push({ label: container ? 'Add inside' : 'New subpage', icon: FilePlus2, submenu: newChildItems(page.id) })
-  if (!container) items.push({ label: 'Duplicate', icon: Copy, onClick: () => void duplicatePage(page) })
+  if (page.kind === 'subject') {
+    items.push({ label: 'Import guided course…', icon: Compass, hint: 'Course pack (.json)', onClick: () => void importPackInto(page.id) })
+  }
+  if (!container && page.kind !== 'course') items.push({ label: 'Duplicate', icon: Copy, onClick: () => void duplicatePage(page) })
   if (page.kind === 'note' || page.kind === 'subject') {
     items.push({ separator: true })
     items.push({ label: 'Export as Markdown', icon: FileDown, onClick: () => void exportMarkdown(page) })

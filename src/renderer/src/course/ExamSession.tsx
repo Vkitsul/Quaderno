@@ -1,0 +1,134 @@
+import { useState } from 'react'
+import { ArrowLeft, FileText, Play } from 'lucide-react'
+import type { CoursePack, ExerciseResult, PastExam } from '@shared/course'
+import type { PageMeta } from '@shared/types'
+import { useWorkspace } from '@/store/workspace'
+import { useTimer } from '@/store/timer'
+import { toast } from '@/store/ui'
+import { examMinutes, unitTitle, type Feedback } from '@/lib/course/planner'
+import { formatDate } from '@/lib/study'
+import { FeedbackForm } from './StudySession'
+import { Md } from './Md'
+
+const RESULTS: { value: ExerciseResult; label: string }[] = [
+  { value: 'solved', label: 'Solved' },
+  { value: 'partial', label: 'Partly' },
+  { value: 'failed', label: 'Not solved' },
+  { value: 'skipped', label: 'Skipped' }
+]
+
+/**
+ * A past exam used as a mock exam: start it with the timer (the exam opens
+ * in a new tab), then say exercise by exercise how it went.
+ */
+export function ExamSession({
+  pack,
+  exam,
+  page,
+  started,
+  onStart,
+  onFinish,
+  onClose
+}: {
+  pack: CoursePack
+  exam: PastExam
+  page: PageMeta | undefined
+  started: boolean
+  onStart(): void
+  onFinish(fb: Feedback): void
+  onClose(): void
+}) {
+  const [results, setResults] = useState<Record<string, ExerciseResult>>({})
+  const minutes = examMinutes(pack, exam)
+  const complete = exam.exercises.every((ex) => results[ex.n])
+
+  const start = (): void => {
+    if (!page) {
+      toast('Import the materials first: the exam is not in the subject yet.', 'error')
+      return
+    }
+    const ws = useWorkspace.getState()
+    ws.openInNewTab(page.id)
+    useTimer.getState().start('exam', { pageId: page.id, minutes })
+    onStart()
+  }
+
+  const total = exam.exercises.reduce((s, ex) => s + ex.points, 0)
+
+  return (
+    <div className="course-session">
+      <div className="session-bar">
+        <button className="btn small" onClick={onClose}>
+          <ArrowLeft size={14} /> Back
+        </button>
+        <span className="session-mode is-exam">Mock exam</span>
+        <span className="session-title">{exam.title}</span>
+        {exam.date && <span className="session-elapsed">{formatDate(exam.date)}</span>}
+      </div>
+
+      <div className="exam-intro">
+        <p>
+          A real past exam, in <strong>{minutes} minutes</strong>, without looking at notes or solutions. When the time is
+          up (or you hand in early), correct it with the official solution and record how each exercise went: the
+          topics you missed come back in the plan from tomorrow.
+        </p>
+        <div className="exam-actions">
+          <button className="btn primary" onClick={start} disabled={!page}>
+            <Play size={14} /> {started ? 'Start again' : 'Start the timed exam'}
+          </button>
+          {page && (
+            <button className="btn" onClick={() => useWorkspace.getState().openInNewTab(page.id)}>
+              <FileText size={14} /> Open the text{page.solutionAssetId ? ' and solution' : ''}
+            </button>
+          )}
+          {!page && <span className="muted small">The exam PDF is not in the subject: import the materials from Settings.</span>}
+        </div>
+      </div>
+
+      <h3 className="session-h">{started ? 'How did each exercise go?' : 'Exercises'}</h3>
+      <div className="exam-exercises">
+        {exam.exercises.map((ex) => (
+          <div key={ex.n} className="exam-ex">
+            <div className="exam-ex-head">
+              <span className="exam-ex-n">Ex. {ex.n}</span>
+              <Md inline className="exam-ex-title" text={ex.title} />
+              <span className="muted small">{ex.points} pt</span>
+            </div>
+            <div className="exam-ex-units muted small">{ex.units.map((u) => unitTitle(pack, u)).join(' · ')}</div>
+            <div className="exam-ex-results">
+              {RESULTS.map((r) => (
+                <button
+                  key={r.value}
+                  className={`res-btn is-${r.value} ${results[ex.n] === r.value ? 'on' : ''}`}
+                  onClick={() => setResults((s) => ({ ...s, [ex.n]: r.value }))}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {complete ? (
+        <FeedbackForm
+          title="How hard was the exam overall?"
+          scoreLabel="Estimated score"
+          score={
+            total
+              ? exam.exercises.reduce(
+                  (s, ex) => s + ex.points * { solved: 1, partial: 0.5, failed: 0, skipped: 0 }[results[ex.n]],
+                  0
+                ) / total
+              : undefined
+          }
+          onSave={(difficulty, note) =>
+            onFinish({ kind: 'exam', target: exam.id, difficulty, exercises: results, note, minutes })
+          }
+        />
+      ) : (
+        <p className="muted small session-end">Mark every exercise to record the result.</p>
+      )}
+    </div>
+  )
+}

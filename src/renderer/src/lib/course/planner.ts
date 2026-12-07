@@ -1,0 +1,474 @@
+import type {
+  ActivityLog,
+  CourseData,
+  CoursePack,
+  CourseSettings,
+  CourseState,
+  CourseUnit,
+  Difficulty,
+  ExerciseResult,
+  PastExam,
+  UnitState
+} from '@shared/course'
+
+/**
+ * The adaptive study plan.
+ *
+ * Nothing here is stored: the plan is simulated day by day from today to the
+ * day before the exam, starting from the current state of every unit. After
+ * each activity the student says how it went, the state changes (mastery,
+ * next review) and the plan is computed again: hard units come back sooner,
+ * easy ones move further away, and failed exercises of a mock exam send their
+ * units back to review the next day.
+ */
+
+const DAY = 86_400_000
+
+export const DEFAULT_SETTINGS: CourseSettings = { dailyMinutes: 120, restDays: [] }
+
+export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
+  1: 'Easy',
+  2: 'Fine',
+  3: 'Hard',
+  4: 'Very hard'
+}
+
+export const RESULT_VALUE: Record<ExerciseResult, number> = {
+  solved: 1,
+  partial: 0.5,
+  failed: 0.1,
+  skipped: 0
+}
+
+/** How well it went, from the felt difficulty alone. */
+const DIFFICULTY_PERF: Record<Difficulty, number> = { 1: 0.95, 2: 0.78, 3: 0.5, 4: 0.25 }
+
+export function emptyUnitState(): UnitState {
+  return { learned: false, mastery: 0, lastAt: null, interval: 1, struggles: 0 }
+}
+
+export function initialState(pack: CoursePack, prev?: CourseState): CourseState {
+  const units: Record<string, UnitState> = {}
+  for (const u of pack.units) units[u.id] = prev?.units[u.id] ?? emptyUnitState()
+  return {
+    units,
+    log: prev?.log ?? [],
+    settings: { ...DEFAULT_SETTINGS, ...prev?.settings },
+    pendingExam: prev?.pendingExam ?? null
+  }
+}
+
+export function unitState(state: CourseState, id: string): UnitState {
+  return state.units[id] ?? emptyUnitState()
+}
+
+// --- Dates ------------------------------------------------------------------------
+
+export function startOfDay(t: number | Date = Date.now()): number {
+  const d = new Date(t)
+  d.setHours(0, 0, 0, 0)
+  return d.getTime()
+}
+
+export function dayKey(t: number): string {
+  const d = new Date(t)
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${m}-${day}`
+}
+
+export function parseDay(date: string | null | undefined): number | null {
+  if (!date) return null
+  const [y, m, d] = date.split('-').map(Number)
+  if (!y || !m || !d) return null
+  return new Date(y, m - 1, d).getTime()
+}
+
+/** Adds whole days keeping local midnight (daylight saving changes included). */
+function addDays(t: number, days: number): number {
+  const d = new Date(t)
+  d.setDate(d.getDate() + days)
+  return startOfDay(d)
+}
+
+/** Day (midnight) when the unit is due for review, or null if never studied. */
+export function dueDay(u: UnitState): number | null {
+  if (!u.learned || u.lastAt === null) return null
+  return addDays(startOfDay(u.lastAt), Math.max(1, Math.round(u.interval)))
+}
+
+// --- Feedback -------------------------------------------------------------------------
+
+export interface Feedback {
+  kind: ActivityLog['kind']
+  target: string
+  difficulty: Difficulty
+  /** 0..1, quiz or mock exam. */
+  score?: number
+  exercises?: Record<string, ExerciseResult>
+  minutes?: number
+  note?: string
+}
+
+function clamp01(x: number): number {
+  return Math.min(1, Math.max(0, x))
+}
+
+/** Performance of a lesson, review or quiz: felt difficulty and quiz score together. */
+function performance(difficulty: Difficulty, score: number | undefined): number {
+  const felt = DIFFICULTY_PERF[difficulty]
+  return score === undefined ? felt : 0.45 * felt + 0.55 * score
+}
+
+/** Next state of a unit after it was studied or reviewed with this performance. */
+function reviewed(u: UnitState, perf: number, at: number, first: boolean): UnitState {
+  if (first) {
+    const mastery = clamp01(0.85 * perf)
+    return {
+      learned: true,
+      mastery,
+      lastAt: at,
+      interval: mastery >= 0.7 ? 3 : mastery >= 0.45 ? 2 : 1,
+      struggles: perf < 0.5 ? 1 : 0
+    }
+  }
+  const mastery = clamp01(0.55 * u.mastery + 0.45 * perf + (perf >= 0.7 ? 0.05 : 0))
+  let interval: number
+  let struggles = u.struggles
+  if (perf >= 0.85) {
+    interval = Math.max(3, u.interval * 2.6)
+    struggles = 0
+  } else if (perf >= 0.65) {
+    interval = Math.max(2, u.interval * 2)
+    struggles = 0
+  } else if (perf >= 0.45) {
+    interval = Math.max(1, u.interval * 1.1)
+  } else {
+    interval = 1
+    struggles += 1
+  }
+  return { learned: true, mastery, lastAt: at, interval: Math.min(interval, 30), struggles }
+}
+
+/** Applies the student's feedback: updates the units and records the activity. */
+export function applyFeedback(course: CourseData, fb: Feedback, now = Date.now()): CourseData {
+  const { pack } = course
+  const units = { ...course.state.units }
+  let score = fb.score
+
+  if (fb.kind === 'exam') {
+    const exam = pack.exams.find((e) => e.id === fb.target)
+    if (exam) {
+      // Each unit gets the results of the exercises where it is needed.
+      const perUnit = new Map<string, number[]>()
+      let got = 0
+      let total = 0
+      for (const ex of exam.exercises) {
+        const res = fb.exercises?.[ex.n] ?? 'skipped'
+        const value = RESULT_VALUE[res]
+        got += value * ex.points
+        total += ex.points
+        for (const uid of ex.units) perUnit.set(uid, [...(perUnit.get(uid) ?? []), value])
+      }
+      score = total ? got / total : undefined
+      const malus = fb.difficulty >= 3 ? 0.1 * (fb.difficulty - 2) : 0
+      for (const [uid, values] of perUnit) {
+        const u = units[uid] ?? emptyUnitState()
+        const perf = clamp01(values.reduce((a, b) => a + b, 0) / values.length - malus)
+        const next = reviewed(u, perf, now, false)
+        // A failed exercise sends its units to review the next day.
+        units[uid] = perf < 0.5 ? { ...next, interval: 1 } : next
+      }
+    }
+  } else {
+    const u = units[fb.target] ?? emptyUnitState()
+    const perf = performance(fb.difficulty, fb.score)
+    units[fb.target] = reviewed(u, perf, now, fb.kind === 'lesson' && !u.learned)
+  }
+
+  const entry: ActivityLog = {
+    id: `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    kind: fb.kind,
+    target: fb.target,
+    at: now,
+    difficulty: fb.difficulty,
+    ...(fb.minutes ? { minutes: fb.minutes } : {}),
+    ...(score !== undefined ? { score } : {}),
+    ...(fb.exercises ? { exercises: fb.exercises } : {}),
+    ...(fb.note?.trim() ? { note: fb.note.trim() } : {})
+  }
+  const pendingExam =
+    fb.kind === 'exam' && course.state.pendingExam?.examId === fb.target ? null : course.state.pendingExam
+  return { ...course, state: { ...course.state, units, log: [...course.state.log, entry], pendingExam } }
+}
+
+// --- Measures ---------------------------------------------------------------------
+
+export function examsDone(state: CourseState): Set<string> {
+  return new Set(state.log.filter((l) => l.kind === 'exam').map((l) => l.target))
+}
+
+export function lastExamResult(state: CourseState, examId: string): ActivityLog | null {
+  for (let i = state.log.length - 1; i >= 0; i--) {
+    const l = state.log[i]
+    if (l.kind === 'exam' && l.target === examId) return l
+  }
+  return null
+}
+
+/** Readiness for the exam, 0..1: mastery of the units weighted by how much they count. */
+export function readiness(pack: CoursePack, state: CourseState): number {
+  let sum = 0
+  let weights = 0
+  for (const u of pack.units) {
+    const s = unitState(state, u.id)
+    sum += u.weight * (s.learned ? s.mastery : 0)
+    weights += u.weight
+  }
+  return weights ? sum / weights : 0
+}
+
+export type UnitStatus = 'new' | 'weak' | 'due' | 'ok' | 'solid'
+
+export function unitStatus(s: UnitState, today = startOfDay()): UnitStatus {
+  if (!s.learned) return 'new'
+  const due = dueDay(s)
+  if (s.mastery < 0.45) return 'weak'
+  if (due !== null && due <= today) return 'due'
+  return s.mastery >= 0.8 ? 'solid' : 'ok'
+}
+
+export const UNIT_STATUS_LABEL: Record<UnitStatus, string> = {
+  new: 'Not studied',
+  weak: 'Weak',
+  due: 'Review due',
+  ok: 'Learning',
+  solid: 'Solid'
+}
+
+// --- Plan ------------------------------------------------------------------------------
+
+export type TaskKind = 'lesson' | 'review' | 'exam'
+
+export interface PlanTask {
+  /** Stable key: kind and target. */
+  key: string
+  kind: TaskKind
+  target: string
+  title: string
+  minutes: number
+  reason: string
+}
+
+export interface PlanDay {
+  day: number
+  tasks: PlanTask[]
+  minutes: number
+  rest?: boolean
+  final?: boolean
+}
+
+export interface Plan {
+  days: PlanDay[]
+  /** Exam date at midnight (null = not set). */
+  examDay: number | null
+  /** Units that do not fit before the exam with the current daily time. */
+  unscheduled: string[]
+  /** Minutes already studied today in the course. */
+  doneToday: number
+  warnings: string[]
+}
+
+export function reviewMinutes(u: CourseUnit): number {
+  return Math.round(Math.min(40, Math.max(15, u.minutes * 0.35)) / 5) * 5
+}
+
+export function examMinutes(pack: CoursePack, exam: PastExam): number {
+  return exam.minutes ?? pack.examMinutes ?? 120
+}
+
+/** Days planned when no exam date is set. */
+const DEFAULT_HORIZON = 21
+
+export function buildPlan(course: CourseData, examDate: string | null | undefined, now = Date.now()): Plan {
+  const { pack, state } = course
+  const today = startOfDay(now)
+  const warnings: string[] = []
+  const examDay = parseDay(examDate)
+  const settings = { ...DEFAULT_SETTINGS, ...state.settings }
+
+  let lastDay: number
+  if (examDay === null) {
+    lastDay = addDays(today, DEFAULT_HORIZON - 1)
+    warnings.push('Set the exam date: the plan then spreads the work up to that day.')
+  } else if (examDay <= today) {
+    lastDay = today
+    if (examDay < today) warnings.push('The exam date has passed: set the next one to plan again.')
+  } else {
+    lastDay = addDays(examDay, -1)
+  }
+
+  // Study days (rest days skipped, unless no day would be left).
+  const allDays: number[] = []
+  for (let d = today; d <= lastDay; d = addDays(d, 1)) allDays.push(d)
+  let studyDays = allDays.filter((d) => !settings.restDays.includes(new Date(d).getDay()))
+  if (!studyDays.length) studyDays = allDays
+
+  // Simulated copy of the units.
+  const sim = new Map<string, UnitState>()
+  for (const u of pack.units) sim.set(u.id, { ...unitState(state, u.id) })
+
+  const doneToday = state.log
+    .filter((l) => startOfDay(l.at) === today)
+    .reduce((sum, l) => sum + (l.minutes ?? 0), 0)
+
+  const examPool = pack.exams
+    .filter((e) => !examsDone(state).has(e.id))
+    .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
+  const pending = state.pendingExam?.examId
+  const reviewedToday = new Set(
+    state.log.filter((l) => startOfDay(l.at) === today && l.kind !== 'exam').map((l) => l.target)
+  )
+
+  const days: PlanDay[] = []
+  const total = studyDays.length
+  let lastExamIdx = -99
+
+  studyDays.forEach((day, idx) => {
+    const isToday = day === today
+    const isFinal = examDay !== null && idx === total - 1 && total > 2
+    let budget = settings.dailyMinutes - (isToday ? doneToday : 0)
+    const tasks: PlanTask[] = []
+    const used = new Set<string>()
+    const remainingDays = total - idx
+
+    const unlearned = pack.units.filter((u) => !sim.get(u.id)!.learned)
+    const learnedShare = 1 - unlearned.length / Math.max(1, pack.units.length)
+
+    const push = (task: PlanTask): void => {
+      tasks.push(task)
+      used.add(task.target)
+      budget -= task.minutes
+    }
+    const doReview = (u: CourseUnit, reason: string): void => {
+      push({ key: `review:${u.id}`, kind: 'review', target: u.id, title: u.title, minutes: reviewMinutes(u), reason })
+      const s = sim.get(u.id)!
+      sim.set(u.id, { ...s, lastAt: day, interval: Math.max(2, s.interval * 2), mastery: Math.min(1, s.mastery + 0.08) })
+    }
+
+    // The last day: only the weakest units, no new topics and no long exams.
+    if (isFinal && !unlearned.length) {
+      const weakest = pack.units
+        .filter((u) => !(isToday && reviewedToday.has(u.id)))
+        .sort((a, b) => sim.get(a.id)!.mastery * 3 - a.weight - (sim.get(b.id)!.mastery * 3 - b.weight))
+      for (const u of weakest) {
+        if (budget < 15) break
+        doReview(u, 'Last day: go over the weakest topics, the formulas and the traps.')
+      }
+      days.push({ day, tasks, minutes: settings.dailyMinutes - budget, final: true })
+      return
+    }
+
+    // 1. A mock exam started and not recorded yet.
+    if (isToday && pending) {
+      const exam = pack.exams.find((e) => e.id === pending)
+      if (exam) {
+        push({ key: `exam:${exam.id}`, kind: 'exam', target: exam.id, title: exam.title, minutes: 0, reason: 'Started: record how it went.' })
+      }
+    }
+
+    // A mock exam today? It is a long session, so the day keeps only the
+    // most urgent review next to it.
+    const lateEnough = learnedShare >= 0.7 || (examDay !== null && remainingDays <= Math.max(3, Math.round(total * 0.4)))
+    // Spread over the days left, never two days in a row.
+    const examGap = Math.max(2, Math.floor(remainingDays / (examPool.length + 1)))
+    const examToday = examPool.length > 0 && lateEnough && !(isToday && pending) && idx - lastExamIdx >= examGap
+
+    // 2. Reviews that are due, weakest first.
+    const due = pack.units
+      .filter((u) => {
+        const s = sim.get(u.id)!
+        const d = dueDay(s)
+        return d !== null && d <= day && !used.has(u.id) && !(isToday && reviewedToday.has(u.id))
+      })
+      .sort((a, b) => sim.get(a.id)!.mastery - sim.get(b.id)!.mastery)
+    for (const u of due.slice(0, examToday ? 1 : 3)) {
+      if (budget < 10 && tasks.length) break
+      const s = sim.get(u.id)!
+      doReview(
+        u,
+        s.mastery < 0.45
+          ? 'It went badly last time: go over it again before it slips away.'
+          : `Spaced review (studied ${Math.max(1, Math.round((day - startOfDay(s.lastAt ?? day)) / DAY))} days ago).`
+      )
+    }
+
+    // 3. A mock exam: once most units are learned, or in the last part before the exam.
+    if (examToday) {
+      const exam = examPool.shift()!
+      const minutes = examMinutes(pack, exam)
+      push({
+        key: `exam:${exam.id}`,
+        kind: 'exam',
+        target: exam.id,
+        title: exam.title,
+        minutes: minutes + 30,
+        reason: `Timed mock exam (${minutes} min) and 30 minutes to correct it with the solutions.`
+      })
+      lastExamIdx = idx
+    }
+
+    // 4. New units, in the order of the course, to keep the pace.
+    // With an exam date, new topics should be over by about two thirds of the time.
+    const learningDaysLeft = Math.max(1, examDay === null ? remainingDays : Math.round(total * 0.65) - idx)
+    const pace = Math.max(1, Math.ceil(unlearned.length / learningDaysLeft))
+    let added = 0
+    for (const u of unlearned) {
+      if (used.has(u.id)) continue
+      const fits = budget >= u.minutes * 0.6 || (added < pace && budget > 15 && tasks.every((t) => t.kind !== 'exam'))
+      if (!fits || added >= pace + 1) break
+      push({
+        key: `lesson:${u.id}`,
+        kind: 'lesson',
+        target: u.id,
+        title: u.title,
+        minutes: u.minutes,
+        reason: u.weight >= 3 ? 'New topic, in every exam.' : 'New topic.'
+      })
+      sim.set(u.id, { learned: true, mastery: 0.6, lastAt: day, interval: 2, struggles: 0 })
+      added++
+    }
+
+    // 5. Time left: strengthen the weakest units already studied.
+    if (budget >= 20) {
+      const weak = pack.units
+        .filter((u) => {
+          const s = sim.get(u.id)!
+          return s.learned && s.mastery < 0.75 && !used.has(u.id) && !(isToday && reviewedToday.has(u.id))
+        })
+        .sort((a, b) => sim.get(a.id)!.mastery - b.weight * 0.05 - (sim.get(b.id)!.mastery - a.weight * 0.05))
+      for (const u of weak) {
+        if (budget < 20) break
+        doReview(u, 'Extra practice on a weak topic.')
+      }
+    }
+
+    days.push({ day, tasks, minutes: settings.dailyMinutes - budget - (isToday ? doneToday : 0) })
+  })
+
+  // Rest days appear in the calendar as such.
+  const restDays = allDays.filter((d) => !studyDays.includes(d)).map((day) => ({ day, tasks: [], minutes: 0, rest: true }))
+  const ordered = [...days, ...restDays].sort((a, b) => a.day - b.day)
+
+  const unscheduled = pack.units.filter((u) => !sim.get(u.id)!.learned).map((u) => u.id)
+  if (unscheduled.length && examDay !== null) {
+    warnings.push(
+      `${unscheduled.length} ${unscheduled.length === 1 ? 'unit does' : 'units do'} not fit before the exam: raise the daily study time or skip the least important ones.`
+    )
+  }
+  return { days: ordered, examDay, unscheduled, doneToday, warnings }
+}
+
+export function unitTitle(pack: CoursePack, id: string): string {
+  return pack.units.find((u) => u.id === id)?.title ?? id
+}

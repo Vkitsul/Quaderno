@@ -1,7 +1,10 @@
 import { useMemo, useRef } from 'react'
 import { pageLinkProps } from '@/lib/pageLinks'
 import type { Editor } from '@tiptap/react'
-import { CalendarDays, Clock, Play, Timer } from 'lucide-react'
+import { CalendarDays, Clock, Compass, Play, Timer, Upload } from 'lucide-react'
+import { coursePagesOf, importPackInto } from '@/lib/course/pack'
+import { readiness } from '@/lib/course/planner'
+import { usePageContent as useCourseContent } from './usePageContent'
 import type { FolderRole, PageMeta } from '@shared/types'
 import { pageTitle, useWorkspace } from '@/store/workspace'
 import { updateContent } from '@/store/content'
@@ -102,6 +105,7 @@ export function SubjectPage({ page }: { page: PageMeta }) {
               title={page.examDate ? formatDate(page.examDate) : 'Set the exam date'}
             />
           </div>
+          <CourseCard subject={page} />
           <FolderCard role="exams" folder={exams} />
           <FolderCard role="theory" folder={theory} />
           <div className="stat-card">
@@ -248,5 +252,48 @@ export function TrackedRow({ page, action, showPath }: { page: PageMeta; action?
         <StatusPill page={page} />
       </span>
     </div>
+  )
+}
+
+/** The subject's guided course: readiness and a link, or how to add one. */
+function CourseCard({ subject }: { subject: PageMeta }) {
+  const pages = useWorkspace((s) => s.pages)
+  const course = coursePagesOf(pages, subject.id)[0]
+  if (!course) {
+    return (
+      <button className="stat-card is-link course-card is-empty" onClick={() => void importPackInto(subject.id)}>
+        <span className="stat-label">
+          <Compass size={14} /> Guided course
+        </span>
+        <span className="muted small">Study plan, lessons, quizzes and mock exams up to the exam date.</span>
+        <span className="course-card-cta">
+          <Upload size={13} /> Import a course pack…
+        </span>
+      </button>
+    )
+  }
+  return <CourseCardLinked page={course} />
+}
+
+function CourseCardLinked({ page }: { page: PageMeta }) {
+  const content = useCourseContent(page.id)
+  const data = content?.course
+  const ready = data ? Math.round(readiness(data.pack, data.state) * 100) : null
+  const learned = data ? data.pack.units.filter((u) => data.state.units[u.id]?.learned).length : 0
+  return (
+    <button className="stat-card is-link course-card" {...pageLinkProps(page.id)}>
+      <span className="stat-label">
+        <Compass size={14} /> {pageTitle(page)}
+      </span>
+      <span className="stat-big">
+        {ready ?? '…'}
+        <span className="stat-of">%</span>
+        <span className="stat-unit">ready</span>
+      </span>
+      <div className="mastery-bar">
+        <span style={{ width: `${ready ?? 0}%` }} />
+      </div>
+      <span className="stat-foot">{data ? `${learned}/${data.pack.units.length} units studied · open today's plan` : ''}</span>
+    </button>
   )
 }

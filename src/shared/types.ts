@@ -6,7 +6,9 @@
  * when the page is opened.
  */
 
-export type PageKind = 'note' | 'canvas' | 'pdf' | 'subject' | 'folder'
+import type { CourseData } from './course'
+
+export type PageKind = 'note' | 'canvas' | 'pdf' | 'subject' | 'folder' | 'course'
 
 /** Progress status: to do, in progress, done. */
 export type StudyStatus = 'todo' | 'doing' | 'done'
@@ -208,6 +210,8 @@ export interface PageContent {
   html?: string
   canvas?: CanvasData
   pdf?: PdfState
+  /** Guided course pages: the pack and the progress. */
+  course?: CourseData
 }
 
 export interface AssetMeta {

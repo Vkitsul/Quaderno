@@ -22,6 +22,14 @@ From the [Releases](https://github.com/Vkitsul/quaderno/releases/latest) page:
 - **Home**: every subject at a glance, what to pick up again and the study hours of the last seven days.
 - **Study timer** in the top bar: *Pomodoro* (25 + 5 minutes), *Mock exam* (a countdown with the real length of the exam; when you hand in, it asks for the score and the status) and *Stopwatch*. The time is recorded on the page and on the subject.
 
+### Guided course
+- A **study plan** for a subject, built from a **course pack** (a `.course.json` file): units with a lesson, key points, common traps, a quiz and links to the right pages of your PDFs, plus the course's past exams mapped to the units they test.
+- Import it from the subject menu (**⋯ → Import guided course…**) or from the subject page. Then, in the course's **Settings** tab, **Import … missing files from the course folder…** brings the textbook, slides and past exams into the subject; they are matched to the pack by file name.
+- Set the **exam date** and the **daily study time** (and rest days): the plan spreads new units, spaced reviews and timed **mock exams** (real past exams, newest first) up to the day before the exam.
+- After every lesson, review or mock exam you say **how it went** (Easy / Fine / Hard / Very hard, and for exams which exercises you solved): the plan is recomputed, so what went badly comes back sooner and the weakest units get extra reviews.
+- **Today**, **Plan**, **Units** (status and mastery of each one), **Mock exams** and **Settings** (with the history) in one page; the readiness score weighs each unit by how often it comes up in the exams.
+- Everything works offline: packs are plain data files, nothing is sent anywhere.
+
 ### Notes (like Notion)
 - Pages and subpages in a tree in the sidebar, which you can drag to reorder; favorites, trash, emoji icons.
 - **`/`** menu to insert blocks: headings, lists, to-do lists, quotes, colored callouts, toggle blocks, code with syntax colors, tables, images, PDFs, dividers.

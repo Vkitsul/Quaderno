@@ -7,6 +7,7 @@ import { CanvasPage } from '@/pages/CanvasPage'
 import { FolderPage } from '@/pages/FolderPage'
 import { SubjectPage } from '@/pages/SubjectPage'
 import { HomePage } from '@/pages/HomePage'
+import { CoursePage } from '@/pages/CoursePage'
 
 /**
  * How many tabs stay mounted (the visible one plus the last used). Going back
@@ -64,6 +65,7 @@ function TabPane({ pageId, active }: { pageId: string | null; active: boolean })
   else if (page.kind === 'canvas') body = <CanvasPage page={page} />
   else if (page.kind === 'folder') body = <FolderPage page={page} />
   else if (page.kind === 'subject') body = <SubjectPage page={page} />
+  else if (page.kind === 'course') body = <CoursePage page={page} />
   else body = <NotePage page={page} />
 
   return (

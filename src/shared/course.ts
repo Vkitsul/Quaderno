@@ -1,0 +1,168 @@
+/**
+ * Guided course: a study path built from a subject's materials (textbook,
+ * cheat sheet, past exams), imported as a "course pack" JSON file.
+ *
+ * The pack is the fixed part (units, lessons, quizzes, the map of past
+ * exams); the state is what the student did and how it went. The study plan
+ * is never stored: it is computed again from the pack, the state and the exam
+ * date every time something changes, so it adapts on its own.
+ */
+
+/** Version of the pack format understood by this app. */
+export const COURSE_FORMAT = 'quaderno-course'
+export const COURSE_VERSION = 1
+
+// --- Pack ------------------------------------------------------------------------
+
+/** A file of the subject's materials, found among its PDFs by name. */
+export interface CourseMaterial {
+  /** Short key used by the references (`book`, `cheat`, `exam-2024-01-17`). */
+  key: string
+  /** File name, with an optional path relative to the course folder. */
+  file: string
+  label: string
+  /** Where the PDF goes when the materials are imported. */
+  role: 'theory' | 'exams'
+  /** Exams only: file with the official solution, linked to the exam. */
+  solution?: string
+}
+
+/** A place in a material: "Exam book, p. 42". */
+export interface CourseRef {
+  material: string
+  page?: number
+  label?: string
+}
+
+export type QuestionType = 'choice' | 'truefalse' | 'open'
+
+export interface CourseQuestion {
+  id: string
+  type: QuestionType
+  /** Markdown with `$…$` formulas. */
+  prompt: string
+  /** `choice` only: the options (Markdown). */
+  options?: string[]
+  /** `choice`: index of the right option; `truefalse`: the right value. Open questions are self-graded. */
+  answer?: number | boolean
+  /** Explanation or model answer (Markdown), shown after answering. */
+  solution: string
+}
+
+export interface CourseUnit {
+  id: string
+  title: string
+  /** Group shown in the list (for example "Part I · Theory"). */
+  part?: string
+  /** How much the unit counts at the exam, from 1 (rare) to 3 (every exam). */
+  weight: number
+  /** Expected minutes for the first study of the unit. */
+  minutes: number
+  /** One-line summary for the lists. */
+  summary: string
+  /** The lesson (Markdown with formulas). */
+  lesson: string
+  keyPoints: string[]
+  /** Typical mistakes that cost points. */
+  traps?: string[]
+  refs: CourseRef[]
+  quiz: CourseQuestion[]
+}
+
+export interface PastExamExercise {
+  /** Label: "1", "2a", … */
+  n: string
+  title: string
+  points: number
+  units: string[]
+}
+
+/** A real past exam, used as a timed mock exam. */
+export interface PastExam {
+  id: string
+  title: string
+  /** YYYY-MM-DD */
+  date?: string
+  /** Key of the material with the exam text. */
+  material: string
+  minutes?: number
+  exercises: PastExamExercise[]
+}
+
+export interface CoursePack {
+  format: typeof COURSE_FORMAT
+  version: number
+  /** Stable identifier: importing a newer pack with the same id keeps the progress. */
+  id: string
+  title: string
+  /** Edition of the pack, shown in the settings. */
+  edition?: string
+  /** Language of the contents (they follow the course, the app stays in English). */
+  language?: string
+  description?: string
+  examMinutes?: number
+  /** How the exam is made, in a few lines (Markdown). */
+  examFormat?: string
+  materials: CourseMaterial[]
+  units: CourseUnit[]
+  exams: PastExam[]
+}
+
+// --- State -----------------------------------------------------------------------
+
+export type ActivityKind = 'lesson' | 'review' | 'quiz' | 'exam'
+
+/** How hard it felt: 1 easy, 2 fine, 3 hard, 4 very hard. */
+export type Difficulty = 1 | 2 | 3 | 4
+
+/** Result of an exercise of a mock exam, as judged by the student. */
+export type ExerciseResult = 'solved' | 'partial' | 'failed' | 'skipped'
+
+export interface ActivityLog {
+  id: string
+  kind: ActivityKind
+  /** Unit (lesson, review, quiz) or past exam id. */
+  target: string
+  at: number
+  minutes?: number
+  difficulty: Difficulty
+  /** 0..1 when measurable (quiz, mock exam). */
+  score?: number
+  /** Mock exams: result of each exercise, by label. */
+  exercises?: Record<string, ExerciseResult>
+  note?: string
+}
+
+export interface UnitState {
+  /** First study done. */
+  learned: boolean
+  /** Estimated mastery, 0..1. */
+  mastery: number
+  /** When it was last studied or reviewed. */
+  lastAt: number | null
+  /** Days until the next review. */
+  interval: number
+  /** Times it felt hard or went badly in a row. */
+  struggles: number
+}
+
+export interface CourseSettings {
+  /** Minutes of study per day. */
+  dailyMinutes: number
+  /** Days of the week without study (0 = Sunday). */
+  restDays: number[]
+}
+
+export interface CourseState {
+  units: Record<string, UnitState>
+  log: ActivityLog[]
+  settings: CourseSettings
+  /** Mock exam started from the course and not yet recorded. */
+  pendingExam?: { examId: string; startedAt: number } | null
+}
+
+export interface CourseData {
+  pack: CoursePack
+  state: CourseState
+  importedAt: number
+}

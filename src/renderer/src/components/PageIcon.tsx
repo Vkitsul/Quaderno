@@ -1,4 +1,4 @@
-import { BookOpen, ClipboardList, FileText, Folder, GraduationCap, LayoutDashboard, NotebookText } from 'lucide-react'
+import { BookOpen, ClipboardList, Compass, FileText, Folder, GraduationCap, LayoutDashboard, NotebookText } from 'lucide-react'
 import type { PageKind, PageMeta } from '@shared/types'
 
 const KIND_ICON: Record<PageKind, typeof FileText> = {
@@ -6,7 +6,8 @@ const KIND_ICON: Record<PageKind, typeof FileText> = {
   pdf: FileText,
   canvas: LayoutDashboard,
   subject: GraduationCap,
-  folder: Folder
+  folder: Folder,
+  course: Compass
 }
 
 type IconPage = Pick<PageMeta, 'icon' | 'kind'> & Partial<Pick<PageMeta, 'folderRole' | 'color'>>
@@ -38,5 +39,6 @@ export const KIND_LABEL: Record<PageKind, string> = {
   pdf: 'PDF',
   canvas: 'Canvas',
   subject: 'Subject',
-  folder: 'Folder'
+  folder: 'Folder',
+  course: 'Guided course'
 }

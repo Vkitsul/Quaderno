@@ -205,7 +205,8 @@ export const DEFAULT_TITLES: Record<PageKind, string> = {
   canvas: 'Untitled canvas',
   pdf: 'PDF document',
   subject: 'New subject',
-  folder: 'New folder'
+  folder: 'New folder',
+  course: 'Guided course'
 }
 
 /** Inside THEORY or EXAMS every new note, canvas or PDF starts with the "To do" status. */
