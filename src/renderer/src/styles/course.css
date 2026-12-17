@@ -72,7 +72,7 @@
   gap: 2px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 18px;
-  overflow-x: auto;
+  overflow: auto hidden;
 }
 .course-tab {
   display: inline-flex;
@@ -1553,4 +1553,204 @@ button.stats-row:hover {
 }
 .stats-row > .is-bad {
   color: var(--c-wrong);
+}
+
+/* Studying a unit ------------------------------------------------------------------------- */
+.course-page:has(.study-session) {
+  max-width: 1180px;
+}
+.study-session {
+  container-type: inline-size;
+}
+.study-session [hidden] {
+  display: none;
+}
+.study-session .session-bar {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 28px;
+}
+.study-session .session-title {
+  min-width: 160px;
+}
+.session-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.session-steps button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.session-steps button:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.session-steps button.on {
+  background: color-mix(in srgb, var(--subject, var(--accent)) 16%, transparent);
+  color: var(--text);
+}
+.step-n {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.session-step {
+  max-width: 780px;
+  margin: 0 auto;
+}
+.session-step > .session-h:first-child,
+.session-step > .unit-exercises > .session-h {
+  margin-top: 0;
+}
+.session-lead {
+  margin: 0 0 18px;
+  color: var(--text-2);
+}
+
+/* Lesson: outline on the left, one column of text */
+.lesson-layout {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 720px);
+  justify-content: center;
+  gap: 48px;
+}
+.lesson-outline {
+  position: sticky;
+  top: 76px;
+  align-self: start;
+  max-height: calc(100vh - 190px);
+  overflow-y: auto;
+  font-size: 13.5px;
+}
+.lesson-outline ol {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+.lesson-outline button {
+  width: 100%;
+  padding: 6px 10px;
+  text-align: left;
+  line-height: 1.35;
+  color: var(--text-2);
+  border-left: 2px solid var(--border);
+}
+.lesson-outline button:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+.lesson-outline button.on {
+  color: var(--text);
+  font-weight: 600;
+  border-left-color: var(--subject, var(--accent));
+}
+.lesson-outline button.is-ahead {
+  color: var(--text-3);
+}
+.lesson-outline .md {
+  font-size: inherit;
+  line-height: inherit;
+}
+.lesson-outline > .muted {
+  padding-left: 12px;
+}
+@container (max-width: 860px) {
+  .lesson-layout {
+    grid-template-columns: minmax(0, 720px);
+  }
+  .lesson-outline {
+    display: none;
+  }
+}
+.lesson-part {
+  scroll-margin-top: 76px;
+  margin-bottom: 34px;
+}
+.lesson-part .quiz {
+  margin-top: 18px;
+}
+.study-session .lesson-body {
+  font-size: 17px;
+  line-height: 1.7;
+}
+.study-session .lesson-body p {
+  margin-bottom: 1em;
+}
+.study-session .lesson-body h3 {
+  margin: 0 0 0.6em;
+  font-size: 1.4em;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.study-session .lesson-body.is-sheet {
+  font-size: 15.5px;
+}
+.study-session .lesson-body.is-sheet h3 {
+  margin-top: 1.5em;
+  font-size: 1.2em;
+}
+.study-session .lesson-body li {
+  margin: 0.4em 0;
+}
+/* A worked example is a sheet of its own; any other quote is a side remark. */
+.md blockquote.is-example {
+  padding: 14px 18px;
+  border: 1px solid color-mix(in srgb, var(--subject, var(--accent)) 35%, var(--border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--subject, var(--accent)) 6%, var(--bg));
+}
+/* Figures drawn in the lesson follow the theme: strokes and text use the current color. */
+.md figure {
+  margin: 1.4em 0;
+}
+.md figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 420px;
+}
+.md figcaption {
+  margin-top: 8px;
+  font-size: 0.85em;
+  color: var(--text-2);
+  text-align: center;
+}
+.lesson-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 8px;
+  text-align: left;
+  background: color-mix(in srgb, var(--subject, var(--accent)) 12%, transparent);
+}
+.lesson-next:hover {
+  background: color-mix(in srgb, var(--subject, var(--accent)) 20%, transparent);
+}
+.lesson-next > span:first-child {
+  font-weight: 650;
+}
+.lesson-next .md {
+  flex: 1;
+  color: var(--text-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lesson-part:last-of-type {
+    animation: part-in 0.35s var(--ease);
+  }
+}
+@keyframes part-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }

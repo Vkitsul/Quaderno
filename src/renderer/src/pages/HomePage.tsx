@@ -17,11 +17,19 @@ import {
   subjectOf
 } from '@/lib/study'
 import { newChildItems } from '@/lib/pageMenu'
+import { examsDone, readiness, unitState } from '@/lib/course/planner'
+import { SessionTime } from '@/course/SessionTime'
+import { StudyCalendar } from '@/course/StudyCalendar'
+import { useSession, useToday, type SubjectCourse } from '@/course/useSession'
 import { PageIcon } from '@/components/PageIcon'
 import { ProgressBar } from '@/components/Progress'
 import { TrackedRow } from './SubjectPage'
 
-/** Start page: the subjects, what to pick up again and how much was studied. */
+/**
+ * Start page. With guided courses it is the study space of the whole session:
+ * the courses, one calendar for all of them and today's activities. Below,
+ * the other subjects, what to pick up again and how much was studied.
+ */
 export function HomePage() {
   const pages = useWorkspace((s) => s.pages)
   const sessions = useStats((s) => s.sessions)
@@ -34,6 +42,10 @@ export function HomePage() {
         .slice(0, 8),
     [pages]
   )
+  const { ready, courses, session } = useSession()
+  const todayStart = useToday()
+  const inCourse = new Set(courses.map((c) => c.subject.id))
+  const others = subjects.filter((s) => !inCourse.has(s.id))
   const week = minutesSince(sessions, weekStart())
   const days = lastSevenDays(sessions)
   const maxDay = Math.max(60, ...days.map((d) => d.minutes))
@@ -43,18 +55,34 @@ export function HomePage() {
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 
+  if (!ready) return <div className="page-loading" />
   return (
     <div className="page-scroll">
-      <div className="home-page">
-        <p className="home-date">{today}</p>
-        <h1 className="home-title">{greeting}! Ready to study?</h1>
+      <div className={`home-page ${session ? 'has-session' : ''}`}>
+        <div className="home-top">
+          <div>
+            <p className="home-date">{today}</p>
+            <h1 className="home-title">{greeting}! Ready to study?</h1>
+          </div>
+          {session?.shared && <SessionTime session={session} />}
+        </div>
+
+        {courses.length > 0 && (
+          <div className="course-strip">
+            {courses.map((c) => (
+              <CourseTile key={c.page.id} course={c} />
+            ))}
+          </div>
+        )}
+
+        {session && <StudyCalendar courses={courses} session={session} today={todayStart} />}
 
         <section>
           <div className="home-section-head">
-            <h3>Your subjects</h3>
+            <h3>{courses.length ? 'Other subjects' : 'Your subjects'}</h3>
           </div>
           <div className="subject-grid">
-            {subjects.map((s) => (
+            {others.map((s) => (
               <SubjectCard key={s.id} subject={s} />
             ))}
             <button className="subject-card is-new" onClick={() => useUi.getState().set({ newSubjectOpen: true })}>
@@ -114,6 +142,41 @@ export function HomePage() {
         )}
       </div>
     </div>
+  )
+}
+
+/** A guided course of the session: countdown, readiness and the way in. */
+function CourseTile({ course }: { course: SubjectCourse }) {
+  const { subject, page, data } = course
+  const ready = Math.round(readiness(data.pack, data.state) * 100)
+  const learned = data.pack.units.filter((u) => unitState(data.state, u.id).learned).length
+  return (
+    <button
+      className="course-tile"
+      style={{ ['--subject' as string]: subject.color ?? SUBJECT_COLORS[0] }}
+      title="Open the guided course"
+      {...pageLinkProps(page.id)}
+    >
+      <span className="course-tile-title">
+        <PageIcon page={subject} size={18} />
+        {pageTitle(subject)}
+      </span>
+      <span className={`subject-countdown is-${countdownLevel(subject.examDate) ?? 'none'}`}>
+        {countdownText(subject.examDate) ?? 'Exam date to be set'}
+      </span>
+      <span className="mastery-bar">
+        <span style={{ width: `${ready}%` }} />
+      </span>
+      <span className="course-tile-foot">
+        <span>{ready}% ready</span>
+        <span>
+          {learned}/{data.pack.units.length} units
+        </span>
+        <span>
+          {examsDone(data.state).size}/{data.pack.exams.length} mock exams
+        </span>
+      </span>
+    </button>
   )
 }
 

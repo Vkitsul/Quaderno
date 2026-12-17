@@ -98,7 +98,7 @@ export function termIndex(pack: CoursePack): TermIndex | null {
   return { regex: new RegExp(`(?<![\\p{L}\\p{N}])(?:${escaped.join('|')})(?![\\p{L}\\p{N}])`, 'giu'), byName }
 }
 
-const SKIP = 'code, pre, a, h1, h2, h3, h4, h5, h6, .md-math, .md-math-block, .gloss, .katex'
+const SKIP = 'code, pre, a, svg, h1, h2, h3, h4, h5, h6, .md-math, .md-math-block, .gloss, .katex'
 
 /**
  * Wraps the first mention of each glossary term in the HTML of a lesson with

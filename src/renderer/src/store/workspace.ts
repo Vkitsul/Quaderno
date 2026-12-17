@@ -36,7 +36,8 @@ export interface PdfJump {
 /** Unit to open in a guided course page (from a glossary card, a book or an exam PDF). */
 export interface CourseJump {
   pageId: string
-  unitId: string
+  unitId?: string
+  task?: OpenOptions['courseTask']
   nonce: number
 }
 
@@ -341,7 +342,9 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
 
   function jump(id: string | null, opts?: OpenOptions): void {
     if (id && opts?.pdfPage) set({ pdfJump: { pageId: id, page: opts.pdfPage, query: opts.query, nonce: Date.now() } })
-    if (id && opts?.courseUnit) set({ courseJump: { pageId: id, unitId: opts.courseUnit, nonce: Date.now() } })
+    if (id && (opts?.courseUnit || opts?.courseTask)) {
+      set({ courseJump: { pageId: id, unitId: opts.courseUnit, task: opts.courseTask, nonce: Date.now() } })
+    }
   }
 
   /** Tabs on deleted or trashed pages: climb up to the first valid folder, or Home. */
@@ -533,8 +536,8 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       touchSearch(...ids)
       sanitizeTabs()
       await Promise.all(ids.map((pid) => storage.deleteContent(pid)))
-      // The PDF file is deleted only if no other page uses it.
-      const stillUsed = new Set(Object.values(nextPages).map((p) => p.assetId))
+      // The PDF file is deleted only if no other page uses it, as its own file or as its solution.
+      const stillUsed = new Set(Object.values(nextPages).flatMap((p) => [p.assetId, p.solutionAssetId]))
       await Promise.all(assets.filter((a) => !stillUsed.has(a)).map((a) => storage.deleteAsset(a)))
     },
 

@@ -5,3 +5,6 @@ dist/
 *.tsbuildinfo
 src/renderer/public/pdfjs/
 .claude/
+
+# Course packs: study material, not part of the app
+courses/

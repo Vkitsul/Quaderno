@@ -162,6 +162,23 @@ export function resolveMaterials(
   return out
 }
 
+/**
+ * Links each exam to the solution named by the pack, when that PDF is already
+ * in the subject. A solution removed by hand (null) is left alone.
+ */
+export function linkSolutions(subjectId: string, materials: CourseMaterial[]): void {
+  const ws = useWorkspace.getState()
+  const withSolution = materials.filter((m) => m.solution)
+  const exams = resolveMaterials(ws.pages, subjectId, withSolution)
+  const solutions = resolveMaterials(ws.pages, subjectId, withSolution.map((m) => ({ ...m, file: m.solution! })))
+  for (const m of withSolution) {
+    const exam = exams[m.key]
+    const sol = solutions[m.key]
+    if (!exam || !sol?.assetId || exam.solutionAssetId !== undefined) continue
+    ws.updatePage(exam.id, { solutionAssetId: sol.assetId, solutionName: `${sol.title}.pdf` })
+  }
+}
+
 /** Path of a picked file inside the chosen folder, without the folder's own name. */
 function relativePath(f: File): string {
   const rel = (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name

@@ -94,13 +94,12 @@ export function parseDay(date: string | null | undefined): number | null {
 }
 
 /** Adds whole days keeping local midnight (daylight saving changes included). */
-function addDays(t: number, days: number): number {
+export function addDays(t: number, days: number): number {
   const d = new Date(t)
   d.setDate(d.getDate() + days)
   return startOfDay(d)
 }
 
-/** Day (midnight) when the unit is due for review, or null if never studied. */
 /** Minutes an exercise deserves in the real exam: the exam time shared by points. */
 export function exerciseBudget(pack: CoursePack, exam: PastExam, n: string): number {
   const total = exam.exercises.reduce((s, ex) => s + ex.points, 0)
@@ -182,6 +181,7 @@ export function cardsKnown(pack: CoursePack, state: CourseState): number {
   return g.filter((x) => (state.cards?.[x.term]?.box ?? 0) >= 3).length / g.length
 }
 
+/** Day (midnight) when the unit is due for review, or null if never studied. */
 export function dueDay(u: UnitState): number | null {
   if (!u.learned || u.lastAt === null) return null
   return addDays(startOfDay(u.lastAt), Math.max(1, Math.round(u.interval)))
@@ -369,6 +369,8 @@ export interface PlanDay {
   tasks: PlanTask[]
   minutes: number
   rest?: boolean
+  /** Left to the other exams of the session. */
+  elsewhere?: boolean
   final?: boolean
   /** In the last week before the exam. */
   examWeek?: boolean
@@ -396,7 +398,18 @@ export function examMinutes(pack: CoursePack, exam: PastExam): number {
 /** Days planned when no exam date is set. */
 const DEFAULT_HORIZON = 21
 
-export function buildPlan(course: CourseData, examDate: string | null | undefined, now = Date.now()): Plan {
+/**
+ * `budgetOf`: minutes this course gets on each day when several exams share
+ * the study time (see session.ts). Without it the course uses its own settings.
+ * `busy`: days of another exam, when no mock exam is proposed.
+ */
+export function buildPlan(
+  course: CourseData,
+  examDate: string | null | undefined,
+  now = Date.now(),
+  budgetOf?: (day: number) => number,
+  busy?: (day: number) => boolean
+): Plan {
   const { pack, state } = course
   const today = startOfDay(now)
   const warnings: string[] = []
@@ -417,8 +430,8 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
   // Study days (rest days skipped, unless no day would be left).
   const allDays: number[] = []
   for (let d = today; d <= lastDay; d = addDays(d, 1)) allDays.push(d)
-  let studyDays = allDays.filter((d) => !settings.restDays.includes(new Date(d).getDay()))
-  if (!studyDays.length) studyDays = allDays
+  let studyDays = allDays.filter((d) => (budgetOf ? budgetOf(d) > 0 : !settings.restDays.includes(new Date(d).getDay())))
+  if (!studyDays.length && !budgetOf) studyDays = allDays
 
   // Simulated copy of the units.
   const sim = new Map<string, UnitState>()
@@ -443,7 +456,8 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
   studyDays.forEach((day, idx) => {
     const isToday = day === today
     const isFinal = examDay !== null && idx === total - 1 && total > 2
-    let budget = settings.dailyMinutes - (isToday ? doneToday : 0)
+    const dayMinutes = budgetOf ? budgetOf(day) : settings.dailyMinutes
+    let budget = dayMinutes - (isToday ? doneToday : 0)
     const tasks: PlanTask[] = []
     const used = new Set<string>()
     const remainingDays = total - idx
@@ -474,7 +488,7 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
         if (budget < 15) break
         doReview(u, 'Last day: go over the weakest topics, the formulas and the traps.')
       }
-      days.push({ day, tasks, minutes: settings.dailyMinutes - budget, final: true, examWeek })
+      days.push({ day, tasks, minutes: dayMinutes - budget - (isToday ? doneToday : 0), final: true, examWeek })
       return
     }
 
@@ -516,7 +530,15 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
     const lateEnough = learnedShare >= 0.7 || (examDay !== null && remainingDays <= Math.max(3, Math.round(total * 0.4)))
     // Spread over the days left, never two days in a row.
     const examGap = examWeek ? 2 : Math.max(2, Math.floor(remainingDays / (examPool.length + 1)))
-    const examToday = examPool.length > 0 && lateEnough && !(isToday && pending) && idx - lastExamIdx >= examGap
+    // With shared time the exam and its correction must fit in the day.
+    const examCost = examPool.length ? examMinutes(pack, examPool[0]) + 30 : 0
+    const examToday =
+      examPool.length > 0 &&
+      lateEnough &&
+      !(isToday && pending) &&
+      idx - lastExamIdx >= examGap &&
+      (!budgetOf || budget + 10 >= examCost) &&
+      !busy?.(day)
 
     // 2. Reviews that are due, weakest first.
     const due = pack.units
@@ -528,6 +550,7 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
       .sort((a, b) => sim.get(a.id)!.mastery - sim.get(b.id)!.mastery)
     for (const u of due.slice(0, examToday ? 1 : 3)) {
       if (budget < 10 && tasks.length) break
+      if (budgetOf && examToday && budget - reviewMinutes(u) < examCost) break
       const s = sim.get(u.id)!
       doReview(
         u,
@@ -562,7 +585,7 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
     for (const u of toLearn) {
       if (used.has(u.id)) continue
       if (examWeek && (u.weight < 2 || (onTrack && added >= 1))) continue
-      const fits = budget >= u.minutes * 0.6 || (added < pace && budget > 15 && tasks.every((t) => t.kind !== 'exam'))
+      const fits = budget >= u.minutes * (budgetOf ? 0.85 : 0.6) || (added < pace && budget > 15 && tasks.every((t) => t.kind !== 'exam'))
       if (!fits || added >= pace + 1) break
       push({
         key: `lesson:${u.id}`,
@@ -594,11 +617,13 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
       }
     }
 
-    days.push({ day, tasks, minutes: settings.dailyMinutes - budget - (isToday ? doneToday : 0), examWeek })
+    days.push({ day, tasks, minutes: dayMinutes - budget - (isToday ? doneToday : 0), examWeek })
   })
 
   // Rest days appear in the calendar as such.
-  const restDays = allDays.filter((d) => !studyDays.includes(d)).map((day) => ({ day, tasks: [], minutes: 0, rest: true }))
+  const restDays = allDays
+    .filter((d) => !studyDays.includes(d))
+    .map((day) => ({ day, tasks: [], minutes: 0, ...(budgetOf ? { elsewhere: true } : { rest: true }) }))
   const ordered = [...days, ...restDays].sort((a, b) => a.day - b.day)
 
   const unscheduled = pack.units.filter((u) => !sim.get(u.id)!.learned).map((u) => u.id)
@@ -612,6 +637,17 @@ export function buildPlan(course: CourseData, examDate: string | null | undefine
 
 export function unitTitle(pack: CoursePack, id: string): string {
   return pack.units.find((u) => u.id === id)?.title ?? id
+}
+
+/** What an entry of the history was: "Review Bode diagrams", "Mock exam …", "Flashcards". */
+export function logTitle(pack: CoursePack, l: ActivityLog): string {
+  if (l.kind === 'practice') return l.target === 'cards' ? 'Flashcards' : 'Fixed mistakes'
+  if (l.exercise) {
+    const exam = pack.exams.find((e) => e.id === l.exercise!.exam)
+    return `Exercise ${l.exercise.n} of ${exam?.title ?? l.exercise.exam} · ${unitTitle(pack, l.target)}`
+  }
+  if (l.kind === 'exam') return `Mock exam ${pack.exams.find((e) => e.id === l.target)?.title ?? l.target}`
+  return `${l.kind === 'lesson' ? 'Study' : 'Review'} ${unitTitle(pack, l.target)}`
 }
 
 /** Last result of an exercise of a past exam: done in a mock exam or on its own. */

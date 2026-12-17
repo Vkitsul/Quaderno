@@ -19,18 +19,21 @@ From the [Releases](https://github.com/Vkitsul/quaderno/releases/latest) page:
 - List view with a progress bar, **status filters**, search by name, natural sorting ("Exam 2" before "Exam 10"), the score of each mock exam and the study time.
 - **Solutions**: link each exam to the PDF of its solution, which opens next to the text. *Add → Match solutions…* picks all the solutions at once and matches them to the exams by the digits in their names (`Solution 15-01-2019.pdf` ↔ `Exam 2019-01-15.pdf`).
 - **Subject page**: days left until the exam, exams done and theory completed, study hours this week, what to pick up again, next exams to do (with a *Simulate* button), plus free notes about the subject.
-- **Home**: every subject at a glance, what to pick up again and the study hours of the last seven days.
+- **Home**: the guided courses together, with a calendar of the whole exam session; then the other subjects, what to pick up again and the study hours of the last seven days.
 - **Study timer** in the top bar: *Pomodoro* (25 + 5 minutes), *Mock exam* (a countdown with the real length of the exam; when you hand in, it asks for the score and the status) and *Stopwatch*. The time is recorded on the page and on the subject.
 
 ### Guided course
 - A **study plan** for a subject, built from a **course pack** (a `.course.json` file): units with a lesson, key points, common traps, a quiz and links to the right pages of your PDFs, plus the course's past exams mapped to the units they test.
 - Import it from the subject menu (**⋯ → Import guided course…**) or from the subject page. Then, in the course's **Settings** tab, **Import … missing files from the course folder…** brings the textbook, slides and past exams into the subject; they are matched to the pack by file name.
-- Set the **exam date** and the **daily study time** (and rest days): the plan spreads new units, spaced reviews and timed **mock exams** (real past exams, newest first) up to the day before the exam.
+- **One plan for every course**: the daily study time and the rest days are shared by all the exams ahead, so the courses never ask for more hours than you have. The calendar in the Home shows what each day holds, the exams and what you have done; today's activities start from there.
+- The **official solutions** named by a course pack are linked to their past exams by themselves, as soon as both PDFs are in the subject.
+- Set the **exam date** and the daily study time: the plan spreads new units, spaced reviews and timed **mock exams** (real past exams, newest first) up to the day before the exam.
 - After every lesson, review or mock exam you say **how it went** (Easy / Fine / Hard / Very hard, and for exams which exercises you solved): the plan is recomputed, so what went badly comes back sooner and the weakest units get extra reviews.
 - **Today**, **Plan**, **Units** (status and mastery of each one), **Mock exams** and **Settings** (with the history) in one page; the readiness score weighs each unit by how often it comes up in the exams.
 - **Everything is linked**: the concepts of the pack's glossary are underlined in lessons, key points and solutions; hover one for its definition, the unit that teaches it and the book pages. A wrong quiz answer suggests the pages to go over again. In the textbook and in past exam PDFs the **Course** panel shows which units cover the page you are reading, or which units each exercise needs.
 - `Ctrl+K` also finds glossary terms and units of your courses, and opens the lesson.
 - **Practice** tab: **My mistakes** collects every question you got wrong, until you answer it right twice in a row on different days; **Flashcards** of the glossary come back after 1, 3, 7 and 16 days (new terms arrive once their unit is studied).
+- A lesson is read **a section at a time**, with an outline and a question now and then to check you are following; then come the compact **exam sheet**, the past exam exercises and the quiz.
 - In a lesson, select a sentence and **Highlight** it, and write **your notes** on the unit: both come back at every review.
 - During a mock exam each exercise shows its share of the time (by points): start the clock of the exercise you are working on, in the course or in the Course panel of the exam PDF. An exercise solved far beyond its time counts as a topic to speed up in the plan.
 - **Exam week**: in the last seven days the plan opens every day with your mistakes and the flashcards, puts a mock exam every other day and starts only the topics that come up often.
@@ -190,6 +193,16 @@ npm run typecheck
 ```
 
 checks the TypeScript types of the whole project.
+
+```bash
+npm test
+```
+
+checks the shared study plan and how lessons are split into sections.
+
+### Course packs
+
+The format is described by the types in `src/shared/course.ts`. In a lesson every `### ` heading starts a section, a `<details class="exam-sheet">` becomes the exam sheet, and figures are inline `<figure><svg>…</svg></figure>` with no blank lines inside. A quiz question with `after`, set to the exact text of a heading, is asked right after that section. The `courses/` folder is ignored by git, for your own packs.
 
 ### Structure
 

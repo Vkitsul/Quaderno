@@ -17,12 +17,11 @@ import {
   Settings2,
   Target,
   TriangleAlert,
-  Upload,
-  XCircle
+  Upload
 } from 'lucide-react'
 import type { CourseData, CourseSettings, CourseUnit, PastExam } from '@shared/course'
 import type { PageMeta } from '@shared/types'
-import { useWorkspace } from '@/store/workspace'
+import { pageTitle, useWorkspace } from '@/store/workspace'
 import { peekContent, updateContent } from '@/store/content'
 import { useStats } from '@/store/stats'
 import { useTimer } from '@/store/timer'
@@ -30,7 +29,7 @@ import { toast } from '@/store/ui'
 import { newId } from '@/lib/ids'
 import { countdownLevel, countdownText, formatDate, formatMinutes, subjectOf } from '@/lib/study'
 import {
-  DIFFICULTY_LABEL,
+  addDays, DIFFICULTY_LABEL,
   RESULT_VALUE,
   UNIT_STATUS_LABEL,
   applyFeedback,
@@ -48,7 +47,7 @@ import {
   startOfDay,
   unitState,
   unitStatus,
-  unitTitle,
+  logTitle,
   type Feedback,
   type PlanTask
 } from '@/lib/course/planner'
@@ -59,6 +58,10 @@ import { Md } from '@/course/Md'
 import { CourseLinksProvider, type CourseLinks } from '@/course/links'
 import { FlashcardsSession, MistakesSession, PracticeCards } from '@/course/Practice'
 import { StatsView } from '@/course/StatsView'
+import { RestDays, SessionTime } from '@/course/SessionTime'
+import { TaskRow } from '@/course/TaskRow'
+import { useSession, useToday } from '@/course/useSession'
+import type { Session } from '@/lib/course/session'
 import { PageHeader } from './PageHeader'
 import { useContentChanges, usePageContent } from './usePageContent'
 
@@ -80,19 +83,6 @@ const VIEWS: { id: View; label: string; icon: typeof Target }[] = [
   { id: 'settings', label: 'Settings', icon: Settings2 }
 ]
 
-/** What an entry of the history was: "Review Bode diagrams", "Mock exam …", "Flashcards". */
-function logTitle(pack: CourseData['pack'], l: CourseData['state']['log'][number]): string {
-  if (l.kind === 'practice') return l.target === 'cards' ? 'Flashcards' : 'Fixed mistakes'
-  if (l.exercise) {
-    const exam = pack.exams.find((e) => e.id === l.exercise!.exam)
-    return `Exercise ${l.exercise.n} of ${exam?.title ?? l.exercise.exam} · ${unitTitle(pack, l.target)}`
-  }
-  if (l.kind === 'exam') return `Mock exam ${pack.exams.find((e) => e.id === l.target)?.title ?? l.target}`
-  return `${l.kind === 'lesson' ? 'Study' : 'Review'} ${unitTitle(pack, l.target)}`
-}
-
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
 function dayLabel(t: number, today: number): string {
   const diff = Math.round((t - today) / 86_400_000)
   const date = new Date(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -108,19 +98,6 @@ function relDays(t: number | null, today: number): string {
   if (diff === 0) return 'today'
   if (diff === 1) return 'tomorrow'
   return `in ${diff} days`
-}
-
-/** Today's date, refreshed when the day changes while the page stays open. */
-function useToday(): number {
-  const [today, setToday] = useState(() => startOfDay())
-  useEffect(() => {
-    const t = setInterval(() => {
-      const now = startOfDay()
-      setToday((prev) => (prev === now ? prev : now))
-    }, 60_000)
-    return () => clearInterval(t)
-  }, [])
-  return today
 }
 
 /**
@@ -140,7 +117,13 @@ export function CoursePage({ page }: { page: PageMeta }) {
   const [activity, setActivity] = useState<Activity | null>(null)
   const today = useToday()
 
-  const plan = useMemo(() => (data ? buildPlan(data, subject?.examDate) : null), [data, subject?.examDate, today])
+  // With other exams ahead the days are shared; otherwise the course plans on its own.
+  const { ready: sessionReady, courses, session } = useSession()
+  const shared = session?.shared ? session.plans.get(page.id) : undefined
+  const plan = useMemo(
+    () => shared ?? (data && sessionReady ? buildPlan(data, subject?.examDate) : null),
+    [shared, data, sessionReady, subject?.examDate, today]
+  )
   const materials = useMemo(
     () => (data && subject ? resolveMaterials(pages, subject.id, data.pack.materials) : {}),
     [pages, subject, data]
@@ -163,18 +146,25 @@ export function CoursePage({ page }: { page: PageMeta }) {
     [page.id, data, materials, materialLabels, activity]
   )
 
-  // A unit asked from elsewhere (glossary card, book, exam PDF): its lesson, or a review if already studied.
+  const startTask = (t: Pick<PlanTask, 'kind' | 'target'>): void => {
+    if (t.kind === 'exam') setActivity({ kind: 'exam', examId: t.target })
+    else if (t.kind === 'mistakes' || t.kind === 'cards') setActivity({ kind: t.kind })
+    else setActivity({ kind: 'study', unitId: t.target, mode: t.kind })
+  }
+
+  // A unit asked from elsewhere (glossary card, book, exam PDF): its lesson, or a review if already studied. Or a task of the Home calendar.
   const jump = useWorkspace((s) => (s.courseJump?.pageId === page.id ? s.courseJump : null))
   useEffect(() => {
     if (!jump || !data) return
-    if (data.pack.units.some((u) => u.id === jump.unitId)) {
-      const mode: SessionMode = unitState(data.state, jump.unitId).learned ? 'review' : 'lesson'
-      setActivity({ kind: 'study', unitId: jump.unitId, mode })
+    if (jump.task) startTask(jump.task)
+    else if (data.pack.units.some((u) => u.id === jump.unitId)) {
+      const mode: SessionMode = unitState(data.state, jump.unitId!).learned ? 'review' : 'lesson'
+      setActivity({ kind: 'study', unitId: jump.unitId!, mode })
     }
     useWorkspace.setState({ courseJump: null })
   }, [jump?.nonce, Boolean(data)])
 
-  if (!last.current) return <div className="page-loading" />
+  if (!last.current || (data && !plan)) return <div className="page-loading" />
   if (!data || !plan) {
     return (
       <div className="page-scroll">
@@ -253,18 +243,15 @@ export function CoursePage({ page }: { page: PageMeta }) {
     setActivity(null)
   }
 
-  const startTask = (t: PlanTask): void => {
-    if (t.kind === 'exam') setActivity({ kind: 'exam', examId: t.target })
-    else if (t.kind === 'mistakes' || t.kind === 'cards') setActivity({ kind: t.kind })
-    else setActivity({ kind: 'study', unitId: t.target, mode: t.kind })
-  }
+  const color = subject?.color ?? undefined
+  const style = color ? { ['--subject' as string]: color } : undefined
 
   if (activity?.kind === 'study') {
     const unit = pack.units.find((u) => u.id === activity.unitId)
     if (unit) {
       return (
         <div className="page-scroll">
-          <div className="course-page">
+          <div className="course-page" style={style}>
             <CourseLinksProvider value={links!}>
             <StudySession
               key={`${unit.id}:${activity.mode}`}
@@ -301,7 +288,7 @@ export function CoursePage({ page }: { page: PageMeta }) {
   if (activity?.kind === 'mistakes' || activity?.kind === 'cards') {
     return (
       <div className="page-scroll">
-        <div className="course-page">
+        <div className="course-page" style={style}>
           <CourseLinksProvider value={links!}>
             {activity.kind === 'mistakes' ? (
               <MistakesSession data={data} onAnswer={onAnswer} onClose={(r) => endPractice('mistakes', r)} />
@@ -322,7 +309,7 @@ export function CoursePage({ page }: { page: PageMeta }) {
     if (exam) {
       return (
         <div className="page-scroll">
-          <div className="course-page">
+          <div className="course-page" style={style}>
             <CourseLinksProvider value={links!}>
             <ExamSession
               key={exam.id}
@@ -345,11 +332,10 @@ export function CoursePage({ page }: { page: PageMeta }) {
   const done = examsDone(state)
   const ready = Math.round(readiness(pack, state) * 100)
   const level = countdownLevel(subject?.examDate)
-  const color = subject?.color ?? undefined
 
   return (
     <div className="page-scroll">
-      <div className="course-page" style={color ? { ['--subject' as string]: color } : undefined}>
+      <div className="course-page" style={style}>
         <div className="subject-band" />
         <PageHeader page={page} />
         <p className="course-sub muted">
@@ -428,7 +414,18 @@ export function CoursePage({ page }: { page: PageMeta }) {
           </div>
         ))}
 
-        {view === 'today' && <TodayView data={data} plan={plan} today={today} onStart={startTask} onUnit={setActivity} />}
+        {view === 'today' && (
+          <TodayView
+            data={data}
+            plan={plan}
+            today={today}
+            others={courses
+              .filter((c) => c.page.id !== page.id && session?.days[0]?.parts.some((p) => p.id === c.page.id))
+              .map((c) => pageTitle(c.subject))}
+            onStart={startTask}
+            onUnit={setActivity}
+          />
+        )}
         {view === 'stats' && (
           <StatsView
             data={data}
@@ -450,6 +447,7 @@ export function CoursePage({ page }: { page: PageMeta }) {
             data={data}
             subject={subject}
             materials={materials}
+            session={shared && session ? session : null}
             onSettings={(s) => save({ ...data, state: { ...state, settings: { ...state.settings, ...s } } })}
             onReset={() => save({ ...data, state: initialState(pack, { ...initialState(pack), settings: state.settings }) })}
           />
@@ -461,52 +459,19 @@ export function CoursePage({ page }: { page: PageMeta }) {
 
 // --- Today ----------------------------------------------------------------------------
 
-function TaskIcon({ kind }: { kind: PlanTask['kind'] }) {
-  if (kind === 'exam') return <ClipboardCheck size={17} className="task-icon is-exam" />
-  if (kind === 'mistakes') return <XCircle size={17} className="task-icon is-mistakes" />
-  if (kind === 'cards') return <Layers3 size={17} className="task-icon is-cards" />
-  if (kind === 'review') return <RefreshCw size={17} className="task-icon is-review" />
-  return <BookOpenText size={17} className="task-icon is-lesson" />
-}
-
-const TASK_LABEL: Record<PlanTask['kind'], string> = {
-  lesson: 'Study',
-  review: 'Review',
-  exam: 'Mock exam',
-  mistakes: 'Fix',
-  cards: 'Practice'
-}
-
-function TaskRow({ task, onStart, compact }: { task: PlanTask; onStart?(t: PlanTask): void; compact?: boolean }) {
-  return (
-    <div className={`task-row is-${task.kind} ${compact ? 'is-compact' : ''}`}>
-      <TaskIcon kind={task.kind} />
-      <div className="task-main">
-        <span className="task-title">
-          <span className="task-kind">{TASK_LABEL[task.kind]}</span> {task.title}
-        </span>
-        {!compact && <span className="task-reason">{task.reason}</span>}
-      </div>
-      {task.minutes > 0 && <span className="task-min">{formatMinutes(task.minutes)}</span>}
-      {onStart && (
-        <button className="btn small primary" onClick={() => onStart(task)}>
-          <Play size={13} /> {task.kind === 'exam' && task.minutes === 0 ? 'Record' : 'Start'}
-        </button>
-      )}
-    </div>
-  )
-}
-
 function TodayView({
   data,
   plan,
   today,
+  others,
   onStart,
   onUnit
 }: {
   data: CourseData
   plan: NonNullable<ReturnType<typeof buildPlan>>
   today: number
+  /** Subjects today belongs to, besides this one. */
+  others: string[]
   onStart(t: PlanTask): void
   onUnit(a: Activity): void
 }) {
@@ -544,6 +509,11 @@ function TodayView({
         {first?.rest ? (
           <p className="course-note">
             <Coffee size={15} /> Rest day. Enjoy it: the plan continues tomorrow.
+          </p>
+        ) : first?.elsewhere ? (
+          <p className="course-note">
+            <CalendarDays size={15} /> {others.length ? `Today is for ${others.join(' and ')}.` : 'Nothing planned here today.'}
+            {next ? ` This course comes back ${next.day === addDays(today, 1) ? 'tomorrow' : `on ${dayLabel(next.day, today)}`}.` : ''}
           </p>
         ) : first && first.tasks.length ? (
           <>
@@ -613,13 +583,15 @@ function PlanView({
       </p>
       <div className="plan-days">
         {plan.days.map((d) => (
-          <div key={d.day} className={`plan-day ${d.day === today ? 'is-today' : ''} ${d.rest ? 'is-rest' : ''}`}>
+          <div key={d.day} className={`plan-day ${d.day === today ? 'is-today' : ''} ${d.rest || d.elsewhere ? 'is-rest' : ''}`}>
             <div className="plan-date">
               <span>{dayLabel(d.day, today)}</span>
               {!d.rest && d.minutes > 0 && <span className="muted small">{formatMinutes(d.minutes)}</span>}
             </div>
             {d.rest ? (
               <span className="muted small">Rest</span>
+            ) : d.elsewhere ? (
+              <span className="muted small">Other subjects</span>
             ) : d.tasks.length ? (
               d.tasks.map((t) => <TaskRow key={t.key} task={t} compact onStart={d.day === today ? onStart : undefined} />)
             ) : (
@@ -820,12 +792,15 @@ function SettingsView({
   data,
   subject,
   materials,
+  session,
   onSettings,
   onReset
 }: {
   data: CourseData
   subject: PageMeta | null
   materials: Record<string, PageMeta>
+  /** Set when the study time is shared with other exams. */
+  session: Session | null
   onSettings(s: Partial<CourseSettings>): void
   onReset(): void
 }) {
@@ -838,34 +813,28 @@ function SettingsView({
     <div className="course-view">
       <section className="course-section">
         <h3>Study time</h3>
-        <SettingRow label="Each day" hint="minutes of study the plan can use">
-          <input
-            type="number"
-            min={15}
-            max={720}
-            step={15}
-            value={settings.dailyMinutes}
-            onChange={(e) => onSettings({ dailyMinutes: Math.min(720, Math.max(15, Number(e.target.value) || 120)) })}
-          />
-        </SettingRow>
-        <SettingRow label="Rest days">
-          <span className="weekday-picks">
-            {[1, 2, 3, 4, 5, 6, 0].map((d) => {
-              const on = settings.restDays.includes(d)
-              return (
-                <button
-                  key={d}
-                  className={`weekday ${on ? 'on' : ''}`}
-                  onClick={() =>
-                    onSettings({ restDays: on ? settings.restDays.filter((x) => x !== d) : [...settings.restDays, d] })
-                  }
-                >
-                  {WEEKDAYS[d]}
-                </button>
-              )
-            })}
-          </span>
-        </SettingRow>
+        {session ? (
+          <>
+            <p className="muted small">Shared by the {session.plans.size} exams ahead: the Home calendar divides it among them.</p>
+            <SessionTime session={session} />
+          </>
+        ) : (
+          <>
+            <SettingRow label="Each day" hint="minutes of study the plan can use">
+              <input
+                type="number"
+                min={15}
+                max={720}
+                step={15}
+                value={settings.dailyMinutes}
+                onChange={(e) => onSettings({ dailyMinutes: Math.min(720, Math.max(15, Number(e.target.value) || 120)) })}
+              />
+            </SettingRow>
+            <SettingRow label="Rest days">
+              <RestDays value={settings.restDays} onChange={(restDays) => onSettings({ restDays })} />
+            </SettingRow>
+          </>
+        )}
       </section>
 
       <section className="course-section">

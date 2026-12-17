@@ -47,6 +47,8 @@ export interface CourseQuestion {
   answer?: number | boolean
   /** Explanation or model answer (Markdown), shown after answering. */
   solution: string
+  /** Heading of the lesson after which it is asked, as a checkpoint. Without it, the question waits for the final quiz. */
+  after?: string
 }
 
 export interface CourseUnit {
@@ -177,6 +179,16 @@ export interface CourseSettings {
   dailyMinutes: number
   /** Days of the week without study (0 = Sunday). */
   restDays: number[]
+  /** Study time shared by all the exams of the session. Every course keeps a copy: the latest one counts. */
+  session?: SessionSettings
+}
+
+export interface SessionSettings {
+  /** Minutes of study per day, over all the exams. */
+  minutes: number
+  restDays: number[]
+  /** When it was last changed. */
+  at: number
 }
 
 export interface CourseState {
@@ -227,6 +239,8 @@ export interface UnitNotes {
   highlights?: string[]
   /** Free notes (Markdown). */
   text?: string
+  /** Sections of the lesson read so far, to pick it up again. */
+  read?: number
 }
 
 export interface CourseData {

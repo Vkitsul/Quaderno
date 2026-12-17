@@ -5,7 +5,7 @@
  * highlight may contain one, but only the words around it are marked.
  */
 
-const SKIP = '.katex, .md-math, .md-math-block'
+const SKIP = 'svg, .katex, .md-math, .md-math-block'
 
 function textNodes(root: HTMLElement): Text[] {
   const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT)

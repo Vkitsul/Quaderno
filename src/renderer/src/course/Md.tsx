@@ -29,6 +29,10 @@ function toHtml(md: string, terms: TermIndex | null, highlights: string[]): stri
     a.setAttribute('target', '_blank')
     a.setAttribute('rel', 'noopener noreferrer')
   }
+  // Worked examples stand out from the explanation.
+  for (const q of Array.from(doc.querySelectorAll('blockquote'))) {
+    if (/^\s*(Esempio|Example)\b/.test(q.textContent ?? '')) q.className = 'is-example'
+  }
   if (terms) linkTerms(doc.body, terms)
   if (highlights.length) applyHighlights(doc.body, highlights)
   return doc.body.innerHTML
