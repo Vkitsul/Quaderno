@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, Menu, net, protocol } from 'electron'
+import { app, BrowserWindow, dialog, Menu, net, protocol, shell } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -202,12 +202,65 @@ async function openVaultPath(): Promise<string | null> {
     })
     if (response === 2) return null
     if (response === 1) {
-      const res = await dialog.showOpenDialog({
-        title: 'Choose the notebook folder',
-        buttonLabel: 'Use This Folder',
-        properties: ['openDirectory', 'createDirectory']
+      await chooseVaultFolder()
+    }
+  }
+}
+
+/** Asks for another notebook folder and remembers it. null = cancelled. */
+async function chooseVaultFolder(): Promise<string | null> {
+  const res = await dialog.showOpenDialog({
+    title: 'Choose the notebook folder',
+    buttonLabel: 'Use This Folder',
+    properties: ['openDirectory', 'createDirectory']
+  })
+  const folder = res.canceled ? undefined : res.filePaths[0]
+  if (!folder) return null
+  writeConfig({ ...readConfig(), vaultPath: folder })
+  return folder
+}
+
+/**
+ * Opens the notebook. The folder can exist and still be unreadable (macOS asks
+ * for permission to use Documents or Google Drive): explain it instead of
+ * quitting with an error. null = quit.
+ */
+async function openVault(root: string): Promise<Vault | null> {
+  for (;;) {
+    const vault = new Vault(root, deviceId())
+    try {
+      await vault.init()
+      return vault
+    } catch (err) {
+      console.error('Notebook', err)
+      const { code, message } = err as NodeJS.ErrnoException
+      const denied = code === 'EPERM' || code === 'EACCES'
+      const reason = !denied
+        ? message
+        : IS_MAC
+          ? 'macOS is not letting Quaderno read this folder. Open System Settings › Privacy & Security › Files and Folders (and Full Disk Access) and allow Quaderno, or allow it when macOS asks about Google Drive. Then try again.'
+          : 'Windows is not letting Quaderno read this folder. Check its permissions, then try again.'
+      const buttons =
+        IS_MAC && denied
+          ? ['Try Again', 'Open Privacy Settings', 'Choose Another Folder…', 'Quit']
+          : ['Try Again', 'Choose Another Folder…', 'Quit']
+      const { response } = await dialog.showMessageBox({
+        type: 'error',
+        title: 'Quaderno',
+        message: "Can't open the notebook folder",
+        detail: `${root}\n\n${reason}`,
+        buttons,
+        defaultId: 0,
+        cancelId: buttons.length - 1,
+        noLink: true
       })
-      if (!res.canceled && res.filePaths[0]) writeConfig({ ...readConfig(), vaultPath: res.filePaths[0] })
+      const choice = buttons[response]
+      if (choice === 'Quit') return null
+      if (choice === 'Open Privacy Settings') {
+        await shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders')
+      } else if (choice === 'Choose Another Folder…') {
+        root = (await chooseVaultFolder()) ?? root
+      }
     }
   }
 }
@@ -252,8 +305,11 @@ if (!app.requestSingleInstanceLock()) {
       app.quit()
       return
     }
-    const vault = new Vault(root, deviceId())
-    await vault.init()
+    const vault = await openVault(root)
+    if (!vault) {
+      app.quit()
+      return
+    }
 
     const rendererDir = path.join(__dirname, '../renderer')
     protocol.handle(APP_SCHEME, (req) => {
