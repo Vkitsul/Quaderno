@@ -28,8 +28,10 @@ const marked = new Marked({
       name: 'blockMath',
       level: 'block',
       start(src) {
-        const i = src.search(/^ {0,3}(\$\$|\\\[|\\begin\{)/m)
-        return i < 0 ? undefined : i
+        // marked drops the first character of src, so only a new line may start
+        // a block: otherwise `$\begin{bmatrix}…$` is cut after the dollar.
+        const i = src.search(/\n {0,3}(\$\$|\\\[|\\begin\{)/)
+        return i < 0 ? undefined : i + 1
       },
       tokenizer(src) {
         let m = /^ {0,3}\$\$([\s\S]+?)\$\$[ \t]*(?:\n+|$)/.exec(src)
