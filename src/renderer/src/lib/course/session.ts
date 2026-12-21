@@ -1,5 +1,5 @@
 import type { CourseData, SessionSettings } from '@shared/course'
-import { addDays, buildPlan, examMinutes, examsDone, parseDay, reviewMinutes, startOfDay, unitState, type Plan, type PlanTask } from './planner'
+import { addDays, buildPlan, dayKey, drillMinutes, examMinutes, examsDone, exerciseTaskMinutes, openDrills, parseDay, singleExercises, reviewMinutes, startOfDay, unitState, type Plan, type PlanTask } from './planner'
 
 /**
  * One plan for all the exams of a session.
@@ -71,7 +71,12 @@ function workLeft({ pack, state }: CourseData, today: number): number {
   }
   const done = examsDone(state)
   const mocks = pack.exams.filter((e) => !done.has(e.id) || examsToday.has(e.id)).slice(0, 5)
-  return minutes + mocks.reduce((sum, e) => sum + examMinutes(pack, e) + 30, 0)
+  // Exercises done today still count, for the same reason.
+  const drillsToday = doneToday.filter((l) => l.drill).length * 25
+  const exercises =
+    openDrills(pack, state).reduce((sum, d) => sum + drillMinutes(d.drill), drillsToday) +
+    singleExercises(pack, state).slice(0, 10).reduce((sum, e) => sum + exerciseTaskMinutes(pack, e.exam, e.ex.n), 0)
+  return (minutes + exercises + mocks.reduce((sum, e) => sum + examMinutes(pack, e) + 30, 0)) * (state.settings.priority ?? 1)
 }
 
 const round5 = (n: number): number => Math.round(n / 5) * 5
@@ -105,8 +110,10 @@ export function shareDays(courses: SessionCourse[], settings: SessionSettings, n
     const open = active.filter((c) => c.exam > day)
     const tomorrow = addDays(day, 1)
     const eve = open.filter((c) => c.exam === tomorrow)
+    // Two exams on consecutive days: the second has only half a day for itself, so it gets the day before the eve of the first.
+    const early = eve.length ? [] : open.filter((c) => c.exam === addDays(day, 3) && active.some((o) => o.exam === addDays(day, 2)))
     const examToday = courses.some((c) => parseDay(c.examDate) === day)
-    const rest = settings.restDays.includes(new Date(day).getDay()) && !eve.length
+    const rest = (settings.restDays.includes(new Date(day).getDay()) || !!settings.daysOff?.includes(dayKey(day))) && !eve.length
     // After an exam only half a day is left.
     const minutes = rest ? 0 : examToday ? settings.minutes / 2 : settings.minutes
     const given = new Map<string, number>()
@@ -115,7 +122,7 @@ export function shareDays(courses: SessionCourse[], settings: SessionSettings, n
     shares(open, day).forEach((s, i) => (open[i].credit += s * minutes))
     // The day before an exam belongs to that exam.
     const blocks = Math.min(3, Math.max(1, Math.floor(minutes / BLOCK)))
-    const chosen = eve.length ? eve : [...open].sort((a, b) => b.credit - a.credit).slice(0, blocks)
+    const chosen = eve.length ? eve : early.length ? early : [...open].sort((a, b) => b.credit - a.credit).slice(0, blocks)
     for (const c of chosen) {
       const part = round5(minutes / chosen.length)
       given.set(c.id, part)

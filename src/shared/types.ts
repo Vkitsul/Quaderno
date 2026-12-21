@@ -79,7 +79,7 @@ export interface OpenOptions {
   /** Guided course pages: unit whose lesson opens. */
   courseUnit?: string
   /** Guided course pages: task of the plan to start. */
-  courseTask?: { kind: 'lesson' | 'review' | 'exam' | 'mistakes' | 'cards'; target: string }
+  courseTask?: { kind: 'lesson' | 'review' | 'exam' | 'mistakes' | 'cards' | 'drill' | 'exercise'; target: string }
 }
 
 export interface NewWindowOptions extends TabsState {

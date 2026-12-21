@@ -1,4 +1,4 @@
-import { BookOpenText, ClipboardCheck, Layers3, Play, RefreshCw, XCircle } from 'lucide-react'
+import { BookOpenText, ClipboardCheck, Layers3, PencilLine, Play, RefreshCw, XCircle } from 'lucide-react'
 import type { PlanTask } from '@/lib/course/planner'
 import { formatMinutes } from '@/lib/study'
 
@@ -8,6 +8,7 @@ export function TaskIcon({ kind }: { kind: PlanTask['kind'] }) {
   if (kind === 'exam') return <ClipboardCheck size={17} className="task-icon is-exam" />
   if (kind === 'mistakes') return <XCircle size={17} className="task-icon is-mistakes" />
   if (kind === 'cards') return <Layers3 size={17} className="task-icon is-cards" />
+  if (kind === 'drill' || kind === 'exercise') return <PencilLine size={17} className="task-icon is-drill" />
   if (kind === 'review') return <RefreshCw size={17} className="task-icon is-review" />
   return <BookOpenText size={17} className="task-icon is-lesson" />
 }
@@ -17,7 +18,9 @@ export const TASK_LABEL: Record<PlanTask['kind'], string> = {
   review: 'Review',
   exam: 'Mock exam',
   mistakes: 'Fix',
-  cards: 'Practice'
+  cards: 'Practice',
+  drill: 'Guided exercise',
+  exercise: 'Exam exercise'
 }
 
 export function TaskRow({

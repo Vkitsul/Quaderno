@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Eraser, Highlighter, Lightbulb, NotebookPen, TriangleAlert } from 'lucide-react'
-import type { CourseQuestion, CourseRef, CourseUnit, Difficulty, ExerciseResult, PastExam, UnitNotes } from '@shared/course'
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Eraser, HelpCircle, Highlighter, Lightbulb, NotebookPen, TriangleAlert } from 'lucide-react'
+import type { CourseQuestion, CourseRef, CourseUnit, Difficulty, Doubt, ExerciseResult, PastExam, UnitNotes } from '@shared/course'
+import { DoubtButton, DoubtList } from './Doubts'
 import { UnitExercises } from './UnitExercises'
 import { selectedText } from './highlights'
 import { Popover } from '@/components/Popover'
 import type { PageMeta } from '@shared/types'
 import { useWorkspace } from '@/store/workspace'
-import { DIFFICULTY_LABEL, exercisesOfUnit, type Feedback } from '@/lib/course/planner'
+import { DIFFICULTY_LABEL, REVIEW_PROOF, exercisesOfUnit, type Feedback } from '@/lib/course/planner'
 import { splitLesson, type LessonParts } from '@/lib/course/lesson'
 import { useCourseLinks } from './links'
 import { Md } from './Md'
@@ -44,6 +45,9 @@ export function StudySession({
   onNotes,
   onAnswer,
   onExercise,
+  doubts,
+  onDoubt,
+  onDoubtSolved,
   onFinish,
   onClose
 }: {
@@ -57,6 +61,10 @@ export function StudySession({
   onAnswer(question: string, value: number): void
   /** Result of an exercise of a past exam done on its own. */
   onExercise(exam: PastExam, n: string, result: ExerciseResult): void
+  /** Open doubts of the unit. */
+  doubts: Doubt[]
+  onDoubt(section: string, text: string): void
+  onDoubtSolved(id: string): void
   onFinish(fb: Feedback): void
   onClose(): void
 }) {
@@ -101,6 +109,9 @@ export function StudySession({
   }
   const answered = Object.keys(answers).length
   const score = quizScore(unit.quiz, answers)
+  /** Questions a review still needs: reading again is not remembering. */
+  const missing = mode === 'review' ? Math.max(0, Math.min(REVIEW_PROOF, unit.quiz.length) - answered) : 0
+  const contextOf = (d: Doubt): string => lesson.sections.find((s) => (s.title || 'Introduction') === d.section)?.text ?? ''
   const go = (s: Step): void => {
     setFinishing(false)
     setStep(s)
@@ -127,6 +138,14 @@ export function StudySession({
       {steps.includes('recap') && (
         <div className="session-step" hidden={step !== 'recap'}>
           <p className="session-lead">Before reading: try to explain each point out loud, then check.</p>
+          {doubts.length > 0 && links && (
+            <div className="kp-box is-doubt">
+              <h4>
+                <HelpCircle size={15} /> Your doubts: start from these
+              </h4>
+              <DoubtList data={links.data} doubts={doubts} onSolved={onDoubtSolved} contextOf={contextOf} />
+            </div>
+          )}
           <KeyPoints unit={unit} />
           {(notes?.highlights ?? []).length > 0 && (
             <div className="kp-box is-mine">
@@ -152,6 +171,7 @@ export function StudySession({
             onRead={(read) => onNotes({ read })}
             highlights={notes?.highlights ?? []}
             onHighlights={(highlights) => onNotes({ highlights })}
+            tools={(title) => <DoubtButton open={doubts.some((d) => d.section === (title || 'Introduction'))} onSave={(text) => onDoubt(title || 'Introduction', text)} />}
             checkpoint={(title) => {
               const qs = unit.quiz.filter((q) => isCheckpoint(q) && q.after === title)
               return qs.length ? <Quiz questions={qs} refs={unit.refs} answers={answers} onAnswer={answer} labelOf={() => 'Checkpoint'} /> : null
@@ -203,7 +223,11 @@ export function StudySession({
         ) : !finishing ? (
           <div className="session-end">
             <span className="muted small">
-              {unit.quiz.length ? `${answered} of ${unit.quiz.length} questions answered` : ''}
+              {missing
+                ? `Answer ${missing} more ${missing === 1 ? 'question' : 'questions'}: without them this counts as reading, not as a review`
+                : unit.quiz.length
+                  ? `${answered} of ${unit.quiz.length} questions answered`
+                  : ''}
             </span>
             <button className="btn primary" onClick={() => setFinishing(true)}>
               Finish {MODE_LABEL[mode].toLowerCase()}
@@ -218,6 +242,8 @@ export function StudySession({
                 target: unit.id,
                 difficulty,
                 score,
+                // A unit with few questions needs only those.
+                answered: missing ? answered : Math.max(answered, REVIEW_PROOF),
                 note,
                 minutes: Math.min(Math.round((Date.now() - started.current) / 60_000), unit.minutes * 3)
               })
@@ -241,6 +267,7 @@ function LessonReader({
   highlights,
   onHighlights,
   checkpoint,
+  tools,
   children
 }: {
   sections: LessonParts['sections']
@@ -251,6 +278,8 @@ function LessonReader({
   onHighlights(h: string[]): void
   /** Questions asked after a section. */
   checkpoint(title: string): ReactNode
+  /** Shown under a section. */
+  tools(title: string): ReactNode
   /** Shown at the end of the lesson. */
   children: ReactNode
 }) {
@@ -313,6 +342,7 @@ function LessonReader({
           {sections.slice(0, shown).map((s, i) => (
             <section key={i} data-part={i} className="lesson-part">
               <Md text={s.text} className="lesson-body" link highlights={highlights} />
+              <div className="lesson-tools">{tools(s.title)}</div>
               {checkpoint(s.title)}
             </section>
           ))}

@@ -170,7 +170,7 @@
 .cal-num {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   min-height: 22px;
   font-size: 12.5px;
   color: var(--text-2);
@@ -195,6 +195,9 @@
   margin-left: auto;
   font-size: 11.5px;
   color: var(--text-2);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .cal-part {
@@ -316,4 +319,207 @@
 }
 .cal-panel .task-row .btn {
   grid-area: 1 / 3;
+}
+
+/* Guided exercises -------------------------------------------------------------------- */
+.task-row.is-drill,
+.task-row.is-exercise {
+  border-left-color: var(--c-right);
+}
+.task-icon.is-drill {
+  color: var(--c-right);
+}
+.session-mode.is-drill {
+  background: var(--tint-green);
+  color: var(--tc-green);
+}
+.drill-prompt {
+  padding: 16px 20px;
+  border-radius: 8px;
+  background: var(--bg-sunken);
+}
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.link-btn:hover {
+  text-decoration: underline;
+}
+.drill-steps {
+  list-style: none;
+  margin: 22px 0;
+  padding: 0;
+}
+.drill-step {
+  display: flex;
+  gap: 14px;
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+}
+.drill-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.drill-body > p {
+  margin: 0;
+}
+.drill-ask {
+  font-weight: 600;
+}
+.drill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.drill-actions .res-btn {
+  padding: 5px 12px;
+  font-size: 13.5px;
+}
+.drill-hint {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--tint-yellow);
+}
+.drill-hint > svg {
+  flex: none;
+  margin-top: 5px;
+}
+.drill-hint .md,
+.drill-why .md {
+  flex: 1;
+  min-width: 0;
+}
+.drill-answer {
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--c-right) 35%, var(--border));
+  background: color-mix(in srgb, var(--c-right) 6%, var(--bg));
+  overflow-x: auto;
+}
+.drill-why {
+  color: var(--text-2);
+}
+.drill-why > strong {
+  color: var(--text);
+}
+
+/* Doubts */
+.lesson-tools {
+  margin: 4px 0 18px;
+}
+.doubt-btn,
+.doubt-marked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.doubt-btn {
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.doubt-btn:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+.doubt-marked {
+  color: var(--c-exam);
+  font-weight: 600;
+}
+.doubt-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.doubt-form input {
+  flex: 1;
+  min-width: 220px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+.drill-prompt + .exam-ex-units {
+  margin-top: 10px;
+}
+.kp-box.is-doubt h4 {
+  color: var(--c-exam);
+}
+.doubt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.doubt-row:last-child {
+  border-bottom: none;
+}
+.doubt-main {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.doubt-section {
+  font-weight: 600;
+}
+.doubt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Grade */
+.mastery-bar.is-grade {
+  position: relative;
+  overflow: visible;
+}
+.mastery-bar.is-grade > i {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--text);
+}
+.course-tile-foot .is-pass {
+  color: var(--c-right);
+}
+.course-tile-foot .is-fail {
+  color: var(--c-wrong);
+}
+.gain-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0 24px;
+}
+.gain-row {
+  display: flex;
+  gap: 12px;
+  padding: 9px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.gain-row:hover {
+  background: var(--bg-hover);
+}
+.gain-row strong {
+  color: var(--c-right);
+  font-variant-numeric: tabular-nums;
 }

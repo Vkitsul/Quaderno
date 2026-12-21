@@ -51,6 +51,28 @@ export interface CourseQuestion {
   after?: string
 }
 
+/** One move of a guided exercise. */
+export interface DrillStep {
+  /** What to do now, as a question to the student. */
+  ask: string
+  /** A nudge, before giving the answer away. */
+  hint?: string
+  answer: string
+  /** The reason behind it, in plain words. */
+  why?: string
+}
+
+/** An exercise solved together, one step at a time. */
+export interface Drill {
+  id: string
+  title: string
+  minutes?: number
+  prompt: string
+  steps: DrillStep[]
+  /** The method to reuse on similar exercises. */
+  recipe?: string
+}
+
 export interface CourseUnit {
   id: string
   title: string
@@ -69,6 +91,7 @@ export interface CourseUnit {
   traps?: string[]
   refs: CourseRef[]
   quiz: CourseQuestion[]
+  drills?: Drill[]
 }
 
 export interface PastExamExercise {
@@ -158,6 +181,8 @@ export interface ActivityLog {
   exerciseMinutes?: Record<string, number>
   /** A single exercise of a past exam done as practice on a unit (kind `quiz`). */
   exercise?: { exam: string; n: string; result: ExerciseResult }
+  /** A guided exercise of the unit (kind `quiz`): its id. */
+  drill?: string
   note?: string
 }
 
@@ -179,6 +204,8 @@ export interface CourseSettings {
   dailyMinutes: number
   /** Days of the week without study (0 = Sunday). */
   restDays: number[]
+  /** Share of the common study time compared with the other exams: 1 is normal. */
+  priority?: number
   /** Study time shared by all the exams of the session. Every course keeps a copy: the latest one counts. */
   session?: SessionSettings
 }
@@ -187,6 +214,8 @@ export interface SessionSettings {
   /** Minutes of study per day, over all the exams. */
   minutes: number
   restDays: number[]
+  /** Single days without study (YYYY-MM-DD). */
+  daysOff?: string[]
   /** When it was last changed. */
   at: number
 }
@@ -203,6 +232,22 @@ export interface CourseState {
   cards?: Record<string, CardState>
   /** The student's own highlights and notes, by unit. */
   notes?: Record<string, UnitNotes>
+  /** Guided exercises done, by `unit/drill`: the last result. */
+  drills?: Record<string, { result: ExerciseResult; at: number }>
+  /** What was not clear, until it is. */
+  doubts?: Doubt[]
+}
+
+/** Something not understood in a lesson. */
+export interface Doubt {
+  id: string
+  unit: string
+  /** Heading of the section, or title of the guided exercise. */
+  section: string
+  text?: string
+  at: number
+  /** When it became clear. */
+  solvedAt?: number
 }
 
 export interface PendingExam {

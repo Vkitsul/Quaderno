@@ -8,18 +8,21 @@ import {
   Coffee,
   FolderInput,
   Gauge,
+  HelpCircle,
   Layers,
   Layers3,
   ListChecks,
+  PencilLine,
   Play,
   RefreshCw,
   RotateCcw,
   Settings2,
   Target,
+  TrendingUp,
   TriangleAlert,
   Upload
 } from 'lucide-react'
-import type { CourseData, CourseSettings, CourseUnit, PastExam } from '@shared/course'
+import type { CourseData, CourseSettings, CourseUnit, Doubt, Drill, PastExam } from '@shared/course'
 import type { PageMeta } from '@shared/types'
 import { pageTitle, useWorkspace } from '@/store/workspace'
 import { peekContent, updateContent } from '@/store/content'
@@ -35,6 +38,8 @@ import {
   applyFeedback,
   buildPlan,
   dayKey,
+  drillKey,
+  drillMinutes,
   dueDay,
   examMinutes,
   examsDone,
@@ -51,8 +56,12 @@ import {
   type Feedback,
   type PlanTask
 } from '@/lib/course/planner'
+import { PASS, estimateGrade } from '@/lib/course/grade'
+import { splitLesson } from '@/lib/course/lesson'
 import { importMaterials, importPackInto, resolveMaterials } from '@/lib/course/pack'
 import { StudySession, type SessionMode } from '@/course/StudySession'
+import { DrillSession, ExerciseSession, type ExerciseOutcome } from '@/course/DrillSession'
+import { DoubtList, openDoubts } from '@/course/Doubts'
 import { ExamSession } from '@/course/ExamSession'
 import { Md } from '@/course/Md'
 import { CourseLinksProvider, type CourseLinks } from '@/course/links'
@@ -70,6 +79,10 @@ type View = 'today' | 'plan' | 'units' | 'practice' | 'stats' | 'exams' | 'setti
 type Activity =
   | { kind: 'study'; unitId: string; mode: SessionMode }
   | { kind: 'exam'; examId: string }
+  /** `unit/drill` */
+  | { kind: 'drill'; target: string }
+  /** `exam#n` */
+  | { kind: 'exercise'; target: string }
   | { kind: 'mistakes' }
   | { kind: 'cards' }
 
@@ -149,6 +162,7 @@ export function CoursePage({ page }: { page: PageMeta }) {
   const startTask = (t: Pick<PlanTask, 'kind' | 'target'>): void => {
     if (t.kind === 'exam') setActivity({ kind: 'exam', examId: t.target })
     else if (t.kind === 'mistakes' || t.kind === 'cards') setActivity({ kind: t.kind })
+    else if (t.kind === 'drill' || t.kind === 'exercise') setActivity({ kind: t.kind, target: t.target })
     else setActivity({ kind: 'study', unitId: t.target, mode: t.kind })
   }
 
@@ -243,6 +257,31 @@ export function CoursePage({ page }: { page: PageMeta }) {
     setActivity(null)
   }
 
+  const addDoubt = (unit: string, section: string, text: string): void => {
+    change((s) => ({ ...s, doubts: [...(s.doubts ?? []), { id: newId(), unit, section, ...(text ? { text } : {}), at: Date.now() }] }))
+    toast('Saved in your doubts: this unit comes back tomorrow', 'success')
+  }
+  const solveDoubt = (id: string): void =>
+    change((s) => ({ ...s, doubts: (s.doubts ?? []).map((d) => (d.id === id ? { ...d, solvedAt: Date.now() } : d)) }))
+
+  /** An exercise done on its own: it says how well its units are known, more than any quiz. */
+  const finishExercise = (target: string, o: ExerciseOutcome, what: Pick<Feedback, 'exercise' | 'drill'>): void => {
+    const cur = peekContent(page.id)?.course ?? data
+    save(applyFeedback(cur, { kind: 'quiz', target, difficulty: o.difficulty, score: o.score, minutes: o.minutes, ...what }))
+    if (!useTimer.getState().mode) {
+      useStats.getState().add({
+        id: newId(),
+        pageId: page.id,
+        subjectId: subject?.id ?? null,
+        mode: 'stopwatch',
+        start: Date.now() - o.minutes * 60_000,
+        minutes: o.minutes
+      })
+    }
+    toast(o.result === 'failed' ? 'Saved: it comes back soon in the plan' : 'Saved: plan updated', 'success')
+    setActivity(null)
+  }
+
   const color = subject?.color ?? undefined
   const style = color ? { ['--subject' as string]: color } : undefined
 
@@ -276,9 +315,48 @@ export function CoursePage({ page }: { page: PageMeta }) {
                   'success'
                 )
               }}
+              doubts={openDoubts(state.doubts, unit.id)}
+              onDoubt={(section, text) => addDoubt(unit.id, section, text)}
+              onDoubtSolved={solveDoubt}
               onFinish={finish}
               onClose={() => setActivity(null)}
             />
+            </CourseLinksProvider>
+          </div>
+        </div>
+      )
+    }
+  }
+  if (activity?.kind === 'drill' || activity?.kind === 'exercise') {
+    const [a, b] = activity.target.split(activity.kind === 'drill' ? '/' : '#')
+    const unit = activity.kind === 'drill' ? pack.units.find((u) => u.id === a) : undefined
+    const drill = unit?.drills?.find((d) => d.id === b)
+    const exam = activity.kind === 'exercise' ? pack.exams.find((e) => e.id === a) : undefined
+    const ex = exam?.exercises.find((e) => String(e.n) === b)
+    if ((unit && drill) || (exam && ex)) {
+      return (
+        <div className="page-scroll">
+          <div className="course-page" style={style}>
+            <CourseLinksProvider value={links!}>
+              {unit && drill ? (
+                <DrillSession
+                  key={activity.target}
+                  unit={unit}
+                  drill={drill}
+                  doubts={openDoubts(state.doubts, unit.id)}
+                  onDoubt={(section, text) => addDoubt(unit.id, section, text)}
+                  onFinish={(o) => finishExercise(unit.id, o, { drill: drill.id })}
+                  onClose={() => setActivity(null)}
+                />
+              ) : (
+                <ExerciseSession
+                  key={activity.target}
+                  exam={exam!}
+                  ex={ex!}
+                  onFinish={(o) => finishExercise(ex!.units[0], o, { exercise: { exam: exam!.id, n: ex!.n, result: o.result } })}
+                  onClose={() => setActivity(null)}
+                />
+              )}
             </CourseLinksProvider>
           </div>
         </div>
@@ -332,6 +410,8 @@ export function CoursePage({ page }: { page: PageMeta }) {
   const done = examsDone(state)
   const ready = Math.round(readiness(pack, state) * 100)
   const level = countdownLevel(subject?.examDate)
+  const estimate = estimateGrade(data)
+  const grade = Math.round(estimate.grade)
 
   return (
     <div className="page-scroll">
@@ -363,16 +443,19 @@ export function CoursePage({ page }: { page: PageMeta }) {
           </div>
           <div className="stat-card">
             <span className="stat-label">
-              <Gauge size={14} /> Readiness
+              <Gauge size={14} /> If the exam were today
             </span>
             <span className="stat-big">
-              {ready}
-              <span className="stat-of">%</span>
+              {grade}
+              <span className="stat-of">/30</span>
             </span>
-            <div className="mastery-bar">
-              <span style={{ width: `${ready}%` }} />
+            <div className="mastery-bar is-grade">
+              <span style={{ width: `${(grade / 30) * 100}%` }} />
+              <i style={{ left: `${(PASS / 30) * 100}%` }} title={`Pass: ${PASS}`} />
             </div>
-            <span className="stat-foot">Mastery of the units, weighted by how often they come up</span>
+            <span className="stat-foot">
+              {grade >= PASS ? 'Above the pass mark' : `${PASS - grade} more to pass`}, a guess from the recent exams · {ready}% ready
+            </span>
           </div>
           <div className="stat-card">
             <span className="stat-label">
@@ -418,6 +501,7 @@ export function CoursePage({ page }: { page: PageMeta }) {
           <TodayView
             data={data}
             plan={plan}
+            gains={estimate.gains}
             today={today}
             others={courses
               .filter((c) => c.page.id !== page.id && session?.days[0]?.parts.some((p) => p.id === c.page.id))
@@ -437,6 +521,9 @@ export function CoursePage({ page }: { page: PageMeta }) {
         {view === 'practice' && (
           <div className="course-view">
             <PracticeCards data={data} onMistakes={() => setActivity({ kind: 'mistakes' })} onCards={() => setActivity({ kind: 'cards' })} />
+            <CourseLinksProvider value={links!}>
+              <PracticeLists data={data} onDrill={(target) => setActivity({ kind: 'drill', target })} onSolved={solveDoubt} />
+            </CourseLinksProvider>
           </div>
         )}
         {view === 'plan' && <PlanView plan={plan} today={today} onStart={startTask} examDay={plan.examDay} />}
@@ -462,6 +549,7 @@ export function CoursePage({ page }: { page: PageMeta }) {
 function TodayView({
   data,
   plan,
+  gains,
   today,
   others,
   onStart,
@@ -469,6 +557,8 @@ function TodayView({
 }: {
   data: CourseData
   plan: NonNullable<ReturnType<typeof buildPlan>>
+  /** Units that would raise the grade the most. */
+  gains: { unit: CourseUnit; points: number }[]
   today: number
   /** Subjects today belongs to, besides this one. */
   others: string[]
@@ -550,6 +640,27 @@ function TodayView({
         </section>
       )}
 
+      {gains.length > 0 && (
+        <section className="course-section">
+          <h3>
+            <TrendingUp size={16} /> What raises your grade most
+          </h3>
+          <div className="gain-list">
+            {gains.slice(0, 4).sort((a, b) => b.points - a.points).map(({ unit, points }) => (
+              <button
+                key={unit.id}
+                className="gain-row"
+                onClick={() => onUnit({ kind: 'study', unitId: unit.id, mode: unitState(state, unit.id).learned ? 'review' : 'lesson' })}
+              >
+                <strong>+{points.toFixed(1)}</strong>
+                <span>{unit.title}</span>
+              </button>
+            ))}
+          </div>
+          <p className="muted small">Points out of 30 at stake in the recent exams, for the time each unit takes.</p>
+        </section>
+      )}
+
       {weak.length > 0 && (
         <section className="course-section">
           <h3>Weak topics</h3>
@@ -611,6 +722,70 @@ function PlanView({
         )}
       </div>
     </div>
+  )
+}
+
+// --- Practice ---------------------------------------------------------------------------
+
+function PracticeLists({ data, onDrill, onSolved }: { data: CourseData; onDrill(target: string): void; onSolved(id: string): void }) {
+  const { pack, state } = data
+  const doubts = openDoubts(state.doubts)
+  const drills = pack.units.flatMap((unit) => (unit.drills ?? []).map((drill) => ({ unit, drill })))
+  const contextOf = (d: Doubt): string => {
+    const unit = pack.units.find((u) => u.id === d.unit)
+    if (!unit) return ''
+    const drill: Drill | undefined = unit.drills?.find((x) => d.section.startsWith(`${x.title}, `))
+    if (drill) {
+      const step = drill.steps[Number(d.section.slice(drill.title.length + 2)) - 1]
+      return [drill.prompt, step?.ask, step?.answer, step?.why].filter(Boolean).join('\n\n')
+    }
+    return splitLesson(unit.lesson).sections.find((s) => (s.title || 'Introduction') === d.section)?.text ?? ''
+  }
+  return (
+    <>
+      <section className="course-section">
+        <h3>
+          <HelpCircle size={16} /> My doubts
+        </h3>
+        {doubts.length ? (
+          <DoubtList data={data} doubts={doubts} onSolved={onSolved} contextOf={contextOf} />
+        ) : (
+          <p className="muted small">
+            Nothing here. When a part of a lesson or a step of an exercise is not clear, press “I don't get this” under it.
+          </p>
+        )}
+      </section>
+      {drills.length > 0 && (
+        <section className="course-section">
+          <h3>
+            <PencilLine size={16} /> Guided exercises
+          </h3>
+          {drills.map(({ unit, drill }) => {
+            const last = state.drills?.[drillKey(unit.id, drill.id)]
+            return (
+              <div key={drillKey(unit.id, drill.id)} className="unit-row">
+                <div className="unit-main">
+                  <span className="unit-title">{drill.title}</span>
+                  <span className="unit-summary">{unit.title}</span>
+                </div>
+                <div className="unit-meta">
+                  {last ? (
+                    <span className={`ux-last is-${last.result}`}>{{ solved: 'Solved', partial: 'Partly', failed: 'To do again', skipped: '' }[last.result]}</span>
+                  ) : (
+                    <span className="muted small">{formatMinutes(drillMinutes(drill))}</span>
+                  )}
+                </div>
+                <div className="unit-actions">
+                  <button className="btn small" onClick={() => onDrill(drillKey(unit.id, drill.id))}>
+                    <Play size={13} /> {last ? 'Again' : 'Start'}
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </section>
+      )}
+    </>
   )
 }
 
@@ -817,6 +992,27 @@ function SettingsView({
           <>
             <p className="muted small">Shared by the {session.plans.size} exams ahead: the Home calendar divides it among them.</p>
             <SessionTime session={session} />
+            <SettingRow label="This course" hint="its share of the time, compared with the other exams">
+              <span className="weekday-picks">
+                {(
+                  [
+                    [0.7, 'Less'],
+                    [1, 'Normal'],
+                    [1.3, 'More'],
+                    [1.6, 'Much more']
+                  ] as const
+                ).map(([v, label]) => (
+                  <button
+                    key={v}
+                    className={`weekday ${(settings.priority ?? 1) === v ? 'on' : ''}`}
+                    aria-pressed={(settings.priority ?? 1) === v}
+                    onClick={() => onSettings({ priority: v })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </span>
+            </SettingRow>
           </>
         ) : (
           <>

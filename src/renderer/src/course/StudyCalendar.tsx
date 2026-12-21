@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { CheckCircle2, ChevronUp, Coffee, GraduationCap } from 'lucide-react'
 import { openFromClick } from '@/lib/pageLinks'
-import { DIFFICULTY_LABEL, addDays, logTitle, startOfDay, type PlanTask } from '@/lib/course/planner'
+import { DIFFICULTY_LABEL, addDays, dayKey, logTitle, startOfDay, type PlanTask } from '@/lib/course/planner'
 import type { Session, SessionDay } from '@/lib/course/session'
 import { SUBJECT_COLORS, formatMinutes } from '@/lib/study'
 import { useWorkspace, pageTitle } from '@/store/workspace'
 import { TaskRow } from './TaskRow'
 import { WEEK, WEEKDAYS } from './SessionTime'
+import { saveSessionSettings } from './useSession'
 import type { SubjectCourse } from './useSession'
 
 /**
@@ -18,9 +19,11 @@ import type { SubjectCourse } from './useSession'
 const mondayOf = (t: number): number => addDays(t, -((new Date(t).getDay() + 6) % 7))
 const colorOf = (c: SubjectCourse): React.CSSProperties => ({ ['--subject' as string]: c.subject.color ?? SUBJECT_COLORS[0] })
 
-const KIND_WORD: Record<PlanTask['kind'], [string, string]> = {
+/** Guided or from an exam, an exercise is an exercise: the day in detail says which. */
+const KIND_WORD: Record<Exclude<PlanTask['kind'], 'drill'>, [string, string]> = {
   exam: ['mock exam', 'mock exams'],
   lesson: ['lesson', 'lessons'],
+  exercise: ['exercise', 'exercises'],
   review: ['review', 'reviews'],
   mistakes: ['mistakes', 'mistakes'],
   cards: ['flashcards', 'flashcards']
@@ -28,9 +31,9 @@ const KIND_WORD: Record<PlanTask['kind'], [string, string]> = {
 
 /** "2 lessons, 1 review": each piece stays on one line. */
 function summary(tasks: PlanTask[]): string {
-  return (Object.keys(KIND_WORD) as PlanTask['kind'][])
+  return (Object.keys(KIND_WORD) as (keyof typeof KIND_WORD)[])
     .flatMap((kind) => {
-      const n = tasks.filter((t) => t.kind === kind).length
+      const n = tasks.filter((t) => t.kind === kind || (kind === 'exercise' && t.kind === 'drill')).length
       if (!n) return []
       return [kind === 'mistakes' || kind === 'cards' ? KIND_WORD[kind][0] : `${n} ${KIND_WORD[kind][n === 1 ? 0 : 1]}`]
     })
@@ -135,7 +138,7 @@ export function StudyCalendar({ courses, session, today }: { courses: SubjectCou
           })}
         </div>
       </div>
-      <DayPanel day={selected} today={today} plan={planned.get(selected)} courses={courses} byId={byId} onToday={() => setPicked(null)} />
+      <DayPanel day={selected} today={today} plan={planned.get(selected)} courses={courses} byId={byId} session={session} onToday={() => setPicked(null)} />
     </div>
   )
 }
@@ -146,6 +149,7 @@ function DayPanel({
   plan,
   courses,
   byId,
+  session,
   onToday
 }: {
   day: number
@@ -153,6 +157,7 @@ function DayPanel({
   plan: SessionDay | undefined
   courses: SubjectCourse[]
   byId: Map<string, SubjectCourse>
+  session: Session
   onToday(): void
 }) {
   const isToday = day === today
@@ -161,6 +166,11 @@ function DayPanel({
     c.data.state.log.filter((l) => l.at >= day && l.at < end).map((l) => ({ l, c }))
   )
   const exams = (plan?.exams ?? []).flatMap((id) => byId.get(id) ?? [])
+  const key = dayKey(day)
+  const off = session.settings.daysOff ?? []
+  const isOff = off.includes(key)
+  // The day before an exam is always a study day.
+  const eve = session.days.some((d) => d.day === end && d.exams.length > 0)
   return (
     <aside className="cal-panel">
       <header>
@@ -172,6 +182,15 @@ function DayPanel({
         {!isToday && (
           <button className="btn small" onClick={onToday}>
             Back to today
+          </button>
+        )}
+        {session.shared && plan && day >= today && !exams.length && !eve && (
+          <button
+            className="btn small"
+            title={isOff ? 'Plan this day again' : 'The work of this day moves to the others'}
+            onClick={() => saveSessionSettings(session, { daysOff: isOff ? off.filter((d) => d !== key) : [...off.filter((d) => d >= dayKey(today)), key].sort() })}
+          >
+            <Coffee size={13} /> {isOff ? 'Study on this day' : 'Take this day off'}
           </button>
         )}
       </header>

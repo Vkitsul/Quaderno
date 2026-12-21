@@ -18,6 +18,7 @@ import {
 } from '@/lib/study'
 import { newChildItems } from '@/lib/pageMenu'
 import { examsDone, readiness, unitState } from '@/lib/course/planner'
+import { PASS, estimateGrade } from '@/lib/course/grade'
 import { SessionTime } from '@/course/SessionTime'
 import { StudyCalendar } from '@/course/StudyCalendar'
 import { useSession, useToday, type SubjectCourse } from '@/course/useSession'
@@ -150,6 +151,7 @@ function CourseTile({ course }: { course: SubjectCourse }) {
   const { subject, page, data } = course
   const ready = Math.round(readiness(data.pack, data.state) * 100)
   const learned = data.pack.units.filter((u) => unitState(data.state, u.id).learned).length
+  const grade = useMemo(() => Math.round(estimateGrade(data).grade), [data])
   return (
     <button
       className="course-tile"
@@ -168,6 +170,9 @@ function CourseTile({ course }: { course: SubjectCourse }) {
         <span style={{ width: `${ready}%` }} />
       </span>
       <span className="course-tile-foot">
+        <span title={`A guess from the recent exams and what you know now. You need ${PASS}.`}>
+          About <strong className={grade >= PASS ? 'is-pass' : 'is-fail'}>{grade}/30</strong> today
+        </span>
         <span>{ready}% ready</span>
         <span>
           {learned}/{data.pack.units.length} units

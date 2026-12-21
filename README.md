@@ -36,6 +36,10 @@ From the [Releases](https://github.com/Vkitsul/quaderno/releases/latest) page:
 - A lesson is read **a section at a time**, with an outline and a question now and then to check you are following; then come the compact **exam sheet**, the past exam exercises and the quiz.
 - In a lesson, select a sentence and **Highlight** it, and write **your notes** on the unit: both come back at every review.
 - During a mock exam each exercise shows its share of the time (by points): start the clock of the exercise you are working on, in the course or in the Course panel of the exam PDF. An exercise solved far beyond its time counts as a topic to speed up in the plan.
+- **Guided exercises** follow every lesson: one step at a time, with a hint, the answer and the reason behind it; you say how each step went, and what you could not do comes back.
+- **I don't get this**, under each part of a lesson and each step of an exercise, saves a **doubt**: the unit comes back the next day starting from there, and *Copy the question* prepares the text to ask a teacher or an assistant.
+- **If the exam were today**: an estimate of your grade from the recent exams and what you know, with the units that would raise it most.
+- Single **exam exercises** fill the days between one mock exam and the next, and a review counts only if you answer at least three questions. Any day of the calendar can be **taken off**, and each course can get more or less of the shared time.
 - **Exam week**: in the last seven days the plan opens every day with your mistakes and the flashcards, puts a mock exam every other day and starts only the topics that come up often.
 - **Stats** tab: for each unit the estimated mastery, the quiz average, the results and the pace on exam exercises, the open mistakes and the time studied, sorted by the points at stake; the three units where you lose the most points come first.
 - Every lesson ends with the **past exam exercises** that need the unit: open the exam at the right page with *Try it*, check the worked solution, and record how it went (Solved / Partly / Not solved). The result feeds the plan and the stats.
@@ -202,7 +206,7 @@ checks the shared study plan and how lessons are split into sections.
 
 ### Course packs
 
-The format is described by the types in `src/shared/course.ts`. In a lesson every `### ` heading starts a section, a `<details class="exam-sheet">` becomes the exam sheet, and figures are inline `<figure><svg>…</svg></figure>` with no blank lines inside. A quiz question with `after`, set to the exact text of a heading, is asked right after that section. The `courses/` folder is ignored by git, for your own packs.
+The format is described by the types in `src/shared/course.ts`. In a lesson every `### ` heading starts a section, a `<details class="exam-sheet">` becomes the exam sheet, and figures are inline `<figure><svg>…</svg></figure>` with no blank lines inside. A quiz question with `after`, set to the exact text of a heading, is asked right after that section. A unit's `drills` are its guided exercises: a prompt, the steps (`ask`, `hint`, `answer`, `why`) and a `recipe` to remember. The `courses/` folder is ignored by git, for your own packs.
 
 ### Structure
 

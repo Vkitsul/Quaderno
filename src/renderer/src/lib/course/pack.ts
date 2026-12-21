@@ -40,12 +40,24 @@ export function validatePack(raw: unknown): CoursePack {
     u.refs ??= []
     u.quiz ??= []
     u.summary ??= ''
+    const drillIds = new Set<string>()
+    u.drills = (Array.isArray(u.drills) ? u.drills : []).filter((d) => {
+      const ok =
+        d && typeof d.id === 'string' && !drillIds.has(d.id) && typeof d.title === 'string' && typeof d.prompt === 'string' &&
+        Array.isArray(d.steps) && d.steps.length > 0 && d.steps.every((s) => typeof s?.ask === 'string' && typeof s.answer === 'string')
+      if (ok) drillIds.add(d.id)
+      return ok
+    })
   }
   p.materials ??= []
   p.exams ??= []
   for (const e of p.exams) {
     check(typeof e.id === 'string' && Array.isArray(e.exercises), `Exam ${String(e.id)} is incomplete.`)
-    for (const ex of e.exercises) ex.units = (ex.units ?? []).filter((id) => ids.has(id))
+    for (const ex of e.exercises) {
+      ex.units = (ex.units ?? []).filter((id) => ids.has(id))
+      // Packs often write the number as a number, but it is a name ("2", "2b") and is compared as one.
+      ex.n = String(ex.n)
+    }
   }
   p.glossary = (Array.isArray(p.glossary) ? p.glossary : []).filter(
     (g) => g && typeof g.term === 'string' && g.term.trim() && typeof g.definition === 'string'

@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import type { CourseData, CoursePack } from '@shared/course'
 import { splitLesson } from './lesson'
-import { applyFeedback, dayKey, initialState, parseDay } from './planner'
+import { estimateGrade } from './grade'
+import { applyFeedback, dayKey, initialState, openDrills, parseDay, singleExercises, unitState } from './planner'
 import { buildSession, type SessionCourse } from './session'
 
 const NOW = new Date(2026, 11, 17, 9).getTime()
@@ -64,6 +65,44 @@ assert.deepEqual(buildSession(after, NOW).days[0].parts.map((p) => p.id), s.days
 const solo = buildSession([course('a', '2027-01-11')], NOW)
 assert.equal(solo.shared, false)
 assert.ok(solo.days.find((d) => dayKey(d.day) === '2026-12-20')!.minutes > 0, 'the shared rest days do not apply')
+
+// A day off is free, and its work goes elsewhere.
+const free = courses.map((c) => ({ ...c, data: { ...c.data, state: { ...c.data.state, settings: { ...c.data.state.settings, session: { minutes: 360, restDays: [], daysOff: ['2026-12-25'], at: 2 } } } } }))
+const withFree = buildSession(free, NOW)
+assert.ok(withFree.days.find((d) => dayKey(d.day) === '2026-12-25')!.rest, 'a day off is a rest day')
+assert.ok(withFree.days.find((d) => dayKey(d.day) === '2026-12-27')!.parts.length, 'the other days are not')
+
+// Reading a unit again is not a review: only answers move its mastery.
+const read = applyFeedback(courses[0].data, { kind: 'lesson', target: 'u0', difficulty: 3, score: 0.5 }, NOW)
+const later = NOW + 86_400_000
+const before = unitState(read.state, 'u0').mastery
+assert.equal(unitState(applyFeedback(read, { kind: 'review', target: 'u0', difficulty: 1 }, later).state, 'u0').mastery, before)
+assert.ok(unitState(applyFeedback(read, { kind: 'review', target: 'u0', difficulty: 1, score: 1, answered: 5 }, later).state, 'u0').mastery > before)
+
+// A guided exercise follows its lesson; done well it leaves the plan, done badly it comes back.
+const drilled = course('e', '2027-01-20')
+drilled.data.pack.units.forEach((u) => (u.drills = [{ id: 'd1', title: 'x', prompt: '', steps: [{ ask: '', answer: '' }] }]))
+const firstDay = buildSession([drilled], NOW).days[0].parts[0].tasks.map((t) => `${t.kind}:${t.target}`)
+assert.deepEqual(firstDay.slice(0, 2), ['lesson:u0', 'drill:u0/d1'])
+const tried = (score: number) => applyFeedback(drilled.data, { kind: 'quiz', target: 'u0', difficulty: 2, score, drill: 'd1' }, NOW)
+assert.equal(openDrills(drilled.data.pack, tried(1).state).length, 11)
+assert.equal(openDrills(drilled.data.pack, tried(0).state).length, 12)
+
+// The estimated grade starts from zero and grows with what is known.
+const graded = course('g', '2027-01-20', 2)
+graded.data.pack.exams = [{ id: 'e', title: 'e', material: 'x', exercises: [{ n: '1', title: '', points: 10, units: ['u0'] }, { n: '2', title: '', points: 20, units: ['u1'] }] }]
+assert.equal(estimateGrade(graded.data).grade, 0)
+assert.equal(estimateGrade(graded.data).gains[0].unit.id, 'u1', 'the unit with more points comes first')
+const studied = applyFeedback(graded.data, { kind: 'lesson', target: 'u0', difficulty: 1, score: 1 }, NOW)
+assert.ok(estimateGrade(studied).grade > 0 && estimateGrade(studied).grade <= 10)
+
+// An exercise solved when its number was still a number stays solved.
+const numbered = course('n', '2027-01-20', 2)
+numbered.data.pack.exams = ['2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019'].map((y) => ({ id: `e${y}`, title: y, date: `${y}-01-01`, material: 'x', exercises: [{ n: '1', title: '', points: 10, units: ['u0'] }] }))
+const open = singleExercises(numbered.data.pack, numbered.data.state)
+assert.ok(open.length > 0)
+const solvedOne = applyFeedback(numbered.data, { kind: 'quiz', target: 'u0', difficulty: 2, score: 1, exercise: { exam: open[0].exam.id, n: 1 as unknown as string, result: 'solved' } }, NOW)
+assert.equal(singleExercises(numbered.data.pack, solvedOne.state).length, open.length - 1)
 
 const parts = splitLesson('### One\ntext\n\n```\n### not a heading\n```\n\n### Two\nmore\n\n<details class="exam-sheet">\n<summary>S</summary>\n\n### Sheet\n\n</details>')
 assert.deepEqual(parts.sections.map((x) => x.title), ['One', 'Two'])
