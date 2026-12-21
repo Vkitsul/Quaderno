@@ -56,7 +56,8 @@ import {
   type Feedback,
   type PlanTask
 } from '@/lib/course/planner'
-import { PASS, estimateGrade } from '@/lib/course/grade'
+import { PASS, estimateGrade, gradeBefore, recordGrade } from '@/lib/course/grade'
+import { GradeScale, PointsMap } from '@/course/Instruments'
 import { splitLesson } from '@/lib/course/lesson'
 import { importMaterials, importPackInto, resolveMaterials } from '@/lib/course/pack'
 import { StudySession, type SessionMode } from '@/course/StudySession'
@@ -199,7 +200,10 @@ export function CoursePage({ page }: { page: PageMeta }) {
 
   const { pack, state } = data
   const save = (next: CourseData): void => {
-    updateContent(page.id, { course: next })
+    const before = peekContent(page.id)?.course ?? data
+    // Something was studied: the estimated grade moves.
+    const studied = !!before && next.state.log.length > before.state.log.length
+    updateContent(page.id, { course: studied ? recordGrade(next, before) : next })
   }
   /** Changes the state starting from the latest saved copy (several quick changes in a row). */
   const change = (fn: (s: CourseData['state']) => CourseData['state']): void => {
@@ -423,7 +427,7 @@ export function CoursePage({ page }: { page: PageMeta }) {
           {pack.edition ? ` · ${pack.edition}` : ''}
         </p>
 
-        <div className="subject-cards course-cards">
+        <div className="subject-cards course-cards is-wide-grade">
           <div className={`stat-card exam-card is-${level ?? 'none'}`}>
             <span className="stat-label">
               <CalendarDays size={14} /> Exam
@@ -441,7 +445,7 @@ export function CoursePage({ page }: { page: PageMeta }) {
               <span className="muted small">Move this page inside a subject</span>
             )}
           </div>
-          <div className="stat-card">
+          <div className="stat-card is-grade-card">
             <span className="stat-label">
               <Gauge size={14} /> If the exam were today
             </span>
@@ -449,12 +453,9 @@ export function CoursePage({ page }: { page: PageMeta }) {
               {grade}
               <span className="stat-of">/30</span>
             </span>
-            <div className="mastery-bar is-grade">
-              <span style={{ width: `${(grade / 30) * 100}%` }} />
-              <i style={{ left: `${(PASS / 30) * 100}%` }} title={`Pass: ${PASS}`} />
-            </div>
+            <GradeScale grade={estimate.grade} since={gradeBefore(state, today)} />
             <span className="stat-foot">
-              {grade >= PASS ? 'Above the pass mark' : `${PASS - grade} more to pass`}, a guess from the recent exams · {ready}% ready
+              {grade >= PASS ? 'Above the pass mark' : `${PASS - grade} more to pass`}. A guess from the recent exams.
             </span>
           </div>
           <div className="stat-card">
@@ -469,6 +470,7 @@ export function CoursePage({ page }: { page: PageMeta }) {
             <div className="mastery-bar">
               <span style={{ width: `${(learned / pack.units.length) * 100}%` }} />
             </div>
+            <span className="stat-foot">{ready}% ready, weighed by the exams</span>
           </div>
           <div className="stat-card">
             <span className="stat-label">
@@ -643,8 +645,12 @@ function TodayView({
       {gains.length > 0 && (
         <section className="course-section">
           <h3>
-            <TrendingUp size={16} /> What raises your grade most
+            <TrendingUp size={16} /> Where the points are
           </h3>
+          <PointsMap
+            data={data}
+            onOpen={(unit) => onUnit({ kind: 'study', unitId: unit.id, mode: unitState(state, unit.id).learned ? 'review' : 'lesson' })}
+          />
           <div className="gain-list">
             {gains.slice(0, 4).sort((a, b) => b.points - a.points).map(({ unit, points }) => (
               <button
@@ -657,7 +663,7 @@ function TodayView({
               </button>
             ))}
           </div>
-          <p className="muted small">Points out of 30 at stake in the recent exams, for the time each unit takes.</p>
+          <p className="muted small">What each of these would add to your grade out of 30.</p>
         </section>
       )}
 

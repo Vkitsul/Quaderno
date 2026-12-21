@@ -18,7 +18,10 @@ import {
 } from '@/lib/study'
 import { newChildItems } from '@/lib/pageMenu'
 import { examsDone, readiness, unitState } from '@/lib/course/planner'
-import { PASS, estimateGrade } from '@/lib/course/grade'
+import { PASS, estimateGrade, gradeBefore } from '@/lib/course/grade'
+import { GradeScale, LoadAxis, LoadBars } from '@/course/Instruments'
+import { NowPanel } from '@/course/NowPanel'
+import type { Session } from '@/lib/course/session'
 import { SessionTime } from '@/course/SessionTime'
 import { StudyCalendar } from '@/course/StudyCalendar'
 import { useSession, useToday, type SubjectCourse } from '@/course/useSession'
@@ -62,16 +65,24 @@ export function HomePage() {
       <div className={`home-page ${session ? 'has-session' : ''}`}>
         <div className="home-top">
           <div>
-            <p className="home-date">{today}</p>
-            <h1 className="home-title">{greeting}! Ready to study?</h1>
+            {!session && <p className="home-date">{today}</p>}
+            <h1 className="home-title">{session ? today : `${greeting}! Ready to study?`}</h1>
           </div>
           {session?.shared && <SessionTime session={session} />}
         </div>
 
+        {session && <NowPanel courses={courses} session={session} today={todayStart} />}
+
         {courses.length > 0 && (
-          <div className="course-strip">
+          <div className={`course-table ${session ? '' : 'no-load'}`}>
+            <div className="course-table-head">
+              <span>Exam</span>
+              <span>Grade if it were today</span>
+              <span>Units</span>
+              {session && <LoadAxis session={session} />}
+            </div>
             {courses.map((c) => (
-              <CourseTile key={c.page.id} course={c} />
+              <CourseLine key={c.page.id} course={c} session={session} today={todayStart} />
             ))}
           </div>
         )}
@@ -146,41 +157,47 @@ export function HomePage() {
   )
 }
 
-/** A guided course of the session: countdown, readiness and the way in. */
-function CourseTile({ course }: { course: SubjectCourse }) {
+/** A guided course of the session: countdown, grade, units and the days it takes. */
+function CourseLine({ course, session, today }: { course: SubjectCourse; session: Session | null; today: number }) {
   const { subject, page, data } = course
-  const ready = Math.round(readiness(data.pack, data.state) * 100)
   const learned = data.pack.units.filter((u) => unitState(data.state, u.id).learned).length
-  const grade = useMemo(() => Math.round(estimateGrade(data).grade), [data])
+  const ready = Math.round(readiness(data.pack, data.state) * 100)
+  const grade = useMemo(() => estimateGrade(data).grade, [data])
+  const before = gradeBefore(data.state, today)
+  const gain = before === null ? 0 : Math.round((grade - before) * 10) / 10
   return (
     <button
-      className="course-tile"
+      className="course-line"
       style={{ ['--subject' as string]: subject.color ?? SUBJECT_COLORS[0] }}
       title="Open the guided course"
       {...pageLinkProps(page.id)}
     >
-      <span className="course-tile-title">
-        <PageIcon page={subject} size={18} />
-        {pageTitle(subject)}
-      </span>
-      <span className={`subject-countdown is-${countdownLevel(subject.examDate) ?? 'none'}`}>
-        {countdownText(subject.examDate) ?? 'Exam date to be set'}
-      </span>
-      <span className="mastery-bar">
-        <span style={{ width: `${ready}%` }} />
-      </span>
-      <span className="course-tile-foot">
-        <span title={`A guess from the recent exams and what you know now. You need ${PASS}.`}>
-          About <strong className={grade >= PASS ? 'is-pass' : 'is-fail'}>{grade}/30</strong> today
+      <span className="course-line-name">
+        <i />
+        <span>
+          <strong>{pageTitle(subject)}</strong>
+          <span className={`subject-countdown is-${countdownLevel(subject.examDate) ?? 'none'}`}>
+            {countdownText(subject.examDate) ?? 'Exam date to be set'}
+          </span>
         </span>
+      </span>
+      <span className="course-line-grade">
+        <span className={`course-line-num ${Math.round(grade) >= PASS ? 'is-pass' : ''}`}>
+          {Math.round(grade)}
+          {gain !== 0 && <em className={gain > 0 ? 'is-up' : 'is-down'}>{gain > 0 ? '+' : '−'}{Math.abs(gain).toFixed(1)}</em>}
+        </span>
+        <GradeScale grade={grade} since={before} />
+      </span>
+      <span className="course-line-units">
+        <strong>
+          {learned}/{data.pack.units.length}
+        </strong>
         <span>{ready}% ready</span>
         <span>
-          {learned}/{data.pack.units.length} units
-        </span>
-        <span>
-          {examsDone(data.state).size}/{data.pack.exams.length} mock exams
+          {examsDone(data.state).size} mock {examsDone(data.state).size === 1 ? 'exam' : 'exams'}
         </span>
       </span>
+      {session && <LoadBars session={session} id={page.id} />}
     </button>
   )
 }

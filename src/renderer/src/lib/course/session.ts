@@ -162,3 +162,18 @@ export function buildSession(courses: SessionCourse[], now = Date.now()): Sessio
   }
   return { shared, settings, days, plans }
 }
+
+export interface SessionTask {
+  id: string
+  task: PlanTask
+}
+
+/** Of the tasks of a day, in their order, those that fit in the given minutes. */
+export function fitTasks(tasks: SessionTask[], minutes: number): SessionTask[] {
+  let left = minutes
+  return tasks.filter(({ task }) => {
+    if (task.minutes <= 0 || task.minutes > left) return false
+    left -= task.minutes
+    return true
+  })
+}

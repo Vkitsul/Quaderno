@@ -66,7 +66,8 @@ export function initialState(pack: CoursePack, prev?: CourseState): CourseState 
     cards: prev?.cards ?? {},
     notes: prev?.notes ?? {},
     drills: prev?.drills ?? {},
-    doubts: prev?.doubts ?? []
+    doubts: prev?.doubts ?? [],
+    grades: prev?.grades ?? {}
   }
 }
 

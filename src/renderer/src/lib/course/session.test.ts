@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict'
 import type { CourseData, CoursePack } from '@shared/course'
 import { splitLesson } from './lesson'
-import { estimateGrade } from './grade'
-import { applyFeedback, dayKey, initialState, openDrills, parseDay, singleExercises, unitState } from './planner'
-import { buildSession, type SessionCourse } from './session'
+import { estimateGrade, gradeBefore, pointsMap, recordGrade } from './grade'
+import { applyFeedback, dayKey, initialState, openDrills, parseDay, singleExercises, startOfDay, unitState } from './planner'
+import { buildSession, type SessionCourse, fitTasks } from './session'
 
 const NOW = new Date(2026, 11, 17, 9).getTime()
 
@@ -103,6 +103,20 @@ const open = singleExercises(numbered.data.pack, numbered.data.state)
 assert.ok(open.length > 0)
 const solvedOne = applyFeedback(numbered.data, { kind: 'quiz', target: 'u0', difficulty: 2, score: 1, exercise: { exam: open[0].exam.id, n: 1 as unknown as string, result: 'solved' } }, NOW)
 assert.equal(singleExercises(numbered.data.pack, solvedOne.state).length, open.length - 1)
+
+// The points of the units add up to the whole exam, and only what is known is secured.
+const pm = pointsMap(studied)
+assert.ok(Math.abs(pm.reduce((n, c) => n + c.points, 0) - 30) < 1e-9)
+assert.ok(pm[0].known > 0 && pm[1].known === 0)
+
+// The grade is written down once a day, with the starting point the first time.
+const noted = recordGrade(studied, graded.data, NOW)
+assert.equal(Object.keys(noted.state.grades!).length, 2)
+assert.equal(gradeBefore(noted.state, startOfDay(NOW)), 0)
+
+// With little time, only what fits, in the order of the plan.
+const ft = (minutes: number, key: string) => ({ id: 'a', task: { key, kind: 'review' as const, target: key, title: key, minutes, reason: '' } })
+assert.deepEqual(fitTasks([ft(50, 'a'), ft(20, 'b'), ft(15, 'c'), ft(10, 'd')], 30).map((x) => x.task.key), ['b', 'd'])
 
 const parts = splitLesson('### One\ntext\n\n```\n### not a heading\n```\n\n### Two\nmore\n\n<details class="exam-sheet">\n<summary>S</summary>\n\n### Sheet\n\n</details>')
 assert.deepEqual(parts.sections.map((x) => x.title), ['One', 'Two'])

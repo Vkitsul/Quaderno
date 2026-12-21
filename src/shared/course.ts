@@ -236,6 +236,8 @@ export interface CourseState {
   drills?: Record<string, { result: ExerciseResult; at: number }>
   /** What was not clear, until it is. */
   doubts?: Doubt[]
+  /** Estimated grade at the end of each study day (YYYY-MM-DD). */
+  grades?: Record<string, number>
 }
 
 /** Something not understood in a lesson. */

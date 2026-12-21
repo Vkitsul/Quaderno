@@ -102,7 +102,7 @@
   gap: 8px;
   padding: 9px 12px;
   margin-bottom: 12px;
-  border-radius: 8px;
+  border-radius: 5px;
   background: var(--st-doing-soft);
   color: var(--text);
   font-size: 13.5px;
@@ -151,7 +151,7 @@
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-left: 3px solid var(--c-lesson);
-  border-radius: 10px;
+  border-radius: 5px;
   background: var(--bg-elevated);
 }
 .task-row.is-review {
@@ -162,7 +162,7 @@
 }
 .task-row.is-compact {
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: 5px;
   gap: 10px;
 }
 .task-icon {
@@ -218,7 +218,7 @@
   flex-direction: column;
   gap: 5px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 5px;
   background: var(--bg-sunken);
 }
 .plan-day.is-today {
@@ -254,7 +254,7 @@
   align-items: center;
   gap: 14px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 5px;
 }
 .unit-row:hover,
 .exam-row:hover {
@@ -298,7 +298,7 @@
   font-size: 12px;
   font-weight: 600;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: 5px;
   background: var(--st-todo-soft);
   color: var(--text-2);
   white-space: nowrap;
@@ -338,7 +338,7 @@
 .course-format {
   margin-bottom: 16px;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: 5px;
   background: var(--bg-sunken);
 }
 .course-format summary {
@@ -562,7 +562,7 @@
 }
 .md pre {
   background: var(--bg-sunken);
-  border-radius: 8px;
+  border-radius: 5px;
   padding: 12px 14px;
   overflow-x: auto;
   margin: 0 0 1em;
@@ -616,7 +616,7 @@ span.md > :last-child,
 }
 .kp-box {
   padding: 12px 16px;
-  border-radius: 10px;
+  border-radius: 5px;
   background: var(--tint-blue);
   font-size: 14.5px;
 }
@@ -658,7 +658,7 @@ span.md > :last-child,
 }
 .quiz-q {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 5px;
   padding: 14px 16px;
   background: var(--bg-elevated);
 }
@@ -708,7 +708,7 @@ span.md > :last-child,
   gap: 10px;
   text-align: left;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: 5px;
   border: 1px solid var(--border);
   font-size: 14.5px;
 }
@@ -755,7 +755,7 @@ span.md > :last-child,
 .quiz-solution {
   margin: 12px 0 0 34px;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: 5px;
   background: var(--bg-sunken);
 }
 .quiz-solution .md {
@@ -790,7 +790,7 @@ span.md > :last-child,
 .feedback {
   margin: 30px 0 50px;
   padding: 18px 20px;
-  border-radius: 12px;
+  border-radius: 5px;
   border: 1px solid color-mix(in srgb, var(--subject, var(--accent)) 40%, var(--border));
   background: var(--bg-elevated);
   display: flex;
@@ -813,7 +813,7 @@ span.md > :last-child,
 .diff-btn,
 .res-btn {
   padding: 8px 16px;
-  border-radius: 8px;
+  border-radius: 5px;
   border: 1px solid var(--border-strong);
   font-weight: 600;
   font-size: 14px;
@@ -857,7 +857,7 @@ span.md > :last-child,
   width: 100%;
   resize: vertical;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 5px;
   border: 1px solid var(--border);
   background: var(--bg-input);
   color: var(--text);
@@ -890,7 +890,7 @@ span.md > :last-child,
 .exam-ex {
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 5px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1174,7 +1174,7 @@ mark.my-hl {
   width: 100%;
   resize: vertical;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 5px;
   padding: 8px 10px;
   background: var(--bg-elevated);
   color: var(--text);
@@ -1197,7 +1197,7 @@ mark.my-hl {
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-left: 3px solid var(--c-wrong);
-  border-radius: 10px;
+  border-radius: 5px;
   background: var(--bg-elevated);
 }
 .practice-card:has(.is-cards) {
@@ -1239,7 +1239,7 @@ mark.my-hl {
   margin: 18px 0 14px;
   padding: 28px 32px;
   border: 1px solid var(--border-strong);
-  border-radius: 14px;
+  border-radius: 5px;
   background: var(--bg-elevated);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
   text-align: center;
@@ -1305,7 +1305,7 @@ mark.my-hl {
   gap: 5px;
   padding: 2px 8px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 5px;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--text-2);
@@ -1339,7 +1339,7 @@ mark.my-hl {
   gap: 4px;
   margin-bottom: 18px;
   padding: 12px 16px;
-  border-radius: 10px;
+  border-radius: 5px;
   background: var(--tint-red);
   font-size: 14px;
 }
@@ -1376,7 +1376,7 @@ mark.my-hl {
   padding: 10px 14px;
   margin-bottom: 8px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 5px;
   background: var(--bg-elevated);
 }
 .ux-head {
@@ -1396,7 +1396,7 @@ mark.my-hl {
   font-size: 12px;
   font-weight: 650;
   padding: 1px 8px;
-  border-radius: 10px;
+  border-radius: 5px;
   background: var(--bg-sunken);
 }
 .ux-last.is-solved {
@@ -1435,7 +1435,7 @@ mark.my-hl {
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-left: 3px solid var(--c-wrong);
-  border-radius: 10px;
+  border-radius: 5px;
   background: var(--bg-elevated);
   text-align: left;
   color: inherit;
@@ -1482,7 +1482,7 @@ mark.my-hl {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 5px;
   overflow: hidden;
 }
 .stats-row {
@@ -1704,7 +1704,7 @@ button.stats-row:hover {
 .md blockquote.is-example {
   padding: 14px 18px;
   border: 1px solid color-mix(in srgb, var(--subject, var(--accent)) 35%, var(--border));
-  border-radius: 8px;
+  border-radius: 5px;
   background: color-mix(in srgb, var(--subject, var(--accent)) 6%, var(--bg));
 }
 /* Figures drawn in the lesson follow the theme: strokes and text use the current color. */
@@ -1729,7 +1729,7 @@ button.stats-row:hover {
   gap: 12px;
   width: 100%;
   padding: 14px 18px;
-  border-radius: 8px;
+  border-radius: 5px;
   text-align: left;
   background: color-mix(in srgb, var(--subject, var(--accent)) 12%, transparent);
 }

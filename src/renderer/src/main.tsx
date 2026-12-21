@@ -1,5 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
+import '@fontsource/barlow-semi-condensed/latin-500.css'
+import '@fontsource/barlow-semi-condensed/latin-600.css'
 import 'katex/dist/katex.min.css'
 import './styles/base.css'
 import './styles/app.css'
@@ -9,6 +11,7 @@ import './styles/canvas.css'
 import './styles/study.css'
 import './styles/course.css'
 import './styles/session.css'
+import './styles/technical.css'
 import { App } from './App'
 
 createRoot(document.getElementById('root')!).render(<App />)

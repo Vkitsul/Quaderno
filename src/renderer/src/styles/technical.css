@@ -1,0 +1,578 @@
+/* ==========================================================================
+   Technical style: the page as a data sheet. Graphite ink on drafting paper,
+   the lettering of technical drawings for titles and figures, measures shown
+   on graduated scales. Loaded last: it sets the tone of the whole app.
+   ========================================================================== */
+
+:root {
+  --font-tech: 'Barlow Semi Condensed', 'Bahnschrift', 'Inter Variable', 'Segoe UI', sans-serif;
+  --radius: 4px;
+  --radius-lg: 5px;
+
+  --bg: #ffffff;
+  --bg-sidebar: #f1f4f6;
+  --bg-hover: rgba(20, 45, 66, 0.055);
+  --bg-active: rgba(20, 45, 66, 0.1);
+  --bg-input: rgba(20, 45, 66, 0.045);
+  --bg-sunken: #f1f4f6;
+  --text: #17242f;
+  --text-2: rgba(23, 36, 47, 0.74);
+  --text-3: rgba(23, 36, 47, 0.62);
+  --border: rgba(20, 45, 66, 0.14);
+  --border-strong: rgba(20, 45, 66, 0.28);
+  --accent: #1463c0;
+  --accent-soft: rgba(20, 99, 192, 0.1);
+  --tick: rgba(20, 45, 66, 0.4);
+  --grid: rgba(20, 99, 192, 0.07);
+}
+
+:root[data-theme='dark'] {
+  --bg: #12191f;
+  --bg-sidebar: #0d1318;
+  --bg-elevated: #18212a;
+  --bg-sunken: #0d1318;
+  --bg-hover: rgba(190, 220, 240, 0.065);
+  --bg-active: rgba(190, 220, 240, 0.11);
+  --bg-input: rgba(190, 220, 240, 0.06);
+  --text: #e2eaf0;
+  --text-2: rgba(214, 228, 238, 0.74);
+  --text-3: rgba(214, 228, 238, 0.58);
+  --border: rgba(190, 220, 240, 0.13);
+  --border-strong: rgba(190, 220, 240, 0.25);
+  --accent: #2f7fdb;
+  --accent-soft: rgba(80, 155, 240, 0.18);
+  --tick: rgba(190, 220, 240, 0.42);
+  --grid: rgba(120, 180, 235, 0.06);
+  --tint-gray: #1c262f;
+  --pdf-backdrop: #0b1014;
+}
+
+/* Lettering -------------------------------------------------------------------- */
+
+.home-title,
+.now h2,
+.cal-panel h2,
+.stat-big,
+.modal-head h2,
+.session-title,
+.course-line-num,
+.course-line strong,
+.course-tab,
+.subject-card-title {
+  font-family: var(--font-tech);
+  letter-spacing: 0;
+}
+.scale-nums,
+.load-axis,
+.points-num,
+.cal-num,
+.cal-total,
+.cal-head,
+.task-min,
+.now-next em,
+.now-day,
+.week-value,
+.week-day,
+.session-time strong,
+.subject-countdown,
+.course-line-units,
+.gain-row strong,
+.session-elapsed {
+  font-family: var(--font-tech);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.stat-big {
+  font-size: 27px;
+  font-weight: 600;
+}
+.course-tab {
+  font-size: 15.5px;
+  font-weight: 600;
+  padding: 8px 12px;
+}
+.stat-label,
+.task-kind,
+.home-page h3,
+.course-section h3,
+.subject-section h3,
+.subject-notes-title,
+.menu-heading {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.home-page h3,
+.course-section h3,
+.subject-section h3,
+.subject-notes-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-tech);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+.stat-label,
+.task-kind {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+/* Flat measures ---------------------------------------------------------------- */
+
+.mastery-bar,
+.mastery-bar > span {
+  border-radius: 1px;
+}
+.mastery-bar > span {
+  background: var(--subject, var(--accent));
+}
+.week-bar {
+  background: var(--accent);
+}
+.subject-band {
+  height: 4px;
+  background: var(--subject);
+  border-radius: 0;
+}
+.task-row,
+.task-row.is-drill,
+.task-row.is-exercise,
+.task-row.is-review,
+.task-row.is-exam {
+  border-left: 1px solid var(--border);
+}
+.exam-card {
+  background: var(--bg-elevated);
+}
+
+/* Grade scale: a ruler from 0 to 30 */
+.scale {
+  display: block;
+  width: 100%;
+  --s: var(--subject, var(--accent));
+}
+.scale-track {
+  position: relative;
+  display: block;
+  height: 9px;
+  background: var(--bg-active);
+}
+.scale-fill,
+.scale-gain {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--s);
+}
+.scale-gain {
+  background: var(--c-right);
+}
+.scale-pass {
+  position: absolute;
+  top: -4px;
+  bottom: -7px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+}
+.scale-ticks {
+  display: block;
+  height: 6px;
+  margin-right: -1px;
+  background:
+    repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px calc((100% - 1px) / 5)) 0 0 / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px calc((100% - 1px) / 30)) 0 0 / 100% 3px no-repeat;
+}
+.scale-nums {
+  position: relative;
+  display: block;
+  height: 13px;
+  font-size: 11.5px;
+  line-height: 13px;
+  color: var(--text-3);
+}
+.scale-nums span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.scale-nums span:first-child {
+  transform: none;
+}
+.scale-nums span:last-child {
+  transform: translateX(-100%);
+}
+.scale-nums .is-pass {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Home: what to do now ------------------------------------------------------------ */
+
+.home-page.has-session {
+  padding-top: 26px;
+}
+.home-page.has-session .home-title {
+  font-size: 30px;
+  font-weight: 600;
+}
+.home-page .now {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+  gap: 20px 40px;
+  padding: 22px 24px;
+  margin-bottom: 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 -1px / 16px 16px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) -1px 0 / 16px 16px,
+    var(--bg);
+}
+.now p {
+  margin: 0;
+}
+.now-what {
+  color: var(--text-2);
+}
+.now-what b {
+  margin-right: 6px;
+  color: color-mix(in srgb, var(--subject) 72%, var(--text));
+}
+.now h2 {
+  margin: 4px 0 4px;
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.now-why {
+  max-width: 62ch;
+  color: var(--text-2);
+}
+.now .now-start {
+  height: 36px;
+  margin-top: 16px;
+  padding: 0 20px;
+  font-size: 15px;
+}
+.now-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.now-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.now-time > span {
+  margin-right: 4px;
+  color: var(--text-2);
+}
+.now .weekday {
+  background: var(--bg);
+}
+.now .weekday.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.now-next {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.now-next li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+}
+.now-next i,
+.course-line-name i {
+  width: 8px;
+  height: 8px;
+  background: var(--subject);
+}
+.now-next span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.now-next em {
+  font-style: normal;
+  color: var(--text-2);
+}
+.now-day {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  color: var(--text-2);
+}
+.now-day .mastery-bar > span {
+  background: var(--accent);
+}
+
+/* Home: the exams, one line each on the same days ------------------------------------ */
+
+.course-table {
+  margin-bottom: 26px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.course-table-head,
+.course-line {
+  display: grid;
+  grid-template-columns: 170px minmax(220px, 1fr) 92px minmax(300px, 1.5fr);
+  gap: 0 28px;
+  width: 100%;
+  padding: 0 18px;
+}
+.no-load .course-table-head,
+.no-load .course-line {
+  grid-template-columns: 170px minmax(220px, 1fr) 92px;
+}
+.course-table-head {
+  align-items: center;
+  height: 30px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  background: var(--bg-sunken);
+}
+.course-line {
+  align-items: center;
+  min-height: 72px;
+  text-align: left;
+  border-top: 1px solid var(--border);
+}
+.course-line:hover {
+  background: var(--bg-hover);
+}
+.course-line-name {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+}
+.course-line-name > span,
+.course-line-units {
+  display: flex;
+  flex-direction: column;
+}
+.course-line strong {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.course-line-units {
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--text-2);
+}
+.course-line-units strong {
+  color: var(--text);
+}
+.course-line-grade {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.course-line-num {
+  position: relative;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.course-line-num.is-pass {
+  color: var(--c-right);
+}
+.course-line-num em {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  font-style: normal;
+}
+.course-line-num .is-up {
+  color: var(--c-right);
+}
+.course-line-num .is-down {
+  color: var(--c-wrong);
+}
+.load,
+.load-axis {
+  display: flex;
+  min-width: 0;
+}
+.load {
+  align-self: stretch;
+  align-items: flex-end;
+  padding: 12px 0;
+}
+.load-day {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 1px;
+  border-bottom: 1px solid var(--tick);
+}
+.load-day > span {
+  width: 100%;
+  background: color-mix(in srgb, var(--subject) 75%, var(--bg));
+}
+.load-day.is-exam {
+  background: linear-gradient(var(--subject), var(--subject)) center / 2px 100% no-repeat;
+  position: relative;
+}
+.load-day.is-exam::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  border: 6px solid transparent;
+  border-left: 9px solid var(--subject);
+  border-right: none;
+}
+.load-day.is-over {
+  border-bottom-color: transparent;
+}
+.load-axis span {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  height: 18px;
+}
+.load-axis b {
+  position: absolute;
+  left: 1px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+@container (max-width: 960px) {
+  .course-table-head,
+  .course-line {
+    grid-template-columns: 150px minmax(200px, 1fr) 84px;
+  }
+  .load,
+  .load-axis {
+    display: none;
+  }
+  .home-page .now {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Calendar */
+.cal-num b,
+.cal-part,
+.cal-exam {
+  border-radius: 2px;
+}
+.cal-num b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.cal-part {
+  background: color-mix(in srgb, var(--subject) 13%, var(--bg));
+}
+.cal-panel-subject {
+  border-bottom-width: 1px;
+}
+
+/* Course: points of the exam ---------------------------------------------------------- */
+
+.points-map {
+  display: flex;
+  gap: 2px;
+  margin: 4px 0 14px;
+}
+.points-map button {
+  flex: 1 1 0;
+  min-width: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.points-col {
+  position: relative;
+  height: 92px;
+  display: flex;
+  align-items: flex-end;
+  background:
+    linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 100% 25%,
+    var(--bg-sunken);
+  border-bottom: 1px solid var(--tick);
+}
+.points-col > span {
+  width: 100%;
+  background: var(--subject);
+}
+.points-map button:hover .points-col,
+.points-map button:focus-visible .points-col {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+.points-num {
+  height: 16px;
+  font-size: 12.5px;
+  text-align: center;
+  color: var(--text-2);
+}
+.is-wide-grade {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+@media (min-width: 1100px) {
+  .is-wide-grade {
+    grid-template-columns: 1fr 1.7fr 1fr 1fr;
+  }
+}
+.is-grade-card {
+  gap: 7px;
+}
+
+:where(button, a, input, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.practice-card,
+.practice-card:has(.is-cards),
+.task-row.is-mistakes,
+.task-row.is-cards {
+  border-left: 1px solid var(--border);
+}
+.page-title {
+  font-family: var(--font-tech);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.points-note {
+  min-height: 21px;
+  margin: -4px 0 4px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.stats-top-card {
+  border-left: 1px solid var(--border);
+}
+.session-title {
+  font-size: 19px;
+  font-weight: 600;
+}
+.session-mode,
+.stats-table th {
+  text-transform: none;
+  letter-spacing: 0;
+}
